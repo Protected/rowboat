@@ -84,7 +84,7 @@ export default class Memo extends Behavior {
         
         const ssoptions = {
             description: "Leaves a message for another user.",
-            args: ["args", true],
+            args: [{name: "args", limit: false}],
             details: [
                 "**save|strongsave** [<delay>] [{env}] (=handle|[+]displayname|[+]userid) [& [{env}] ...] message ...",
                 "  Send a message to one or more recipients. Multiple recipients are separated by &. After the list of recipients, write the desired message.",
@@ -96,34 +96,34 @@ export default class Memo extends Behavior {
             unobtrusive: true
         };
         
-        const sscallback = (strong) => async (env, type, userid, channelid, command, args, handle, ep) => {
+        const sscallback = (strong) => async ({env, userid, handle, reply, priv, argWords}) => {
             if (!await env.idIsAuthenticated(userid)) {
-                ep.reply("Your environment (" + env.name + ") ID is not authenticated. Only authenticated users can use this command.");
+                reply("Your environment (" + env.name + ") ID is not authenticated. Only authenticated users can use this command.");
                 return true;
             }
             
             //Send a memo to one or more recipients
         
-            const elements = await this.parseDescriptor(env.name, args.args);
+            const elements = await this.parseDescriptor(env.name, argWords("args"));
             
             if (elements.error) {
                 if (elements.error === 1) {
-                    ep.priv("Malformed recipient: Environment doesn't exist or missing target user.");
+                    priv("Malformed recipient: Environment doesn't exist or missing target user.");
                 } else if (elements.error === 2) {
-                    ep.priv("User account not found: " + elements.subject);
+                    priv("User account not found: " + elements.subject);
                 } else {
-                    ep.priv("Parse error " + elements.error);
+                    priv("Parse error " + elements.error);
                 }
                 return true;
             }
             
             if (!elements.message || !elements.to.length) {
-                ep.priv("Please include a message to be delivered and at least one recipient.");
+                priv("Please include a message to be delivered and at least one recipient.");
                 return true;
             }
             
             if (this.createOutbox(env.name, userid, handle).length >= this.param("outboxSize")) {
-                ep.priv("Your outbox is full. Please cancel one or more pending messages or wait for them to be delived.");
+                priv("Your outbox is full. Please cancel one or more pending messages or wait for them to be delived.");
                 return true;
             }
             
@@ -149,7 +149,7 @@ export default class Memo extends Behavior {
             this.indexToDisplay(register);
             this.indexToUserid(register);
             
-            ep.priv("Your message has successfully been scheduled for delivery with the ID **" + register.id + "**.");
+            priv("Your message has successfully been scheduled for delivery with the ID **" + register.id + "**.");
             this.log('Registered new message ' + register.id + ' for delivery: ' + userid + ' on ' + env.name + '. Recipients: ' + elements.to.length);
             
             this._memo.save();
@@ -168,12 +168,12 @@ export default class Memo extends Behavior {
                 "Deletes a pending message. Use the ID you received when you sent the message.",
                 "If at least one recipient already received the message, this command will only remove all pending recipients and the message will not be deleted."
             ]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, channelid, args, handle, priv}) => {
             //Cancel a memo or remove all undelivered recipients
         
             const id = parseInt(args.id);
             if (isNaN(id)) {
-                ep.priv("Please provide the numeric ID of the message you wish to cancel.");
+                priv("Please provide the numeric ID of the message you wish to cancel.");
                 return true;
             }
             
@@ -182,22 +182,22 @@ export default class Memo extends Behavior {
                     || (register.from.env !== env.name || register.from.userid !== userid)
                         && (!register.from.handle || register.from.handle !== handle)
                         && !await this.be("Users").testPermissions(env.name, userid, channelid, [permAdmin], false, handle)) {
-                ep.priv("You do not have a message with the ID " + id);
+                priv("You do not have a message with the ID " + id);
                 return true;
             }
             
             const delivered = register.to.filter((recipient) => recipient.done);
             
             if (delivered.length === register.to.length) {
-                ep.priv("The message with the ID **" + id + "** has already been delivered!");
+                priv("The message with the ID **" + id + "** has already been delivered!");
             } else if (delivered.length) {
                 register.to = delivered;
-                ep.priv("The message with the ID **" + id + "** had already been delivered to " + delivered.length + " recipient" + (delivered.length !== 1 ? "s" : "") + ". All undelivered recipients were removed.");
+                priv("The message with the ID **" + id + "** had already been delivered to " + delivered.length + " recipient" + (delivered.length !== 1 ? "s" : "") + ". All undelivered recipients were removed.");
                 this.log('Removed undelivered recipients from message ' + id + ' by request from ' + userid + ' on ' + env.name);
             } else {
                 this.removeFromIndices(register);
                 delete this._memo[register.id];
-                ep.priv("The message with the ID **" + id + "** was successfully canceled.");
+                priv("The message with the ID **" + id + "** was successfully canceled.");
                 this.log('Canceled message ' + id + ' by request from ' + userid + ' on ' + env.name);
             }
             
@@ -209,26 +209,27 @@ export default class Memo extends Behavior {
         
         this.be("Commands").registerCommand(this, 'memo outbox', {
             description: "Shows information about messages you have left for other users.",
-            args: ["id", true],
+            args: [{name: "id", limit: false}],
             details: [
                 "Without arguments, shows a summarized list of messages you have sent whose delivery is not completed.",
                 "Alternatively, pass an ID to see the details of a specific message you have sent."
             ],
             minArgs: 0
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, channelid, handle, priv, argWords}) => {
             //Obtain information on memos I sent
         
-            const id = parseInt(args.id[0]);
+            const idwords = argWords("id");
+            const id = parseInt(idwords[0]);
             if (isNaN(id)) {
             
                 let target_envname = env.name;
                 let target_userid = userid;
                 let target_handle = handle;
                 
-                if (await this.be("Users").testPermissions(env.name, userid, channelid, [permAdmin], false, handle) && args.id.length > 1) {
-                    target_userid = args.id[1];
-                    target_envname = args.id[2] || env.name;
-                    target_handle = args.id[3];
+                if (await this.be("Users").testPermissions(env.name, userid, channelid, [permAdmin], false, handle) && idwords.length > 1) {
+                    target_userid = idwords[1];
+                    target_envname = idwords[2] || env.name;
+                    target_handle = idwords[3];
                 }
         
                 const outbox = this.createOutbox(target_envname, target_userid, target_handle).slice(0, this.param("outboxSize"));
@@ -236,9 +237,9 @@ export default class Memo extends Behavior {
                 if (outbox.length) {
                     for (const register of outbox) {
                         const delivered = register.to.filter((recipient) => recipient.done).length;
-                        ep.priv("(**" + register.id + "**) " + moment.unix(register.ts).format(this.param('tsFormat')) + " " + (register.msg.length <= 100 ? register.msg : register.msg.substr(0, 97) + "...") + " [Delivery: " + delivered + "/" + register.to.length + "]");
+                        priv("(**" + register.id + "**) " + moment.unix(register.ts).format(this.param('tsFormat')) + " " + (register.msg.length <= 100 ? register.msg : register.msg.substr(0, 97) + "...") + " [Delivery: " + delivered + "/" + register.to.length + "]");
                     }
-                } else { ep.priv("Your outbox is empty."); }
+                } else { priv("Your outbox is empty."); }
                 
             } else {
             
@@ -247,7 +248,7 @@ export default class Memo extends Behavior {
                         || (register.from.env !== env.name || register.from.userid !== userid)
                             && (!register.from.handle || register.from.handle !== handle)
                             && !await this.be("Users").testPermissions(env.name, userid, channelid, [permAdmin], false, handle)) {
-                    ep.priv("You have not sent a message with the ID " + id);
+                    priv("You have not sent a message with the ID " + id);
                     return true;
                 }
                 
@@ -256,11 +257,11 @@ export default class Memo extends Behavior {
                     delaypart = ' (w/ ' + this.userFriendlyDelay(register.delay) + ' delay)';
                 }
                 
-                ep.priv("(**" + register.id + "**) " + (register.strong ? "[S] " : "") + register.msg);
-                ep.priv("Sent by " + (register.from.handle ? "=__" + register.from.handle + "__" : "__" + register.from.display + "___ (" + register.from.userid + ")") + " at " + moment.unix(register.ts).format(this.param('tsFormat')) + delaypart);
+                priv("(**" + register.id + "**) " + (register.strong ? "[S] " : "") + register.msg);
+                priv("Sent by " + (register.from.handle ? "=__" + register.from.handle + "__" : "__" + register.from.display + "___ (" + register.from.userid + ")") + " at " + moment.unix(register.ts).format(this.param('tsFormat')) + delaypart);
                 
                 for (const recipient of register.to) {
-                    ep.priv("  " + (recipient.done ? "**DELIVERED**" : "Pending") + " To: " + (recipient.handle ? "=__" + recipient.handle + "__" : (recipient.auth ? "+" : "") + "__" + recipient.display + "__" + (recipient.display !== recipient.userid ? " (" + recipient.userid + ")" : "") + " on " + recipient.env));
+                    priv("  " + (recipient.done ? "**DELIVERED**" : "Pending") + " To: " + (recipient.handle ? "=__" + recipient.handle + "__" : (recipient.auth ? "+" : "") + "__" + recipient.display + "__" + (recipient.display !== recipient.userid ? " (" + recipient.userid + ")" : "") + " on " + recipient.env));
                 }
             
             }
@@ -277,7 +278,7 @@ export default class Memo extends Behavior {
                 "Alternatively, pass an ID to see the details of a message you have received."
             ],
             minArgs: 0
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, args, handle, priv}) => {
             //Obtain information on memos I received
         
             let changes = 0;
@@ -297,21 +298,21 @@ export default class Memo extends Behavior {
                             changes += 1;
                             this.log('Delivered message ' + register.id + ' to ' + userid + ' on environment ' + env.name + ' while listing inbox.');
                         }
-                        ep.priv("(**" + register.id + "**) " + moment.unix(register.ts).format(this.param('tsFormat')) + " " + (register.msg.length <= 100 ? register.msg : register.msg.substr(0, 97) + "...") + (isnew ? " [NEW]" : ""));
+                        priv("(**" + register.id + "**) " + moment.unix(register.ts).format(this.param('tsFormat')) + " " + (register.msg.length <= 100 ? register.msg : register.msg.substr(0, 97) + "...") + (isnew ? " [NEW]" : ""));
                     }
-                } else { ep.priv("Your inbox is empty."); }
+                } else { priv("Your inbox is empty."); }
                 
             } else {
             
                 const register = this._memo[id];
                 if (!register) {
-                    ep.priv("You have not received a message with the ID " + id);
+                    priv("You have not received a message with the ID " + id);
                     return true;
                 }
 
                 const recipients = this.getMatchingRecipients(register, env.name, userid, display, handle, isauth);
                 if (!recipients.length) {
-                    ep.priv("You have not received a message with the ID " + id);
+                    priv("You have not received a message with the ID " + id);
                     return true;
                 }
             
@@ -324,11 +325,11 @@ export default class Memo extends Behavior {
                     }
                 }
                 
-                ep.priv("(**" + register.id + "**) " + (register.strong ? "[S] " : "") + register.msg);
-                ep.priv("Sent by " + (register.from.handle ? "=__" + register.from.handle + "__" : "__" + register.from.display + "___ (" + register.from.userid + ")") + " at " + moment.unix(register.ts).format(this.param('tsFormat')));
+                priv("(**" + register.id + "**) " + (register.strong ? "[S] " : "") + register.msg);
+                priv("Sent by " + (register.from.handle ? "=__" + register.from.handle + "__" : "__" + register.from.display + "___ (" + register.from.userid + ")") + " at " + moment.unix(register.ts).format(this.param('tsFormat')));
                 
                 for (const recipient of recipients) {
-                    ep.priv("  (Delivered " + moment.unix(recipient.done).format(this.param('tsFormat')) + ") To: " + (recipient.handle ? "=__" + recipient.handle + "__" : (recipient.auth ? "+" : "") + "__" + recipient.display + "__" + (recipient.display !== recipient.userid ? " (" + recipient.userid + ")" : "") + " on " + recipient.env));
+                    priv("  (Delivered " + moment.unix(recipient.done).format(this.param('tsFormat')) + ") To: " + (recipient.handle ? "=__" + recipient.handle + "__" : (recipient.auth ? "+" : "") + "__" + recipient.display + "__" + (recipient.display !== recipient.userid ? " (" + recipient.userid + ")" : "") + " on " + recipient.env));
                 }
             
             }

@@ -32,7 +32,7 @@ export default class Random extends Behavior {
                 "Pass PUB as 1 to display the resulting random number in public even if you used the command in private."
             ],
             minArgs: 0
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({env, userid, args, reply, pub}) => {
         
             let val;
         
@@ -40,7 +40,7 @@ export default class Random extends Behavior {
                 if (args.max.match(/^[0-9]+$/)) {
                     val = randomInt(parseInt(args.max));
                 } else {
-                    ep.reply("Invalid argument.");
+                    reply("Invalid argument.");
                     return false;
                 }
             } else {
@@ -48,9 +48,9 @@ export default class Random extends Behavior {
             }
             
             if (args.pub) {
-                ep.pub(env.idToDisplayName(userid) + ': ' + val);
+                pub(env.idToDisplayName(userid) + ': ' + val);
             } else {
-                ep.reply(env.idToDisplayName(userid) + ': ' + val);
+                reply(env.idToDisplayName(userid) + ': ' + val);
             }
         
             return true;
@@ -59,18 +59,18 @@ export default class Random extends Behavior {
         
         this.be('Commands').registerCommand(this, 'shuffle', {
             description: "Knuth shuffles a list or a deck of cards using a cryptographically secure source of randomness.",
-            args: ["items", true],
+            args: [{name: "items", limit: false}],
             details: [
                 "ITEMS is a list of items to shuffle separated by spaces. Special syntaxes: ",
                 "  #deck# - Expand to 52-card deck.",
                 "  #deck#RANKS# - Expand to restricted 52-card deck, where RANKS can be: A234567890JQK ."
             ],
             minArgs: 1
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({env, userid, reply, argWords}) => {
             
-            let items = this.cleanupItems(args.items);
+            let items = this.cleanupItems(argWords("items"));
             items = this.shuffle(items);
-            ep.reply(env.idToDisplayName(userid) + ": " + items.join(" "));
+            reply(env.idToDisplayName(userid) + ": " + items.join(" "));
             
             return true;
         });
@@ -78,18 +78,18 @@ export default class Random extends Behavior {
 
         this.be('Commands').registerCommand(this, 'pick', {
             description: "Picks a random item from a set using a cryptographically secure source of randomness.",
-            args: ["items", true],
+            args: [{name: "items", limit: false}],
             details: [
                 "ITEMS is the set of items to pick from separated by spaces. Special syntaxes: ",
                 "  #deck# - Expand to 52-card deck.",
                 "  #deck#RANKS# - Expand to restricted 52-card deck, where RANKS can be: A234567890JQK ."
             ],
             minArgs: 1
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({env, userid, reply, argWords}) => {
             
-            const items = this.cleanupItems(args.items);
+            const items = this.cleanupItems(argWords("items"));
             const pick = items[randomInt(items.length)];
-            ep.reply(env.idToDisplayName(userid) + ": " + pick);
+            reply(env.idToDisplayName(userid) + ": " + pick);
             
             return true;
         });
@@ -97,7 +97,7 @@ export default class Random extends Behavior {
         
         this.be('Commands').registerCommand(this, 'roll', {
             description: "Generates a dice roll using a cryptographically secure source of randomness.",
-            args: ["expr", true],
+            args: [{name: "expr", limit: false}],
             details: [
                 "EXPR is an expression containing sums and subtractions between dice and constants.",
                 "  EXPR ::= (DICE | CONSTANT) ((+ | -) EXPR)?",
@@ -109,14 +109,14 @@ export default class Random extends Behavior {
                 "  FACETS is the amount of facets per die in the roll, between 1 and 99."
             ],
             minArgs: 1
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({env, userid, args, reply}) => {
         
             //Normalize expression
         
-            const expr = args.expr.join(" ").replace(/(\+ *-|- *\+)/g, '-').replace(/([0-9])([+-])/g, '$1 $2').replace(/([+-])([0-9])/g, '$1 $2').replace(/ +/g, " ").split(" ");
+            const expr = args.expr.replace(/(\+ *-|- *\+)/g, '-').replace(/([0-9])([+-])/g, '$1 $2').replace(/([+-])([0-9])/g, '$1 $2').replace(/ +/g, " ").split(" ");
             for (let i = 1; i < expr.length; i += 2) {
                 if (expr[i] !== "-" && expr[i] !== "+") {
-                    ep.reply("Invalid token '" + expr[i] + "' on position " + i + ".");
+                    reply("Invalid token '" + expr[i] + "' on position " + i + ".");
                     return true;
                 }
             }
@@ -138,7 +138,7 @@ export default class Random extends Behavior {
                     if (facets[5] || facets[7]) {
                         //Exclude highest/lowest
                         if (dice.length - (facets[5] || 0) - (facets[7] || 0) < 1) {
-                            ep.reply("Trying to remove too many dice on position " + i + ".");
+                            reply("Trying to remove too many dice on position " + i + ".");
                             return true;
                         }
                         dice.sort();
@@ -187,7 +187,7 @@ export default class Random extends Behavior {
                 rep += '\n    = **' + result + '**';
             }
 
-            ep.reply(env.idToDisplayName(userid) + ': ' + rep);
+            reply(env.idToDisplayName(userid) + ': ' + rep);
         
             return true;
         });

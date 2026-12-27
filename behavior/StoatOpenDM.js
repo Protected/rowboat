@@ -26,11 +26,11 @@ export default class StoatOpenDM extends Behavior {
         this.be('Commands').registerCommand(this, 'dm', {
             description: "Request a DM from the bot.",
             types: ["regular"]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({userid, priv, ok}) => {
         
             const member = this.env("Stoat").server.getMember(userid);
-            ep.priv("Hi!");
-            ep.ok();
+            priv("Hi!");
+            ok();
 
             return true;
         });

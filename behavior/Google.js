@@ -36,14 +36,14 @@ export default class Google extends Behavior {
         
         this.be('Commands').registerCommand(this, 'google', {
             description: "Let me google that for you.",
-            args: ["string", true],
+            args: [{name: "string", limit: false}],
             details: [
                 "Use --PARAM=VALUE before the search string to pass additional Google API parameters to the request.",
                 "Allowed parameters: " + this.param('googleparams').join(', '),
                 "For details on each parameter: https://developers.google.com/custom-search/json-api/v1/reference/cse/list#parameters"
             ],
             types: ["regular"]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({reply, argWords}) => {
         
             let url = 'https://www.googleapis.com/customsearch/v1?key=' + this.param('apikey') + '&cx=' + this.param('cx')
                     + '&num=' + this.param('results')
@@ -54,7 +54,7 @@ export default class Google extends Behavior {
 
             const extras = {};
 
-            const words = args.string;
+            const words = argWords("string");
             let i;
             for (i = 0; i < words.length; i++) {
                 const word = words[i];
@@ -97,15 +97,15 @@ export default class Google extends Behavior {
 
                 const items = body.items;
                 if (!items || !items.length) {
-                    ep.reply("No results found!");
+                    reply("No results found!");
                 } else {
                     for (let j = 0; j < items.length && j < this.param('results'); j++) {
-                        ep.reply(items[j]['title'] + ' - ' + items[j]['link']);
+                        reply(items[j]['title'] + ' - ' + items[j]['link']);
                     }
                 }
             } catch (e) {
                 this.log('warn', e);
-                ep.reply("There was an error while attempting to query the Google API.");
+                reply("There was an error while attempting to query the Google API.");
             }
 
             return true;

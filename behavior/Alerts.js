@@ -48,28 +48,28 @@ export default class Alerts extends Behavior {
         
         this.be('Commands').registerCommand(this, 'alert list', {
             description: "Lists existing bot activity alerts."
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({env, userid, reply}) => {
 
             if (!this._data[env.name]) {
-                replyEmptyList(ep.reply);
+                replyEmptyList(reply);
                 return true;
             }
             
             const userblocks = this._data[env.name];
             if (!userblocks[userid]) {
-                replyEmptyList(ep.reply);
+                replyEmptyList(reply);
                 return true;
             }
             
             const rules = userblocks[userid];
             if (Object.keys(rules).length === 0) {
-                replyEmptyList(ep.reply);
+                replyEmptyList(reply);
                 return true;
             }
 
             for (const pattern in rules) {
                 if (!Object.prototype.hasOwnProperty.call(rules, pattern)) { continue; }
-                ep.reply("`" + pattern + "` -> " + rules[pattern].message + (rules[pattern].ttl > 0 ? " (" + rules[pattern].ttl + ")" : ""));
+                reply("`" + pattern + "` -> " + rules[pattern].message + (rules[pattern].ttl > 0 ? " (" + rules[pattern].ttl + ")" : ""));
             }
 
             return true;
@@ -80,7 +80,7 @@ export default class Alerts extends Behavior {
             description: "Create a new bot activity alert.",
             args: ["pattern", "message", "ttl"],
             minArgs: 2
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({env, userid, args, reply}) => {
 
             if (!this._data[env.name]) {
                 this._data[env.name] = {};
@@ -94,7 +94,7 @@ export default class Alerts extends Behavior {
             const rules = userblocks[userid];
 
             try { new RegExp(args.pattern); } catch (e) {
-                ep.reply("This pattern is not valid regex.");
+                reply("This pattern is not valid regex.");
                 return true;
             }
 
@@ -111,7 +111,7 @@ export default class Alerts extends Behavior {
             };
 
             this._data.save();
-            ep.reply('Saved pattern `' + args.pattern + '` with message "' + args.message + '"');
+            reply('Saved pattern `' + args.pattern + '` with message "' + args.message + '"');
 
             return true;
         });
@@ -120,29 +120,29 @@ export default class Alerts extends Behavior {
         this.be('Commands').registerCommand(this, 'alert del', {
             description: "Remove an existing bot activity alert.",
             args: ["pattern"]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({env, userid, args, reply}) => {
 
             if (!this._data[env.name]) {
-                replyPatternNotFound(ep.reply);
+                replyPatternNotFound(reply);
                 return true;
             }
             
             const userblocks = this._data[env.name];
             if (!userblocks[userid]) {
-                replyPatternNotFound(ep.reply);
+                replyPatternNotFound(reply);
                 return true;
             }
             
             const rules = userblocks[userid];
             if (!rules[args.pattern]) {
-                replyPatternNotFound(ep.reply);
+                replyPatternNotFound(reply);
                 return true;
             }
 
             delete rules[args.pattern];
 
             this._data.save();
-            ep.reply('Deleted pattern `' + args.pattern + '`');
+            reply('Deleted pattern `' + args.pattern + '`');
 
             return true;
         });

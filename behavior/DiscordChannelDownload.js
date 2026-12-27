@@ -117,26 +117,26 @@ export default class DiscordChannelDownload extends Behavior {
             args: ["mode"],
             minArgs: 0,
             types: ["regular"]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, channelid, args, reply, priv}) => {
         
             if (!this.testEnv(env)) { return true; }
 
             const textchannel = await this.denv.server.channels.fetch(channelid);
 
             if (this.ownerCheck() && !await this.be('Users').testPermissions(env.name, userid, channelid, this.ownershipPermissions(env, channelid, textchannel.parentId))) {
-                ep.reply("You don't have permission to do that here.");
+                reply("You don't have permission to do that here.");
                 return true;
             }
 
             let mode = args.mode || 'embedded';
             mode = mode.toLowerCase();
             if (['dump', 'rcdv', 'zip', 'embedded'].indexOf(mode) < 0) {
-                ep.reply("Unknown mode.");
+                reply("Unknown mode.");
                 return true;
             }
 
             if (mode === "rcdv") {
-                this.deliverRcdv(ep);
+                this.deliverRcdv({priv});
                 return true;
             }
 
@@ -161,14 +161,14 @@ export default class DiscordChannelDownload extends Behavior {
 
             if (cache) {
                 if (cache.requestEnd > now - this.param("cacheTolerance")) {
-                    deliverance(mode, ep, channel, cache);
+                    deliverance(mode, {priv}, channel, cache);
                     return true;
                 } else {
                     after = cache.messages[0].id;
                 }
             }
 
-            ep.reply("Please wait while I assemble your download. On very large channels this may take a minute.");
+            reply("Please wait while I assemble your download. On very large channels this may take a minute.");
 
             this.queueScan(channel, (result) => {
 
@@ -182,7 +182,7 @@ export default class DiscordChannelDownload extends Behavior {
 
                 this.saveCache(channelid, cache)
                     .then(() => {
-                        deliverance(mode, ep, channel, cache);
+                        deliverance(mode, {priv}, channel, cache);
                     });
 
             }, after);

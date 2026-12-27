@@ -332,17 +332,17 @@ export default class SongRanking extends Behavior {
             args: ['hashoroffset', 'likeability'],
             details: details,
             minArgs: 1
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({userid, args, reply, ok}) => {
         
             const hash = await this.grabber.bestSongForHashArg(args.hashoroffset);
             if (hash === false) {
-                ep.reply('Offset not found in recent history.');
+                reply('Offset not found in recent history.');
                 return true;
             } else if (hash === true) {
-                ep.reply('Reference matches more than one song; Please be more specific.');
+                reply('Reference matches more than one song; Please be more specific.');
                 return true;
             } else if (!hash) {
-                ep.reply('Hash not found.');
+                reply('Hash not found.');
                 return true;
             }
         
@@ -358,25 +358,25 @@ export default class SongRanking extends Behavior {
             if (lik === 0) {
                 //Removal
                 if (!this.param('allowRemoval')) {
-                    ep.reply("?");
+                    reply("?");
                     return true;
                 }
                 if (this.param('preventLastRemoval') && Object.keys(await this.getAllSongLikes(hash)).length === 1) {
-                    ep.reply("The last vote in a song can't be removed.");
+                    reply("The last vote in a song can't be removed.");
                     return true;
                 }
                 if (await this.unsetSongLikeability(hash, userid)) {
-                    ep.ok();
+                    ok();
                 } else {
-                    ep.reply("Song not found.");
+                    reply("Song not found.");
                 }
                 return true;
             }
         
             if (await this.setSongLikeability(hash, userid, parseInt(lik))) {
-                ep.ok();
+                ok();
             } else {
-                ep.reply("Song not found or invalid argument.");
+                reply("Song not found or invalid argument.");
             }
         
             return true;
@@ -386,17 +386,17 @@ export default class SongRanking extends Behavior {
         this.be('Commands').registerCommand(this, 'song rank', {
             description: 'Displays the rank of a song.',
             args: ['hashoroffset']
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({userid, args, reply}) => {
         
             const hash = await this.grabber.bestSongForHashArg(args.hashoroffset);
             if (hash === false) {
-                ep.reply('Offset not found in recent history.');
+                reply('Offset not found in recent history.');
                 return true;
             } else if (hash === true) {
-                ep.reply('Reference matches more than one song; Please be more specific.');
+                reply('Reference matches more than one song; Please be more specific.');
                 return true;
             } else if (!hash) {
-                ep.reply('Hash not found.');
+                reply('Hash not found.');
                 return true;
             }
             
@@ -408,9 +408,9 @@ export default class SongRanking extends Behavior {
 
             const rank = await this.computeSongRank(hash);
             if (rank !== null) {
-                ep.reply("Rank: " + rank + yourvotepart);
+                reply("Rank: " + rank + yourvotepart);
             } else {
-                ep.reply("Song is unranked.");
+                reply("Song is unranked.");
             }
         
             return true;

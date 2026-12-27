@@ -51,12 +51,12 @@ export default class Time extends Behavior {
             ],
             args: ["timezone"],
             minArgs: 0
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, args, handle, reply}) => {
             
             if (!handle) {
                 const user = await this.be("Users").getEnvUser(env.name, userid);
                 if (!user) {
-                    ep.reply("Unfortunately I couldn't create or retrieve your account. Please ask an administrator for manual assistance.");
+                    reply("Unfortunately I couldn't create or retrieve your account. Please ask an administrator for manual assistance.");
                     return true;
                 }
                 handle = user.handle;
@@ -65,14 +65,14 @@ export default class Time extends Behavior {
             if (!args.timezone) {
                 const timezone = await this.be("Users").getMeta(handle, "timezone");
                 if (!timezone) {
-                    ep.reply("Your timezone is not set.");
+                    reply("Your timezone is not set.");
                 } else {
                     const info = ct.getTimezone(timezone);
                     if (!info) {
-                        ep.reply("Your timezone is: " + timezone);
+                        reply("Your timezone is: " + timezone);
                     } else {
                         const cinfo = ct.getCountry(info.country);
-                        ep.reply("Your timezone is: " + timezone + " (" + info.utcOffsetStr + "). You are in " + cinfo.name + ".");
+                        reply("Your timezone is: " + timezone + " (" + info.utcOffsetStr + "). You are in " + cinfo.name + ".");
                     }
                 }
                 return true;
@@ -80,18 +80,18 @@ export default class Time extends Behavior {
 
             if (args.timezone.match(/^-|default|server$/i)) {
                 await this.be("Users").delMeta(handle, "timezone");
-                ep.reply("Timezone unset.");
+                reply("Timezone unset.");
                 return true;
             }
 
             if (!args.timezone.match(/^UTC|GMT|[A-Z][A-Za-z]+\/([A-Za-z_/]+|GMT([+-][0-9]+)?)$/)) {
-                ep.reply("Invalid timezone format. Timezone names must be Area/Location.");
+                reply("Invalid timezone format. Timezone names must be Area/Location.");
                 return true;
             }
 
             const info = ct.getTimezone(args.timezone);
             if (!info) {
-                ep.reply("Timezone not found.");
+                reply("Timezone not found.");
                 return true;
             }
 
@@ -101,7 +101,7 @@ export default class Time extends Behavior {
                 func(env.name, userid, handle, info);
             }
 
-            ep.reply("Your timezone is now set to " + info.name + " (" + info.utcOffsetStr + ").");
+            reply("Your timezone is now set to " + info.name + " (" + info.utcOffsetStr + ").");
         
             return true;
         });
@@ -114,12 +114,12 @@ export default class Time extends Behavior {
                 "Use '-' to unset your format override and return to the default."
             ],
             args: ["format"]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, args, handle, reply}) => {
 
             if (!handle) {
                 const user = await this.be("Users").getEnvUser(env.name, userid);
                 if (!user) {
-                    ep.reply("Unfortunately I couldn't create or retrieve your account. Please ask an administrator for manual assistance.");
+                    reply("Unfortunately I couldn't create or retrieve your account. Please ask an administrator for manual assistance.");
                     return true;
                 }
                 handle = user.handle;
@@ -127,17 +127,17 @@ export default class Time extends Behavior {
 
             if (args.format === "-") {
                 await this.be("Users").delMeta(handle, "timeformat");
-                ep.reply("Clock format unset.");
+                reply("Clock format unset.");
                 return true;
             }
 
             if (!this.param("formats")[args.format]) {
-                ep.reply("Invalid format name. Please specify one of: " + Object.keys(this.param("formats")).join(", "));
+                reply("Invalid format name. Please specify one of: " + Object.keys(this.param("formats")).join(", "));
                 return true;
             }
 
             await this.be("Users").setMeta(handle, "timeformat", this.param("formats")[args.format]);
-            ep.reply("Your clock format was changed.");
+            reply("Your clock format was changed.");
 
             return true;
         });
@@ -154,44 +154,45 @@ export default class Time extends Behavior {
                 "  USERNAME or =HANDLE: Use the timezone associated with a username or handle.",
                 "Append <FORMAT to the end to change the format of the response (see `help tf` for more information)."
             ],
-            args: ["timezone", true],
+            args: [{name: "timezone", limit: false}],
             minArgs: 0
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, handle, reply, argWords}) => {
         
             let format = await this.be("Users").getMeta(handle, "timeformat") || DEFAULT_FORMAT;
+            const timezoneWords = argWords("timezone");
 
-            if (args.timezone.length) {
-                const extrf = args.timezone[args.timezone.length - 1].match(/<([a-z0-9-]+)/i);
+            if (timezoneWords.length) {
+                const extrf = timezoneWords[timezoneWords.length - 1].match(/<([a-z0-9-]+)/i);
                 if (extrf) {
-                    args.timezone.pop();
+                    timezoneWords.pop();
                     if (this.param("formats")[extrf[1]]) {
                         format = this.param("formats")[extrf[1]];
                     } else {
-                        ep.reply("Invalid format name. Please specify one of: " + Object.keys(this.param("formats")).join(", "));
+                        reply("Invalid format name. Please specify one of: " + Object.keys(this.param("formats")).join(", "));
                         return true;
                     }
                 }
             }
 
-            const reqzone = args.timezone.join(" ");
+            const reqzone = timezoneWords.join(" ");
             let parsed = await this.parseTimezoneArgument(env, reqzone);
 
             if (parsed === false) {
                 const timezone = await this.be("Users").getMeta(handle, "timezone");
                 parsed = {timezone: timezone};
             } else if (parsed === null) {
-                ep.reply("User or timezone not found.");
+                reply("User or timezone not found.");
                 return true;
             }
 
             if (parsed.timezone) {
                 const m = moment().tz(parsed.timezone);
-                ep.reply(m.format(format) + (m.isDST() ? " [DST]" : ""));
+                reply(m.format(format) + (m.isDST() ? " [DST]" : ""));
             } else if (parsed.offset) {
                 const m = moment().utcOffset(parsed.offset);
-                ep.reply(m.format(format));
+                reply(m.format(format));
             } else {
-                ep.reply(moment().format(format.replace(/Z/, "[*-server-*]")));
+                reply(moment().format(format.replace(/Z/, "[*-server-*]")));
             }
         
             return true;
@@ -205,11 +206,11 @@ export default class Time extends Behavior {
             ],
             args: ["distance"],
             minArgs: 0
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, channelid, args, handle, reply}) => {
 
             const timezone = await this.be("Users").getMeta(handle, "timezone");
             if (!timezone) {
-                ep.reply("Your timezone is not set.");
+                reply("Your timezone is not set.");
                 return true;
             }
 
@@ -241,9 +242,9 @@ export default class Time extends Behavior {
             }
 
             if (!results.length) {
-                ep.reply("No users found.");
+                reply("No users found.");
             } else {
-                ep.reply(results.join(", ") + (also ? "and " + also + " other user" + (also !== 1 ? "s" : "") : ""));
+                reply(results.join(", ") + (also ? "and " + also + " other user" + (also !== 1 ? "s" : "") : ""));
             }
 
             return true;
@@ -259,23 +260,23 @@ export default class Time extends Behavior {
                 "  Offset: Use the given offset in relation to UTC (ex. -02:00).",
                 "  USERNAME or =HANDLE: Use the timezone associated with a username or handle."
             ],
-            args: ["timezone", true],
+            args: [{name: "timezone", limit: false}],
             minArgs: 0
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, args, handle, reply}) => {
 
             const timezone = await this.be("Users").getMeta(handle, "timezone");
             if (!timezone) {
-                ep.reply("Your timezone is not set.");
+                reply("Your timezone is not set.");
                 return true;
             }
 
-            const reqzone = args.timezone.join(" ");
+            const reqzone = args.timezone;
             let parsed = await this.parseTimezoneArgument(env, reqzone);
 
             if (parsed === false) {
                 parsed = {timezone: null, offset: null, owner: "*-server-*"};
             } else if (parsed === null) {
-                ep.reply("User or timezone not found.");
+                reply("User or timezone not found.");
                 return true;
             }
 
@@ -295,12 +296,12 @@ export default class Time extends Behavior {
 
             const diff = reqoffset - myoffset;
             if (diff === 0) {
-                ep.reply(parsed.owner + (reqdst ? " [DST]" : "") + " currently has the same clock time as you!");
+                reply(parsed.owner + (reqdst ? " [DST]" : "") + " currently has the same clock time as you!");
             } else {
                 let explain;
                 if (diff > 0) { explain = "It's later there!"; }
                 else { explain = "It's earlier there!"; }
-                ep.reply(parsed.owner + (reqdst ? " [DST]" : "") + " is " + moment().utcOffset(diff).format("Z") + " offset from you. " + explain);
+                reply(parsed.owner + (reqdst ? " [DST]" : "") + " is " + moment().utcOffset(diff).format("Z") + " offset from you. " + explain);
             }
 
             return true;

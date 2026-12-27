@@ -45,13 +45,13 @@ export default class DuckDuckGo extends Behavior {
       
         //Register callbacks
         
-        const duckCommand = async (env, type, userid, channelid, command, args, handle, ep) => {
+        const duckCommand = async ({env, argWords, reply}) => {
         
             const isDiscord = (env.type === "Discord");
-            const options = this.parseQuery(args.query);
+            const options = this.parseQuery(argWords("query"));
 
             if (options.error) {
-                ep.reply("Query error: " + options.error);
+                reply("Query error: " + options.error);
                 return true;
             }
 
@@ -61,12 +61,12 @@ export default class DuckDuckGo extends Behavior {
             } catch (err) {
                 this.log('warn', err);
 
-                ep.reply("There was an error when trying to perform the search.");
+                reply("There was an error when trying to perform the search.");
                 return true;
             }
 
             if (outcome?.noResults) {
-                ep.reply("Your query didn't yield any results.");
+                reply("Your query didn't yield any results.");
                 return true;
             }
 
@@ -85,7 +85,7 @@ export default class DuckDuckGo extends Behavior {
                     presentation = this.buildResult(result, isDiscord);
                 }
 
-                ep.reply(presentation);
+                reply(presentation);
 
                 count += 1;
                 if (count >= options.count) { break; }
@@ -94,7 +94,7 @@ export default class DuckDuckGo extends Behavior {
             if (outcome.news?.length) {
                 for (const result of outcome.news) {
                     if (count >= options.count) { break; }
-                    ep.reply(this.buildNews(result, isDiscord));
+                    reply(this.buildNews(result, isDiscord));
                     count += 1;
                 }
             }
@@ -102,7 +102,7 @@ export default class DuckDuckGo extends Behavior {
             if (outcome.images?.length) {
                 for (const result of outcome.images) {
                     if (count >= options.count) { break; }
-                    ep.reply(this.buildImage(result, isDiscord));
+                    reply(this.buildImage(result, isDiscord));
                     count += 1;
                 }
             }
@@ -110,7 +110,7 @@ export default class DuckDuckGo extends Behavior {
             if (outcome.videos?.length) {
                 for (const result of outcome.videos) {
                     if (count >= options.count) { break; }
-                    ep.reply(this.buildVideo(result, isDiscord));
+                    reply(this.buildVideo(result, isDiscord));
                     count += 1;
                 }
             }
@@ -120,7 +120,7 @@ export default class DuckDuckGo extends Behavior {
         
         this.be('Commands').registerCommand(this, 'duck', {
             description: "DuckDuckGo query.",
-            args: ["query", true],
+            args: [{name: "query", limit: false}],
             details: [
                 "Prefix the query with these parameters to modify your search:",
                 "--type normal|images|news|videos : Change the search type (default is normal).",
@@ -138,29 +138,29 @@ export default class DuckDuckGo extends Behavior {
 
         this.be('Commands').registerCommand(this, 'duck images', {
             description: "Alias for !duck --type images",
-            args: ["query", true],
+            args: [{name: "query", limit: false}],
             types: ["regular"]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
-            args.query.unshift("--type", "images");
-            return await duckCommand(env, type, userid, channelid, command, args, handle, ep);
+        }, async ({env, args, reply, argWords}) => {
+            args.query = "--type images" + (args.query ? " " + args.query : "");
+            return await duckCommand({env, args, argWords, reply});
         });
 
         this.be('Commands').registerCommand(this, 'duck news', {
             description: "Alias for !duck --type news",
-            args: ["query", true],
+            args: [{name: "query", limit: false}],
             types: ["regular"]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
-            args.query.unshift("--type", "news");
-            return await duckCommand(env, type, userid, channelid, command, args, handle, ep);
+        }, async ({env, args, reply, argWords}) => {
+            args.query = "--type news" + (args.query ? " " + args.query : "");
+            return await duckCommand({env, args, argWords, reply});
         });
 
         this.be('Commands').registerCommand(this, 'duck videos', {
             description: "Alias for !duck --type videos",
-            args: ["query", true],
+            args: [{name: "query", limit: false}],
             types: ["regular"]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
-            args.query.unshift("--type", "videos");
-            return await duckCommand(env, type, userid, channelid, command, args, handle, ep);
+        }, async ({env, args, reply, argWords}) => {
+            args.query = "--type videos" + (args.query ? " " + args.query : "");
+            return await duckCommand({env, args, argWords, reply});
         });
       
         return true;

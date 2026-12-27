@@ -79,7 +79,7 @@ export default class EventLogger extends Behavior {
             args: ["pattern", "results", "filepattern"],
             minArgs: 1,
             permissions: [this.be("Users").defaultPermAdmin, this.be("Users").defaultPermMod]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({args, reply}) => {
         
             let filepattern = null;
             if (args.filepattern) {
@@ -119,7 +119,7 @@ export default class EventLogger extends Behavior {
                 for (const line of lines) {
                     if (!line.trim()) { continue; }
                 
-                    ep.reply(logname + ' ' + line);
+                    reply(logname + ' ' + line);
                 
                     results += 1;
                     if (maxResults && results >= maxResults) { break; }
@@ -129,9 +129,9 @@ export default class EventLogger extends Behavior {
             }
             
             if (results) {
-                ep.reply('Found ' + results + ' result' + (results !== 1 ? 's' : '') + (results === maxResults ? ' (max)' : '') + '.');
+                reply('Found ' + results + ' result' + (results !== 1 ? 's' : '') + (results === maxResults ? ' (max)' : '') + '.');
             } else {
-                ep.reply('Found nothing.');
+                reply('Found nothing.');
             }
         
             return true;

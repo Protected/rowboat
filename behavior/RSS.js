@@ -96,18 +96,18 @@ export default class RSS extends Behavior {
         this.be('Commands').registerRootDetails(this, 'rss', {description: 'Control RSS feeds.'});
 
 
-        const create = (announce) => (env, type, userid, channelid, command, args, handle, ep) => {
+        const create = (announce) => ({env, userid, channelid, args, reply}) => {
         
-            const feedid = args.name.join("").toLowerCase();
+            const feedid = args.name.replace(/ /g, "").toLowerCase();
             if (this._data[feedid]) {
-                ep.reply("There already exists a feed with this name.");
+                reply("There already exists a feed with this name.");
                 return true;
             }
 
             let announcechannel = null;
             if (announce) {
                 if (env.channelIdToType(channelid) !== "regular") {
-                    ep.reply("This command can only be used in a public channel.");
+                    reply("This command can only be used in a public channel.");
                     return true;
                 }
                 announcechannel = channelid;
@@ -115,11 +115,11 @@ export default class RSS extends Behavior {
 
             this.urlExists(args.url)
                 .catch((reason) => {
-                    ep.reply("Unable to open RSS feed URL. Reason:" + reason.problem);
+                    reply("Unable to open RSS feed URL. Reason:" + reason.problem);
                 })
                 .then(() => {
                     this._data[feedid] = {
-                        name: args.name.join(" "),
+                        name: args.name,
                         url: args.url,
                         frequency: null,
                         color: null,
@@ -132,7 +132,7 @@ export default class RSS extends Behavior {
                     };
                     this._data.save();
                     this._index[feedid] = {};
-                    ep.reply("Feed created.");
+                    reply("Feed created.");
                 });
         
             return true;
@@ -140,26 +140,26 @@ export default class RSS extends Behavior {
         
         this.be('Commands').registerCommand(this, 'rss create', {
             description: "Register a new RSS feed.",
-            args: ["url", "name", true],
+            args: ["url", {name: "name", limit: false}],
             permissions: [permAdmin]
         }, create(false));
 
         this.be('Commands').registerCommand(this, 'rss createhere', {
             description: "Register a new RSS feed that announces to the current channel.",
-            args: ["url", "name", true],
+            args: ["url", {name: "name", limit: false}],
             permissions: [permAdmin]
         }, create(true));
 
 
         this.be('Commands').registerCommand(this, 'rss destroy', {
             description: "Destroy an RSS feed. All saved data will be lost.",
-            args: ["name", true],
+            args: [{name: "name", limit: false}],
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({args, reply}) => {
         
-            const feedid = args.name.join("").toLowerCase();
+            const feedid = args.name.replace(/ /g, "").toLowerCase();
             if (!this._data[feedid]) {
-                ep.reply("Feed not found.");
+                reply("Feed not found.");
                 return true;
             }
 
@@ -169,7 +169,7 @@ export default class RSS extends Behavior {
                 delete this._index[feedid];
             }
 
-            ep.reply("Feed destroyed.");
+            reply("Feed destroyed.");
         
             return true;
         });
@@ -179,17 +179,17 @@ export default class RSS extends Behavior {
             description: "Rename an existing RSS feed.",
             args: ["name", "newname"],
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({args, reply}) => {
         
             const feedid = args.name.split(" ").join("").toLowerCase();
             if (!this._data[feedid]) {
-                ep.reply("Feed not found.");
+                reply("Feed not found.");
                 return true;
             }
             
             const newfeedid = args.newname.split(" ").join("").toLowerCase();
             if (this._data[newfeedid]) {
-                ep.reply("There already is a feed with the new name.");
+                reply("There already is a feed with the new name.");
                 return true;
             }
 
@@ -201,7 +201,7 @@ export default class RSS extends Behavior {
             this._index[newfeedid] = this._index[feedid];
             delete this._index[feedid];
 
-            ep.reply("Feed renamed.");
+            reply("Feed renamed.");
         
             return true;
         });
@@ -211,22 +211,22 @@ export default class RSS extends Behavior {
             description: "Change the URL of an existing RSS feed.",
             args: ["name", "url"],
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({args, reply}) => {
         
             const feedid = args.name.split(" ").join("").toLowerCase();
             if (!this._data[feedid]) {
-                ep.reply("Feed not found.");
+                reply("Feed not found.");
                 return true;
             }
 
             this.urlExists(args.url)
                 .catch((reason) => {
-                    ep.reply("Unable to open new RSS feed URL. Reason:" + reason.problem);
+                    reply("Unable to open new RSS feed URL. Reason:" + reason.problem);
                 })
                 .then(() => {
                     this._data[feedid].url = args.url;
                     this._data.save();
-                    ep.reply("Feed URL updated.");
+                    reply("Feed URL updated.");
                 });
         
             return true;
@@ -239,20 +239,20 @@ export default class RSS extends Behavior {
             args: ["name", "frequency"],
             minArgs: 1,
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({args, reply}) => {
         
             const feedid = args.name.split(" ").join("").toLowerCase();
             if (!this._data[feedid]) {
-                ep.reply("Feed not found.");
+                reply("Feed not found.");
                 return true;
             }
 
             if (args.frequency) {
                 this._data[feedid].frequency = Math.max(args.frequency, this.param("minfrequency"));
-                ep.reply("Feed update frequency set to " + this._data[feedid].frequency + "s.");
+                reply("Feed update frequency set to " + this._data[feedid].frequency + "s.");
             } else {
                 this._data[feedid].frequency = null;
-                ep.reply("Feed update frequency set to default (" + this.param("frequency") + "s).");
+                reply("Feed update frequency set to default (" + this.param("frequency") + "s).");
             }
 
             this._data.save();
@@ -267,11 +267,11 @@ export default class RSS extends Behavior {
             args: ["name", "channelid"],
             minArgs: 1,
             permissions: [permAdmin]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({args, reply}) => {
         
             const feedid = args.name.split(" ").join("").toLowerCase();
             if (!this._data[feedid]) {
-                ep.reply("Feed not found.");
+                reply("Feed not found.");
                 return true;
             }
 
@@ -279,7 +279,7 @@ export default class RSS extends Behavior {
 
                 const feedenv = this._envProxy(this._data[feedid].env);
                 if (!feedenv) {
-                    ep.reply("This feed's environment is currently unavailable, so the announcement channel can't be set.");
+                    reply("This feed's environment is currently unavailable, so the announcement channel can't be set.");
                     return true;
                 }
 
@@ -290,16 +290,16 @@ export default class RSS extends Behavior {
 
                 const channeltype = await feedenv.channelIdToType(channelid);
                 if (channeltype !== "regular") {
-                    ep.reply("Please provide the valid ID of a public channel.");
+                    reply("Please provide the valid ID of a public channel.");
                     return true;
                 }
 
                 this._data[feedid].channelid = channelid;
-                ep.reply("Announcement channel for feed updates successfully set.");
+                reply("Announcement channel for feed updates successfully set.");
 
             } else {
                 this._data[feedid].channelid = null;
-                ep.reply("Cleared announcement channel for feed updates.")
+                reply("Cleared announcement channel for feed updates.")
             }
 
             this._data.save();
@@ -313,11 +313,11 @@ export default class RSS extends Behavior {
             args: ["name", "red", "green", "blue"],
             minArgs: 1,
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({args, reply}) => {
         
             const feedid = args.name.split(" ").join("").toLowerCase();
             if (!this._data[feedid]) {
-                ep.reply("Feed not found.");
+                reply("Feed not found.");
                 return true;
             }
 
@@ -328,15 +328,15 @@ export default class RSS extends Behavior {
                 const blue = parseInt(args.blue);
                 
                 if (red < 0 || red > 255 || green < 0 || green > 255 || blue < 0 || blue > 255) {
-                    ep.reply("The red, green and blue components of the hint color must be numbers from 0 to 255.");
+                    reply("The red, green and blue components of the hint color must be numbers from 0 to 255.");
                 }
 
                 this._data[feedid].color = [red, green, blue];
-                ep.reply("Color hint for feed updates successfully set.");
+                reply("Color hint for feed updates successfully set.");
 
             } else {
                 this._data[feedid].color = null;
-                ep.reply("Cleared color hint for feed updates.")
+                reply("Cleared color hint for feed updates.")
             }
 
             this._data.save();
@@ -347,14 +347,14 @@ export default class RSS extends Behavior {
 
         this.be('Commands').registerCommand(this, 'rss list', {
             description: "Lists existing RSS feeds.",
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({reply}) => {
         
             const feedlist = Object.keys(this._data).map((feedid) => this._data[feedid].name);
             if (!feedlist.length) {
-                ep.reply("There are no RSS feeds.");
+                reply("There are no RSS feeds.");
             } else {
                 for (const feedname of feedlist) {
-                    ep.reply(feedname);
+                    reply(feedname);
                 }
             }
         
@@ -364,12 +364,12 @@ export default class RSS extends Behavior {
 
         this.be('Commands').registerCommand(this, 'rss info', {
             description: "Displays information on an RSS feed.",
-            args: ["name", true]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+            args: [{name: "name", limit: false}]
+        }, async ({env, args, reply}) => {
         
-            const feedid = args.name.join("").toLowerCase();
+            const feedid = args.name.replace(/ /g, "").toLowerCase();
             if (!this._data[feedid]) {
-                ep.reply("Feed not found.");
+                reply("Feed not found.");
                 return true;
             }
 
@@ -415,7 +415,7 @@ export default class RSS extends Behavior {
 
             }
 
-            ep.reply(msg);
+            reply(msg);
         
             return true;
         });
@@ -423,13 +423,13 @@ export default class RSS extends Behavior {
 
         this.be('Commands').registerCommand(this, 'rss update', {
             description: "Attempt to sync a feed immediately.",
-            args: ["name", true],
+            args: [{name: "name", limit: false}],
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({args, reply}) => {
 
-            const feedid = args.name.join("").toLowerCase();
+            const feedid = args.name.replace(/ /g, "").toLowerCase();
             if (!this._data[feedid]) {
-                ep.reply("Feed not found.");
+                reply("Feed not found.");
                 return true;
             }
 
@@ -439,10 +439,10 @@ export default class RSS extends Behavior {
                     if (results && results.length) {
                         respart = results.length + " new entr" + (results.length === 1 ? "y" : "ies") + ".";
                     }
-                    ep.reply("Feed synced successfully. " + respart);
+                    reply("Feed synced successfully. " + respart);
                 })
                 .catch((problem) => {
-                    ep.reply("Failed to sync feed: " + problem);
+                    reply("Failed to sync feed: " + problem);
                 });
 
             return true;
@@ -450,17 +450,17 @@ export default class RSS extends Behavior {
 
         this.be('Commands').registerCommand(this, 'rss check', {
             description: "Shows the latest entry in a feed.",
-            args: ["name", true]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+            args: [{name: "name", limit: false}]
+        }, ({env, channelid, args, reply}) => {
         
-            const feedid = args.name.join("").toLowerCase();
+            const feedid = args.name.replace(/ /g, "").toLowerCase();
             if (!this._data[feedid]) {
-                ep.reply("Feed not found.");
+                reply("Feed not found.");
                 return true;
             }
 
             if (!this._data[feedid].data.length) {
-                ep.reply("Feed is empty.");
+                reply("Feed is empty.");
                 return true;
             }
 

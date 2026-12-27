@@ -337,10 +337,10 @@ export default class VRChatGroups extends Behavior {
             description: "Joins a group.",
             args: ["groupid"],
             permissions: [permAdmin]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({args, reply}) => {
 
             if (!this._active) {
-                ep.reply("I'm still trying to retrieve the list of groups from VRChat.");
+                reply("I'm still trying to retrieve the list of groups from VRChat.");
                 return true;
             }
 
@@ -351,18 +351,18 @@ export default class VRChatGroups extends Behavior {
                 this._groups.save();
                 this._nameIndex[group.name.toLowerCase()] = group.id;
                 if (membership.membershipStatus === "requested") {
-                    ep.reply("I have requested an invitation to join " + group.name + ".");
+                    reply("I have requested an invitation to join " + group.name + ".");
                 } else {
-                    ep.reply("I am now a member of " + group.name + ".");
+                    reply("I am now a member of " + group.name + ".");
                 }
             } catch (e) {
                 if (e.statusCode === 400) {
-                    ep.reply("I'm already in that group!");
+                    reply("I'm already in that group!");
                 } else if (e.statusCode === 404) {
-                    ep.reply("That group doesn't exist!");
+                    reply("That group doesn't exist!");
                 } else {
                     this.log("error", "Error when trying to join group " + args.groupid + ": " + JSON.stringify(e));
-                    ep.reply("There was an error when trying to join the group.");
+                    reply("There was an error when trying to join the group.");
                 }
             }
 
@@ -371,21 +371,21 @@ export default class VRChatGroups extends Behavior {
 
         this.be('Commands').registerCommand(this, 'vrcgroup leave', {
             description: "Leaves a group.",
-            args: ["group", true],
+            args: [{name: "group", limit: false}],
             permissions: [permAdmin]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({args, reply}) => {
 
             if (!this._active) {
-                ep.reply("I'm still trying to retrieve the list of groups from VRChat.");
+                reply("I'm still trying to retrieve the list of groups from VRChat.");
                 return true;
             }
 
-            let group = args.group.join(" ");
+            let group = args.group;
             if (!this._groups[group] && this._nameIndex[group.toLowerCase()]) {
                 group = this._nameIndex[group.toLowerCase()];
             }
             if (!this._groups[group]) {
-                ep.reply("I'm not in this group!");
+                reply("I'm not in this group!");
                 return true;
             }
 
@@ -398,15 +398,15 @@ export default class VRChatGroups extends Behavior {
 
                 this.unsetGroupChannelsAndRoles(group);
 
-                ep.reply("I have left the group " + name + ".");
+                reply("I have left the group " + name + ".");
             } catch (e) {
                 if (e.statusCode === 403) {
-                    ep.reply("I'm not in that group anymore!");
+                    reply("I'm not in that group anymore!");
                 } else if (e.statusCode === 404) {
-                    ep.reply("That group doesn't exist!");
+                    reply("That group doesn't exist!");
                 } else {
                     this.log("error", "Error when trying to leave group " + args.id + ": " + JSON.stringify(e));
-                    ep.reply("There was an error when trying to leave the group.");
+                    reply("There was an error when trying to leave the group.");
                 }
             }
 
@@ -415,40 +415,40 @@ export default class VRChatGroups extends Behavior {
 
         this.be('Commands').registerCommand(this, 'vrcgroup invite', {
             description: "Invites the user to a group.",
-            args: ["group", true]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+            args: [{name: "group", limit: false}]
+        }, async ({userid, args, reply}) => {
 
             if (!this._active) {
-                ep.reply("I'm still trying to retrieve the list of groups from VRChat.");
+                reply("I'm still trying to retrieve the list of groups from VRChat.");
                 return true;
             }
 
-            let group = args.group.join(" ");
+            let group = args.group;
             if (!this._groups[group] && this._nameIndex[group.toLowerCase()]) {
                 group = this._nameIndex[group.toLowerCase()];
             }
             if (!this._groups[group]) {
-                ep.reply("I'm not in this group!");
+                reply("I'm not in this group!");
                 return true;
             }
 
             const person = this.vrchart.getPerson(userid);
             if (!person) {
-                ep.reply("I don't know who you are!");
+                reply("I don't know who you are!");
                 return true;
             }
 
             try {
                 await this.vrchat.vrcGroupInvite(group, person.vrc);
-                ep.reply("I have invited " + person.name + " to " + this._groups[group].name);
+                reply("I have invited " + person.name + " to " + this._groups[group].name);
             } catch (e) {
                 if (e.statusCode === 400) {
-                    ep.reply("You're already invited!");
+                    reply("You're already invited!");
                 } else if (e.statusCode === 404) {
-                    ep.reply("That group doesn't exist!");
+                    reply("That group doesn't exist!");
                 } else {
                     this.log("error", "Error when trying to invite to group " + group + ": " + JSON.stringify(e));
-                    ep.reply("There was an error when trying to issue the invitation.");
+                    reply("There was an error when trying to issue the invitation.");
                 }
             }
 
@@ -461,16 +461,16 @@ export default class VRChatGroups extends Behavior {
             details: [
                 "Use '-' instead of a channel to unset the channel."
             ],
-            args: ["channel", "group", true],
+            args: ["channel", {name: "group", limit: false}],
             permissions: [permAdmin]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, args, reply, ok}) => {
 
-            let group = args.group.join(" ");
+            let group = args.group;
             if (!this._groups[group] && this._nameIndex[group.toLowerCase()]) {
                 group = this._nameIndex[group.toLowerCase()];
             }
             if (!this._groups[group]) {
-                ep.reply("I'm not in this group!");
+                reply("I'm not in this group!");
                 return true;
             }
 
@@ -480,7 +480,7 @@ export default class VRChatGroups extends Behavior {
                 this.setGroupAnnouncements(group, env.extractChannelId(args.channel));
             }
 
-            ep.ok();
+            ok();
 
             return true;
         });
@@ -491,28 +491,28 @@ export default class VRChatGroups extends Behavior {
                 "Please provide the color as a hexadecimal #RRGGBB string.",
                 "Use '-' instead of a color to unset the color."
             ],
-            args: ["color", "group", true],
+            args: ["color", {name: "group", limit: false}],
             permissions: [permAdmin]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
-            ep.ok();
+        }, async ({args, reply, ok}) => {
+            ok();
 
-            let group = args.group.join(" ");
+            let group = args.group;
             if (!this._groups[group] && this._nameIndex[group.toLowerCase()]) {
                 group = this._nameIndex[group.toLowerCase()];
             }
             if (!this._groups[group]) {
-                ep.reply("I'm not in this group!");
+                reply("I'm not in this group!");
                 return true;
             }
 
             if (args.color === "-" || args.color === "no" || args.color === "off") {
                 this.unsetGroupAnnouncementColor(group);
-                ep.ok();
+                ok();
             } else if (args.color.match(HEXCOLOR)) {
                 this.setGroupAnnouncementColor(group, args.color);
-                ep.ok();
+                ok();
             } else {
-                ep.reply("Invalid color. Please provide a hexadecimal #RRGGBB string.");
+                reply("Invalid color. Please provide a hexadecimal #RRGGBB string.");
             }
 
             return true;
@@ -524,16 +524,16 @@ export default class VRChatGroups extends Behavior {
             details: [
                 "Use '-' instead of a channel to unset the channel."
             ],
-            args: ["channel", "group", true],
+            args: ["channel", {name: "group", limit: false}],
             permissions: [permAdmin]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, args, reply, ok}) => {
 
-            let group = args.group.join(" ");
+            let group = args.group;
             if (!this._groups[group] && this._nameIndex[group.toLowerCase()]) {
                 group = this._nameIndex[group.toLowerCase()];
             }
             if (!this._groups[group]) {
-                ep.reply("I'm not in this group!");
+                reply("I'm not in this group!");
                 return true;
             }
 
@@ -543,7 +543,7 @@ export default class VRChatGroups extends Behavior {
                 this.setGroupMembers(group, env.extractChannelId(args.channel));
             }
 
-            ep.ok();
+            ok();
 
             return true;
         });
@@ -553,16 +553,16 @@ export default class VRChatGroups extends Behavior {
             details: [
                 "Use '-' instead of a channel to unset the channel."
             ],
-            args: ["channel", "group", true],
+            args: ["channel", {name: "group", limit: false}],
             permissions: [permAdmin]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, args, reply, ok}) => {
 
-            let group = args.group.join(" ");
+            let group = args.group;
             if (!this._groups[group] && this._nameIndex[group.toLowerCase()]) {
                 group = this._nameIndex[group.toLowerCase()];
             }
             if (!this._groups[group]) {
-                ep.reply("I'm not in this group!");
+                reply("I'm not in this group!");
                 return true;
             }
 
@@ -572,7 +572,7 @@ export default class VRChatGroups extends Behavior {
                 this.setGroupGreet(group, env.extractChannelId(args.channel));
             }
 
-            ep.ok();
+            ok();
 
             return true;
         });
@@ -584,32 +584,32 @@ export default class VRChatGroups extends Behavior {
                 "Use '-' instead of the group role to remove the assignment.",
                 "Omit the group role to assign to basic group membership."
             ],
-            args: ["role", "group", "grouprole", true],
+            args: ["role", "group", {name: "grouprole", limit: false}],
             minArgs: 2,
             permissions: [permAdmin]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, args, reply, ok}) => {
 
             let group = args.group;
             if (!this._groups[group] && this._nameIndex[group.toLowerCase()]) {
                 group = this._nameIndex[group.toLowerCase()];
             }
             if (!this._groups[group]) {
-                ep.reply("I'm not in this group!");
+                reply("I'm not in this group!");
                 return true;
             }
 
             const roleid = env.extractRoleId(args.role);
             if (!env.server.roles.cache.get(roleid)) {
-                ep.reply("There is no such Discord role!");
+                reply("There is no such Discord role!");
                 return true;
             }
 
-            let grouprole = args.grouprole.join(" ");
+            let grouprole = args.grouprole;
 
             if (grouprole === "-" || grouprole === "off"  || grouprole === "no" || grouprole === "0") {
 
                 this.unsetGroupRole(group, roleid);
-                ep.ok();
+                ok();
 
             } else {
 
@@ -621,14 +621,14 @@ export default class VRChatGroups extends Behavior {
                     if (grouproledata) {
                         grouprole = grouproledata.id;
                     } else {
-                        ep.reply("Group role not found in the group!");
+                        reply("Group role not found in the group!");
                         return true;
                     }
                 }
 
                 this.setGroupRole(group, roleid, grouprole);
 
-                ep.ok();
+                ok();
 
             }
 

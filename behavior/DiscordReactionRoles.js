@@ -173,14 +173,14 @@ export default class DiscordReactionRoles extends Behavior {
             details: [
                 "Use & to intersect multiple roles; Users must have every role to be listed."
             ],
-            args: ['role', true],
+            args: [{name: 'role', limit: false}],
             environments: ['Discord']
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, args, reply}) => {
             
-            const intersect = args.role.join(" ").split("&").map(el => el.trim());
+            const intersect = args.role.split("&").map(el => el.trim());
 
             if (intersect.length < 1) {
-                ep.reply("Specify at least one role.");
+                reply("Specify at least one role.");
                 return true;
             }
 
@@ -193,7 +193,7 @@ export default class DiscordReactionRoles extends Behavior {
                 if (!roleobj) { roleobj = roles.find(checkrole => checkrole.name.toLowerCase() === role.toLowerCase()); }
 
                 if (!roleobj) {
-                    ep.reply("The role \"" + role + "\" doesn't currently exist in this environment.");
+                    reply("The role \"" + role + "\" doesn't currently exist in this environment.");
                     return true;
                 }
 
@@ -213,11 +213,11 @@ export default class DiscordReactionRoles extends Behavior {
             if (results.length) {
                 while (results.length) {
                     const outbound = results.slice(0, 10).join(', ');
-                    ep.reply(outbound);
+                    reply(outbound);
                     results = results.slice(10);
                 }
             } else {
-                ep.reply("No members found.");
+                reply("No members found.");
             }
             
             return true;
@@ -239,35 +239,35 @@ export default class DiscordReactionRoles extends Behavior {
             details: [
                 "If a description isn't provided, the role name will be used."
             ],
-            args: ["roleid", "emoji", "description", true],
+            args: ["roleid", "emoji", {name: "description", limit: false}],
             minArgs: 2,
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({env, args, reply, ok}) => {
     
             const roleid = this.denv.extractRoleId(args.roleid);
 
             const emoji = args.emoji;
             if (!emoji) {
-                ep.reply("You must specify an emoji to be used in reactions that manipulate this role.");
+                reply("You must specify an emoji to be used in reactions that manipulate this role.");
                 return true;
             }
 
             if (this._emoji[emoji] && this._emoji[emoji] !== roleid) {
-                ep.reply("This emoji is already in used by another role (" + roleid + ").");
+                reply("This emoji is already in used by another role (" + roleid + ").");
                 return true;
             }
 
-            let description = args.description.join(" ");
+            let description = args.description;
 
             env.server.roles.fetch(roleid)
                 .then(role => {
                     if (!description) { description = role.name; }
                     this.setRole(role.id, emoji, description);
                     this._emoji[emoji] = role.id;
-                    ep.ok();
+                    ok();
                 })
                 .catch (e => {
-                    ep.reply("Role not found.");
+                    reply("Role not found.");
                 })
     
             return true;
@@ -277,7 +277,7 @@ export default class DiscordReactionRoles extends Behavior {
             description: "Unregisters a role.",
             args: ["roleid"],
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({args, ok}) => {
     
             const roleid = this.denv.extractRoleId(args.roleid);
 
@@ -287,7 +287,7 @@ export default class DiscordReactionRoles extends Behavior {
             }
 
             this.unsetRole(roleid);
-            ep.ok();
+            ok();
     
             return true;
         });
@@ -296,25 +296,25 @@ export default class DiscordReactionRoles extends Behavior {
             description: "Retrieve the current color of a role.",
             args: ["roleid"],
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({env, args, reply}) => {
 
             const roleid = this.denv.extractRoleId(args.roleid);
 
             env.server.roles.fetch(roleid)
                 .then(role => {
-                    ep.reply(role.name + ": " + role.hexColor);
+                    reply(role.name + ": " + role.hexColor);
                 })
                 .catch (e => {
-                    ep.reply("Role not found.");
+                    reply("Role not found.");
                 })
 
             return true;
         });
 
 
-        const relateMultipleRoles = (env, args, ep, relateMethod) => {
+        const relateMultipleRoles = (env, args, ep, relateMethod, argWords) => {
             const roleid = env.extractRoleId(args.roleid);
-            const targetroleids = env.extractRoleIdsFromCollection(args.targetroleid);
+            const targetroleids = env.extractRoleIdsFromCollection(argWords("targetroleid"));
             let checkroles = targetroleids.slice();
             checkroles.unshift(roleid);
             checkroles = checkroles.map(checkroleid => env.server.roles.fetch(checkroleid));
@@ -343,41 +343,41 @@ export default class DiscordReactionRoles extends Behavior {
             details: [
                 "Losing the role does not result in the loss of the target role."
             ],
-            args: ["roleid", "targetroleid", true],
+            args: ["roleid", {name: "targetroleid", limit: false}],
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => relateMultipleRoles(env, args, ep, this.roleRelateAdd));
+        }, ({env, args, reply, argWords}) => relateMultipleRoles(env, args, {reply}, this.roleRelateAdd, argWords));
 
         this.be('Commands').registerCommand(this, 'rrole relate remove', {
             description: "When the role is granted, the target role is removed.",
             details: [
                 "Losing the role does not result in the recovery of the target role."
             ],
-            args: ["roleid", "targetroleid", true],
+            args: ["roleid", {name: "targetroleid", limit: false}],
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => relateMultipleRoles(env, args, ep, this.roleRelateRemove));
+        }, ({env, args, reply, argWords}) => relateMultipleRoles(env, args, {reply}, this.roleRelateRemove, argWords));
 
         this.be('Commands').registerCommand(this, 'rrole relate require', {
             description: "The role can only be granted if the user has the target role.",
             details: [
                 "The loss of the target role results in the loss of the role."
             ],
-            args: ["roleid", "targetroleid", true],
+            args: ["roleid", {name: "targetroleid", limit: false}],
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => relateMultipleRoles(env, args, ep, this.roleRelateRequire));
+        }, ({env, args, reply, argWords}) => relateMultipleRoles(env, args, {reply}, this.roleRelateRequire, argWords));
 
         this.be('Commands').registerCommand(this, 'rrole unrelate', {
             description: "Removes the relationship between the role and the target role (if any).",
-            args: ["roleid", "targetroleid", true],
+            args: ["roleid", {name: "targetroleid", limit: false}],
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({args, reply, ok, argWords}) => {
 
             const roleid = this.denv.extractRoleId(args.roleid);
-            const targetroleids = this.denv.extractRoleIdsFromCollection(args.targetroleid);
+            const targetroleids = this.denv.extractRoleIdsFromCollection(argWords("targetroleid"));
 
             if (this.roleUnrelate(roleid, targetroleids)) {
-                ep.ok(); 
+                ok();
             } else {
-                ep.reply("Can't unrelate a role from itself!");
+                reply("Can't unrelate a role from itself!");
             }
 
             return true;
@@ -399,12 +399,12 @@ export default class DiscordReactionRoles extends Behavior {
             description: "Shows information associated with a registered role.",
             args: ["roleid"],
             permissions: [permAdmin]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, args, reply}) => {
 
             const roleid = this.denv.extractRoleId(args.roleid);
             const roledata = this.getRole(roleid);
             if (!roledata) {
-                ep.reply("Role not known.");
+                reply("Role not known.");
                 return true;
             }
 
@@ -420,7 +420,7 @@ export default class DiscordReactionRoles extends Behavior {
             await addCollectionToEmbed(env, embed, roledata, "add", "Grants:");
             await addCollectionToEmbed(env, embed, roledata, "remove", "Revokes:");
 
-            ep.reply(embed);
+            reply(embed);
 
             return true;
         });
@@ -428,22 +428,22 @@ export default class DiscordReactionRoles extends Behavior {
 
         this.be('Commands').registerCommand(this, 'rrole group add', {
             description: "Registers a group of roles with a certain color.",
-            args: ["color", "label", true],
+            args: ["color", {name: "label", limit: false}],
             minArgs: 1,
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({args, reply, ok}) => {
     
             let color = args.color;
             if (!this.isValidColor(color)) {
-                ep.reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
+                reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
                 return true;
             }
             color = color.toLowerCase();
 
-            const label = args.label.join(" ");
+            const label = args.label;
 
             this.addGroup(color, label, args.joiner);
-            ep.ok();
+            ok();
     
             return true;
         });
@@ -452,17 +452,17 @@ export default class DiscordReactionRoles extends Behavior {
             description: "Unregisters the group of roles with a certain color.",
             args: ["color"],
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({args, reply, ok}) => {
     
             let color = args.color;
             if (!this.isValidColor(color)) {
-                ep.reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
+                reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
                 return true;
             }
             color = color.toLowerCase();
 
             this.delGroup(color);
-            ep.ok();
+            ok();
     
             return true;
         });
@@ -470,10 +470,10 @@ export default class DiscordReactionRoles extends Behavior {
         this.be('Commands').registerCommand(this, 'rrole group list', {
             description: "Lists all the registered color groups.",
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({reply}) => {
 
             if (!this._data.groups || !Object.keys(this._data.groups).length) {
-                ep.reply("There are no groups.");
+                reply("There are no groups.");
                 return true;
             }
 
@@ -484,7 +484,7 @@ export default class DiscordReactionRoles extends Behavior {
                 results.push(color + " " + group.label + (url ? " (" + url + ")" : ""));
             }
 
-            ep.reply(results.join("\n"));
+            reply(results.join("\n"));
 
             return true;
         });
@@ -493,17 +493,17 @@ export default class DiscordReactionRoles extends Behavior {
             description: "Lists all the roles currently in a group.",
             args: ["color"],
             permissions: [permAdmin]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, args, reply}) => {
 
             let color = args.color;
             if (!this.isValidColor(color)) {
-                ep.reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
+                reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
                 return true;
             }
             color = color.toLowerCase();
             const group = this.getGroup(color);
             if (!group) {
-                ep.reply("There is no group with this color.");
+                reply("There is no group with this color.");
                 return true;
             }
 
@@ -524,7 +524,7 @@ export default class DiscordReactionRoles extends Behavior {
 
             embed.setDescription(description || "No roles.");
 
-            ep.reply(embed);
+            reply(embed);
 
             return true;
         });
@@ -535,31 +535,31 @@ export default class DiscordReactionRoles extends Behavior {
             args: ["color", "targetchannelid"],
             minArgs: 1,
             permissions: [permAdmin]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, channelid, args, reply, ok}) => {
 
             const targetchannelid = this.denv.extractChannelId(args.targetchannelid) || channelid;
 
             let color = args.color;
             if (!this.isValidColor(color)) {
-                ep.reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
+                reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
                 return true;
             }
             color = color.toLowerCase();
 
             const group = this.getGroup(color);
             if (!group) {
-                ep.reply("There is no group with this color.");
+                reply("There is no group with this color.");
                 return true;
             }
 
             if (group.message) {
-                ep.reply("This group already has a message.");
+                reply("This group already has a message.");
                 return true;
             }
 
             const channel = env.server.channels.cache.get(targetchannelid);
             if (!channel || channel.type !== ChannelType.GuildText) {
-                ep.reply("Text channel not found.");
+                reply("Text channel not found.");
                 return true;
             }
 
@@ -567,7 +567,7 @@ export default class DiscordReactionRoles extends Behavior {
             const message = await channel.send({embeds: [embed]});
             this.setGroupMessage(color, channel.id, message.id);
             this.setupGroupReactions(color, message);
-            ep.ok();
+            ok();
 
             return true;
         });
@@ -577,31 +577,31 @@ export default class DiscordReactionRoles extends Behavior {
             args: ["color", "messageid", "targetchannelid"],
             minArgs: 2,
             permissions: [permAdmin]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, channelid, args, reply, ok}) => {
 
             const targetchannelid = this.denv.extractChannelId(args.targetchannelid) || channelid;
 
             let color = args.color;
             if (!this.isValidColor(color)) {
-                ep.reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
+                reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
                 return true;
             }
             color = color.toLowerCase();
 
             const group = this.getGroup(color);
             if (!group) {
-                ep.reply("There is no group with this color.");
+                reply("There is no group with this color.");
                 return true;
             }
 
             if (group.message) {
-                ep.reply("This group already has a message.");
+                reply("This group already has a message.");
                 return true;
             }
 
             const channel = await env.server.channels.fetch(targetchannelid);
             if (!channel || channel.type !== ChannelType.GuildText) {
-                ep.reply("Text channel not found.");
+                reply("Text channel not found.");
                 return true;
             }
 
@@ -611,9 +611,9 @@ export default class DiscordReactionRoles extends Behavior {
                 message.edit({embeds: [embed]});
                 this.setGroupMessage(color, channel.id, args.messageid);
                 this.setupGroupReactions(color, message);
-                ep.ok();
+                ok();
             } catch (e) {
-                ep.reply("Message not found.");
+                reply("Message not found.");
             };
 
             return true;
@@ -623,23 +623,23 @@ export default class DiscordReactionRoles extends Behavior {
             description: "Updates the assigned message for the given color.",
             args: ["color"],
             permissions: [permAdmin]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, args, reply, ok}) => {
 
             let color = args.color;
             if (!this.isValidColor(color)) {
-                ep.reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
+                reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
                 return true;
             }
             color = color.toLowerCase();
 
             const group = this.getGroup(color);
             if (!group) {
-                ep.reply("There is no group with this color.");
+                reply("There is no group with this color.");
                 return true;
             }
 
             if (!group.message) {
-                ep.reply("This group doesn't have a message.");
+                reply("This group doesn't have a message.");
                 return true;
             }
 
@@ -650,9 +650,9 @@ export default class DiscordReactionRoles extends Behavior {
                 const embed = await this.generateGroupMessageEmbed(color);
                 message.edit({embeds: [embed]});
                 this.setupGroupReactions(color, message);
-                ep.ok();
+                ok();
             } catch (e) {
-                ep.reply("Message not found.");
+                reply("Message not found.");
             };
 
             return true;
@@ -666,23 +666,23 @@ export default class DiscordReactionRoles extends Behavior {
             ],
             args: ["color"],
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({args, reply, ok}) => {
 
             let color = args.color;
             if (!this.isValidColor(color)) {
-                ep.reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
+                reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
                 return true;
             }
             color = color.toLowerCase();
 
             const group = this.getGroup(color);
             if (!group) {
-                ep.reply("There is no group with this color.");
+                reply("There is no group with this color.");
                 return true;
             }            
 
             this.resetGroupMessage(color);
-            ep.ok();
+            ok();
 
             return true;
         });

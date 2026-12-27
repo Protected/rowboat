@@ -58,31 +58,31 @@ export default class SelfService extends Behavior {
         
         this.be("Commands").registerCommand(this, 'whoami', {
             description: 'If I am authenticated, shows the details of my account.'
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, handle, reply}) => {
     
             if (!handle) {
-                ep.reply("You don't have an account. Your ID in " + env.name + " is: " + userid);
+                reply("You don't have an account. Your ID in " + env.name + " is: " + userid);
             }
     
             const account = await this.be("Users").getUser(handle);
             if (!account) { return true; }
             
-            ep.reply('========== __' + account.handle + '__ ==========');
+            reply('========== __' + account.handle + '__ ==========');
             
-            ep.reply('* ID patterns:');
+            reply('* ID patterns:');
             if (account.ids) {
                 for (let i = 0; i < account.ids.length; i++) {
-                    ep.reply('    {' + account.ids[i].env + '} `' + account.ids[i].idpattern + '`');
+                    reply('    {' + account.ids[i].env + '} `' + account.ids[i].idpattern + '`');
                 }
             }
             
-            ep.reply('* Permissions:');
+            reply('* Permissions:');
             let perms = account.perms;
             if (perms) {
                 while (perms.length) {
                     let outbound = perms.slice(0, 10);
                     outbound = outbound.join(', ');
-                    ep.reply('    ' + outbound);
+                    reply('    ' + outbound);
                     perms = perms.slice(10);
                 }
             }
@@ -95,39 +95,39 @@ export default class SelfService extends Behavior {
             this.be("Commands").registerCommand(this, 'register', {
                 description: 'If I am not authenticated, registers an account associated with the current ID.',
                 args: ['handle']
-            }, async(env, type, userid, channelid, command, args, handle, ep) => {
+            }, async({env, userid, args, handle, reply}) => {
             
                 if (handle) {
-                    ep.reply("You already have an account! Your handle is: " + handle + ".");
+                    reply("You already have an account! Your handle is: " + handle + ".");
                     return true;
                 }
                 
                 if (!env.idIsSecured(userid) || !env.idIsAuthenticated(userid)) {
-                    ep.reply("Your connection to this environment (" + env.name + ") is not secured or not authenticated. Please try again using a secured and authenticated connection.");
+                    reply("Your connection to this environment (" + env.name + ") is not secured or not authenticated. Please try again using a secured and authenticated connection.");
                     return true;
                 }
                 
                 const existingaccount = await this.be("Users").getUser(args.handle);
                 if (existingaccount) {
-                    ep.reply("There is already an account identified by the handle you provided.");
+                    reply("There is already an account identified by the handle you provided.");
                     return true;
                 }
                 
                 if (!await this.be("Users").addUser(args.handle)) {
-                    ep.reply("Failed to create user account '" + args.handle + "'.");
+                    reply("Failed to create user account '" + args.handle + "'.");
                     return true;
                 }
                 
                 if (!await this.be("Users").addId(args.handle, env.name, "^" + userid + "$")) {
                     await this.be("Users").delUser(args.handle);
-                    ep.reply("Failed to initialize your new account with your current " + env.name + " ID.");
+                    reply("Failed to initialize your new account with your current " + env.name + " ID.");
                     return true;
                 }
                 
-                ep.reply("Your account '" + args.handle + "' was successfully created!");
+                reply("Your account '" + args.handle + "' was successfully created!");
                 
                 if (this.param("initializeWithPermissions").length && await this.be("Users").addPerms(args.handle, this.param("initializeWithPermissions"))) {
-                    ep.reply("Initial permissions: " + this.param("initializeWithPermissions").join(", "));
+                    reply("Initial permissions: " + this.param("initializeWithPermissions").join(", "));
                 }
             
                 return true;
@@ -141,56 +141,56 @@ export default class SelfService extends Behavior {
                 args: ["token"],
                 minArgs: 0,
                 types: ["private"]
-            }, async (env, type, userid, channelid, command, args, handle, ep) => {
+            }, async ({env, userid, args, handle, reply}) => {
             
                 if (args.token) {
                 
                     if (!handle) {
-                        ep.reply("You are not authenticated with an account!");
+                        reply("You are not authenticated with an account!");
                         return true;
                     }
                     
                     const descriptor = this._tokens[args.token];
                     if (!descriptor) {
-                        ep.reply("Your token is invalid or has expired. Please try again.");
+                        reply("Your token is invalid or has expired. Please try again.");
                         return true;
                     }
                     
                     const handles = await this.be("Users").getHandlesById(descriptor.env.name, descriptor.id);
                     if (handles.length) {
                         this.deleteToken(args.token);
-                        ep.reply("This ID has already been assigned to an account: " + handles[0]);
+                        reply("This ID has already been assigned to an account: " + handles[0]);
                         return true;
                     }
                     
                     if (!await this.be("Users").addId(handle, descriptor.env.name, "^" + descriptor.id + "$")) {
-                        ep.reply("Failed to assign the new ID to your account. Please try again.");
+                        reply("Failed to assign the new ID to your account. Please try again.");
                         return true;
                     }
                     
                     this.deleteToken(args.token);
-                    ep.reply("Successfully linked " + descriptor.id + " in " + descriptor.env.name + " with your account!");
+                    reply("Successfully linked " + descriptor.id + " in " + descriptor.env.name + " with your account!");
                 
                 } else {
                 
                     if (handle) {
-                        ep.reply("You already have an account! Your handle is: " + handle + ".");
+                        reply("You already have an account! Your handle is: " + handle + ".");
                         return true;
                     }
                     
                     if (!env.idIsSecured(userid) || !env.idIsAuthenticated(userid)) {
-                        ep.reply("Your connection to this environment (" + env.name + ") is not secured or not authenticated. Please try again using a secured and authenticated connection.");
+                        reply("Your connection to this environment (" + env.name + ") is not secured or not authenticated. Please try again using a secured and authenticated connection.");
                         return true;
                     }
                 
                     if (this._index[md5(env.name + ' ' + userid)]) {
-                        ep.reply("A previously generated token is active for your ID. You should now authenticate with your account and use 'link TOKEN'.");
+                        reply("A previously generated token is active for your ID. You should now authenticate with your account and use 'link TOKEN'.");
                         return true;
                     }
                 
                     const token = this.createToken(env, userid);
-                    ep.reply("Your token: " + token);
-                    ep.reply("Please authenticate with an existing account and use the 'link TOKEN' command to link your current ID to it.");
+                    reply("Your token: " + token);
+                    reply("Please authenticate with an existing account and use the 'link TOKEN' command to link your current ID to it.");
                 
                 }
             

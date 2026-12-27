@@ -72,7 +72,7 @@ export default class Activity extends Behavior {
             args: ["nickname", "environment"],
             details: ["Prefix NICKNAME with = to reference a local user account instead."],
             minArgs: 1
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, args, reply}) => {
             
             let envobj = null;
             let envname = args.environment;
@@ -108,11 +108,11 @@ export default class Activity extends Behavior {
             }
             
             if (!register) {
-                ep.reply("I have never seen __" + args.nickname + "__ in *" + envname + "*.");
+                reply("I have never seen __" + args.nickname + "__ in *" + envname + "*.");
             } else if (register.seenreason === true) {
-                ep.reply("__" + args.nickname + "__ joined *" + envobj.channelIdToDisplayName(register.seen[0]) + "* " + moment.unix(register.seen[2]).fromNow() + ".");
+                reply("__" + args.nickname + "__ joined *" + envobj.channelIdToDisplayName(register.seen[0]) + "* " + moment.unix(register.seen[2]).fromNow() + ".");
             } else if (register.seenreason === false) {
-                ep.reply("__" + args.nickname + "__ talked in *" + envobj.channelIdToDisplayName(register.seen[0]) + "* " + moment.unix(register.seen[2]).fromNow() + ".");
+                reply("__" + args.nickname + "__ talked in *" + envobj.channelIdToDisplayName(register.seen[0]) + "* " + moment.unix(register.seen[2]).fromNow() + ".");
             } else {
                 let reason = 'unknown';
                 if (typeof register.seenreason === "object") {
@@ -121,7 +121,7 @@ export default class Activity extends Behavior {
                         reason += ' (' + register.seenreason[1] + ')';
                     }
                 }
-                ep.reply("__" + args.nickname + "__ left *" + envobj.channelIdToDisplayName(register.seen[0]) + "* " + moment.unix(register.seen[2]).fromNow() + " (reason: " + reason + ").");
+                reply("__" + args.nickname + "__ left *" + envobj.channelIdToDisplayName(register.seen[0]) + "* " + moment.unix(register.seen[2]).fromNow() + " (reason: " + reason + ").");
             }
             
             return true;
@@ -133,7 +133,7 @@ export default class Activity extends Behavior {
             args: ["nickname", "environment"],
             details: ["Prefix NICKNAME with = to reference a local user account instead."],
             minArgs: 1
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, args, reply}) => {
         
             let envobj = null;
             let envname = args.environment;
@@ -171,11 +171,11 @@ export default class Activity extends Behavior {
             entries = entries.slice(-1 * this.param('linesPerUser'));
             
             if (!entries.length) {
-                ep.reply("I have never read anything by " + args.nickname + " in " + envname + ".");
+                reply("I have never read anything by " + args.nickname + " in " + envname + ".");
             } else {
-                ep.reply('Latest lines of ' + args.nickname + ' in ' + envname + ':');
+                reply('Latest lines of ' + args.nickname + ' in ' + envname + ':');
                 for (const entry of entries) {
-                    ep.reply('[' + envobj.channelIdToDisplayName(entry[0]) + '] (' + moment.unix(entry[2]).format('ddd YYYY-MM-DD HH:mm:ss') + ') ' + entry[3]);
+                    reply('[' + envobj.channelIdToDisplayName(entry[0]) + '] (' + moment.unix(entry[2]).format('ddd YYYY-MM-DD HH:mm:ss') + ') ' + entry[3]);
                 }
             }
             
@@ -187,7 +187,7 @@ export default class Activity extends Behavior {
             description: "Short activity report for a role.",
             args: ["role"],
             environments: ["Discord"]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({env, args, reply}) => {
             
             const role = env.server.roles.cache.find(r => r.name === args.role);
             const registers = {};
@@ -207,11 +207,11 @@ export default class Activity extends Behavior {
             for (const nickname in registers) {
                 const register = registers[nickname];
                 if (!register) {
-                    ep.reply("__" + nickname + "__: Never seen.");
+                    reply("__" + nickname + "__: Never seen.");
                 } else if (register.seenreason === true) {
-                    ep.reply("__" + nickname + "__: Joined *" + env.channelIdToDisplayName(register.seen[0]) + "* " + moment.unix(register.seen[2]).fromNow() + ".");
+                    reply("__" + nickname + "__: Joined *" + env.channelIdToDisplayName(register.seen[0]) + "* " + moment.unix(register.seen[2]).fromNow() + ".");
                 } else if (register.seenreason === false) {
-                    ep.reply("__" + nickname + "__: Talked in *" + env.channelIdToDisplayName(register.seen[0]) + "* " + moment.unix(register.seen[2]).fromNow() + ".");
+                    reply("__" + nickname + "__: Talked in *" + env.channelIdToDisplayName(register.seen[0]) + "* " + moment.unix(register.seen[2]).fromNow() + ".");
                 } else {
                     let reason = null;
                     if (typeof register.seenreason === "object") {
@@ -220,7 +220,7 @@ export default class Activity extends Behavior {
                             reason += ' (' + register.seenreason[1] + ')';
                         }
                     }
-                    ep.reply("__" + nickname + "__: Left *" + env.channelIdToDisplayName(register.seen[0]) + "* " + moment.unix(register.seen[2]).fromNow() + (reason ? " " + reason : "") + ".");
+                    reply("__" + nickname + "__: Left *" + env.channelIdToDisplayName(register.seen[0]) + "* " + moment.unix(register.seen[2]).fromNow() + (reason ? " " + reason : "") + ".");
                 }
             }
             

@@ -273,16 +273,16 @@ export default class VRChatPhotos extends Behavior {
             description: "Process an unprocessed photo message as if it had just been sent.",
             args: ["messageid"],
             permissions: [PERM_ADMIN]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({args, reply, ok}) => {
 
             const message = await this.photochan.messages.fetch(args.messageid);
             if (!message) {
-                ep.reply("Message not found.");
+                reply("Message not found.");
                 return true;
             }
 
             await this.reemitMessage(message);
-            ep.ok();
+            ok();
 
             return true;
         });
@@ -291,22 +291,22 @@ export default class VRChatPhotos extends Behavior {
             description: "Re-bakes a contest candidate message (edits the original).",
             args: ["messageid"],
             permissions: [PERM_ADMIN]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({args, reply, ok}) => {
 
             if (!this.contestchan) {
-                ep.reply("There is no contest channel.");
+                reply("There is no contest channel.");
                 return true;
             }
 
             const message = await this.contestchan.messages.fetch(args.messageid);
             if (!message) {
-                ep.reply("Candidate message not found.");
+                reply("Candidate message not found.");
                 return true;
             }
 
             const photomessage = await this.getPhotoMsgFromURL(message.content);
             if (!photomessage) {
-                ep.reply("Original message not found in candidate.");
+                reply("Original message not found in candidate.");
                 return true;
             }
 
@@ -314,7 +314,7 @@ export default class VRChatPhotos extends Behavior {
             const fields = this.getPhotoMessageFields(photomessage);
             await this.bakeCandidate(null, owners, fields, this.getPhotoMsgURL(photomessage.id), message);
 
-            ep.ok();
+            ok();
 
             return true;
         });
@@ -328,9 +328,9 @@ export default class VRChatPhotos extends Behavior {
             details: [
                 "The filter is applied against the full usernames of the participants in the photo (if known)."
             ],
-            args: ["filter", true],
+            args: [{name: "filter", limit: false}],
             minArgs: 0
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, channelid, args, reply}) => {
 
             if (!this.photochan) { return true; }
 
@@ -338,7 +338,7 @@ export default class VRChatPhotos extends Behavior {
             if (args.filter.length) {
                 filter = messages => messageid => {
                     const data = this.getPhotoMessageFields(messages[messageid]);
-                    return this.matchAgainstFilters(data, args.filter.join(" "), [
+                    return this.matchAgainstFilters(data, args.filter, [
                         (data, filter) => data.sharedBy.toLowerCase() === filter,
                         (data, filter) => data.author?.toLowerCase() === filter,
                         (data, filter) => data.with && data.with.find(participant => participant.toLowerCase() === filter)
@@ -348,7 +348,7 @@ export default class VRChatPhotos extends Behavior {
 
             const message = this.randomPhoto(filter);
             if (!message) {
-                ep.reply("There are no photos" + (args.filter.length ? " matching your search" : "") + "!");
+                reply("There are no photos" + (args.filter.length ? " matching your search" : "") + "!");
                 return true;
             }
 
@@ -377,12 +377,12 @@ export default class VRChatPhotos extends Behavior {
             description: "Back up the photos from the " + this._listName + " album.",
             permissions: [PERM_ADMIN],
             type: ["private"]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({reply}) => {
 
             if (!this.photochan) { return true; }
 
             if (!this.param("backuppath")) {
-                ep.reply("There is no backup path.");
+                reply("There is no backup path.");
                 return true;
             }
 
@@ -411,7 +411,7 @@ export default class VRChatPhotos extends Behavior {
                 const message = queue.pop();
                 if (!message) {
                     clearInterval(downloadTimer);
-                    ep.reply("Done!");
+                    reply("Done!");
                     return;
                 }
 
@@ -420,7 +420,7 @@ export default class VRChatPhotos extends Behavior {
                     delete inProgress[message.id];
                     counter += 1;
                     if (!(counter % 50)) {
-                        ep.reply("Downloaded: " + counter);
+                        reply("Downloaded: " + counter);
                     }
                 }, (e) => {
                     delete inProgress[message.id];
@@ -435,7 +435,7 @@ export default class VRChatPhotos extends Behavior {
 
             }.bind(this), 2000);
 
-            ep.reply("Starting downloads, please wait...");
+            reply("Starting downloads, please wait...");
 
             return true;
         });
@@ -445,13 +445,13 @@ export default class VRChatPhotos extends Behavior {
 
         this.be('Commands').registerCommand(this, 'vrcount ' + this._listName, {
             description: "Returns the current amount of photos in the " + this._listName + " album."
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({env, userid, reply}) => {
 
             const count = Object.keys(this._index).length;
             if (count) {
-                ep.reply(env.idToDisplayName(userid) + ": " + count);
+                reply(env.idToDisplayName(userid) + ": " + count);
             } else{
-                ep.reply(env.idToDisplayName(userid) + ": There are no photos in this album yet.");
+                reply(env.idToDisplayName(userid) + ": There are no photos in this album yet.");
             }
 
             return true;
@@ -461,13 +461,13 @@ export default class VRChatPhotos extends Behavior {
 
             this.be('Commands').registerCommand(this, 'vrcount ' + this._listName + " candidates", {
                 description: "Returns the current amount of contest candidates associated with the " + this._listName + " album."
-            }, (env, type, userid, channelid, command, args, handle, ep) => {
+            }, ({env, userid, reply}) => {
     
                 const count = Object.keys(this._contestindex).length;
                 if (count) {
-                    ep.reply(env.idToDisplayName(userid) + ": " + count);
+                    reply(env.idToDisplayName(userid) + ": " + count);
                 } else{
-                    ep.reply(env.idToDisplayName(userid) + ": There are no contest candidates yet.");
+                    reply(env.idToDisplayName(userid) + ": There are no contest candidates yet.");
                 }
     
                 return true;

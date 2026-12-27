@@ -182,20 +182,20 @@ export default class VRChatFavorites extends Behavior {
 
         this.be('Commands').registerCommand(this, 'vrcany ' + this._listName, {
             description: "Obtain a random message from the " + this._listName + " worlds channel.",
-            args: ["filter", true],
+            args: [{name: "filter", limit: false}],
             minArgs: 0
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({args, reply}) => {
 
             let filterstring = "", operationmatch;
             if (args.filter.length) {
-                filterstring = args.filter.join(" ").trim();
+                filterstring = args.filter.trim();
             }
 
             let pins = this._pins;
             while ((operationmatch = filterstring.match(OTHERS_OPERATION))) {
                 pins = await this.combinePins(pins, operationmatch[1]);
                 if (!pins) {
-                    ep.reply("No reference to a list named " + operationmatch[1] + ".");
+                    reply("No reference to a list named " + operationmatch[1] + ".");
                     return true;
                 }
                 filterstring = operationmatch[2].trim();
@@ -208,14 +208,14 @@ export default class VRChatFavorites extends Behavior {
 
             const message = await this.randomPin(pins, filter);
             if (!message) {
-                ep.reply("There are no worlds in " + this._listName + (args.filter.length ? " matching your search" : "") + "!");
+                reply("There are no worlds in " + this._listName + (args.filter.length ? " matching your search" : "") + "!");
                 return true;
             }
 
             const data = await this.extractWorldFromMessage(message, true);
             if (!data) { return true; }
 
-            ep.reply("**" + data.title + "** - " + this.getPinnedMsgURL(message.id));
+            reply("**" + data.title + "** - " + this.getPinnedMsgURL(message.id));
 
             return true;
         });
@@ -225,20 +225,20 @@ export default class VRChatFavorites extends Behavior {
 
         this.be('Commands').registerCommand(this, 'vrcount ' + this._listName, {
             description: "Returns the current amount of worlds from the " + this._listName + " channel.",
-            args: ["filter", true],
+            args: [{name: "filter", limit: false}],
             minArgs: 0
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({args, reply}) => {
 
             let filterstring = "", operationmatch;
             if (args.filter.length) {
-                filterstring = args.filter.join(" ").trim();
+                filterstring = args.filter.trim();
             }
 
             let pins = this._pins;
             while ((operationmatch = filterstring.match(OTHERS_OPERATION))) {
                 pins = await this.combinePins(pins, operationmatch[1]);
                 if (!pins) {
-                    ep.reply("No reference to a list named " + operationmatch[1] + ".");
+                    reply("No reference to a list named " + operationmatch[1] + ".");
                     return true;
                 }
                 filterstring = operationmatch[2].trim();
@@ -250,7 +250,7 @@ export default class VRChatFavorites extends Behavior {
             }
 
             const count = await this.countPins(pins, filter);
-            ep.reply(count);
+            reply(count);
 
             return true;
         });
@@ -267,20 +267,20 @@ export default class VRChatFavorites extends Behavior {
                 "  zip - Send a zip archive containing the favorites list and the latest version of FavV.",
                 "  embedded (default) - Send a single HTML file with FavV and the favorites list embedded in it."
             ],
-            args: ["mode", "filter", true],
+            args: ["mode", {name: "filter", limit: false}],
             minArgs: 0
-        },  async (env, type, userid, channelid, command, args, handle, ep) => {
+        },  async ({args, reply}) => {
 
             let mode = args.mode || "embedded";
             mode = mode.toLowerCase();
             if (mode === "" || mode === "-" || mode === "html") { mode = "embedded"; }
             if (["embedded", "json", "favv", "zip"].indexOf(mode) < 0) {
-                ep.reply("Invalid mode. Please use: json, favv, zip or embedded");
+                reply("Invalid mode. Please use: json, favv, zip or embedded");
                 return true;
             }
 
             if (mode === "favv") {
-                this.deliverFavv(ep);
+                this.deliverFavv({reply});
                 return true;
             }
 
@@ -288,7 +288,7 @@ export default class VRChatFavorites extends Behavior {
 
             let filterstring = "", operationmatch, originalfilter;
             if (args.filter.length) {
-                originalfilter = filterstring = args.filter.join(" ").trim();
+                originalfilter = filterstring = args.filter.trim();
             }
 
             const result = {
@@ -305,7 +305,7 @@ export default class VRChatFavorites extends Behavior {
             while ((operationmatch = filterstring.match(OTHERS_OPERATION))) {
                 pins = await this.combinePins(pins, operationmatch[1]);
                 if (!pins) {
-                    ep.reply("No reference to a list named " + operationmatch[1] + ".");
+                    reply("No reference to a list named " + operationmatch[1] + ".");
                     return true;
                 }
                 filterstring = operationmatch[2].trim();
@@ -335,11 +335,11 @@ export default class VRChatFavorites extends Behavior {
 
             const fndt = moment.unix(result.requestStart).format("YYYYMMDD_HHmm");
             if (mode === "embedded") {
-                this.deliverEmbed(ep, channel.name + "." + fndt + ".html", result);
+                this.deliverEmbed({reply}, channel.name + "." + fndt + ".html", result);
             } else if (mode === "zip") {
-                this.deliverZip(ep, channel.name + "." + fndt, result);
+                this.deliverZip({reply}, channel.name + "." + fndt, result);
             } else {
-                this.deliverDownload(ep, channel.name + "." + fndt + ".json", result);
+                this.deliverDownload({reply}, channel.name + "." + fndt + ".json", result);
             }
 
             return true;
@@ -352,7 +352,7 @@ export default class VRChatFavorites extends Behavior {
             description: "Retrieve the set of worlds from the " + this._listName + " channel and provide it as a JSON attachment.",
             permissions: [permAdmin],
             type: ["private"]
-        },  (env, type, userid, channelid, command, args, handle, ep) => {
+        },  ({reply}) => {
 
             const json = {};
 
@@ -361,7 +361,7 @@ export default class VRChatFavorites extends Behavior {
                 if (!data) { return; }
                 json[data.worldid] = data;
             }, async () => {
-                ep.reply(new AttachmentBuilder(Buffer.from(JSON.stringify(json, undefined, 4)), {name: this._listName + ".json"}));
+                reply(new AttachmentBuilder(Buffer.from(JSON.stringify(json, undefined, 4)), {name: this._listName + ".json"}));
             });
 
             return true;
@@ -370,7 +370,7 @@ export default class VRChatFavorites extends Behavior {
         this.be('Commands').registerCommand(this, 'vrcfix ' + this._listName + ' update', {
             description: "Refresh all processed entries from " + this._listName + " (only destructive in webhook mode).",
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({reply}) => {
 
             const updateQueue = [];
             const promises = [];
@@ -476,9 +476,9 @@ export default class VRChatFavorites extends Behavior {
                     if (updateQueue.length) {
                         setTimeout(() => oneMoreUpdate(), 2000);  //Slow queue for the sake of the VRChat API.
                     } else {
-                        ep.reply("Fetching and processing completed.");
+                        reply("Fetching and processing completed.");
                         Promise.allSettled(promises).then(() => {
-                            ep.reply("Done updating " + promises.length + " message(s)!");
+                            reply("Done updating " + promises.length + " message(s)!");
                         });
                     }
                 }
@@ -486,12 +486,12 @@ export default class VRChatFavorites extends Behavior {
                 if (updateQueue.length) {
                     oneMoreUpdate();
                 } else {
-                    ep.reply("Found no applicable messages.");
+                    reply("Found no applicable messages.");
                 }
                 
             });
 
-            ep.reply("Wait...");
+            reply("Wait...");
             return true;
         });
 
@@ -503,7 +503,7 @@ export default class VRChatFavorites extends Behavior {
                 "May overload the VRChat delay queue while in operation."
             ],
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({reply}) => {
 
             const worldids = [];
             let deleted = 0;
@@ -553,13 +553,13 @@ export default class VRChatFavorites extends Behavior {
 
                 this.vrchat.dqueue(function() {
                     Promise.all(promises).then(() => {
-                        ep.reply("Done! Pinned " + pinned + "/" + worldids.length + "; Deleted " + deleted + " message" + (deleted !== 1 ? "s" : ""));
+                        reply("Done! Pinned " + pinned + "/" + worldids.length + "; Deleted " + deleted + " message" + (deleted !== 1 ? "s" : ""));
                     });
                 }.bind(this));
 
             });
 
-            ep.reply("Wait...");
+            reply("Wait...");
             return true;
         });
 
@@ -567,7 +567,7 @@ export default class VRChatFavorites extends Behavior {
         this.be('Commands').registerCommand(this, 'vrcfix ' + this._listName + ' removereacts', {
             description: "Remove all reactions from the " + this._listName + " channel (blindly).",
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({reply}) => {
 
             this.denv.scanEveryMessage(this.pinnedchan, (message) => {
                 this.vrchat.dqueue(function() {
@@ -575,11 +575,11 @@ export default class VRChatFavorites extends Behavior {
                 }.bind(this));
             }, () => {
                 this.vrchat.dqueue(function() {
-                    ep.reply("Done!");
+                    reply("Done!");
                 }.bind(this));
             });
 
-            ep.reply("Wait...");
+            reply("Wait...");
 
             return true;
         });

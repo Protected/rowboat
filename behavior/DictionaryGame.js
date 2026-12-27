@@ -173,34 +173,34 @@ export default class DictionaryGame extends Behavior {
                 "The dictionary will be created if it doesn't exist.",
                 "Moderators can add translations to any dictionary."
             ],
-            args: ["dictionary", "words", true],
+            args: ["dictionary", {name: "words", limit: false}],
             minArgs: 2
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, channelid, args, reply, argWords}) => {
 
             const dictmap = await this.dictionaryNameToMap(args.dictionary, env);
 
             if (!dictmap || !dictmap.language) {
-                ep.reply('Your dictionary reference must contain a language.');
+                reply('Your dictionary reference must contain a language.');
                 return true;
             }
 
             if (!dictmap.category) {
-                ep.reply('This command must target a specific category.');
+                reply('This command must target a specific category.');
                 return true;
             }
 
             if (dictmap.userid === undefined) {
                 dictmap.userid = userid;
             } else if (!dictmap.userid) {
-                ep.reply('This command must target a specific user.');
+                reply('This command must target a specific user.');
             } else if (dictmap.userid !== userid && !await testIsModerator(env.name, userid, channelid)) {
-                ep.reply('Only moderators can add to other people\'s dictionaries.');
+                reply('Only moderators can add to other people\'s dictionaries.');
                 return true;
             }
 
             const maps = [];
 
-            for (const word of args.words) {
+            for (const word of argWords("words")) {
                 const map = this.translationNameToMap(word);
                 if (!map || !map.right) { continue; }
                 Object.assign(map, dictmap);
@@ -209,10 +209,10 @@ export default class DictionaryGame extends Behavior {
 
             this.addToDictionary(env.name, maps)
                 .then((results) => {
-                    ep.reply('Dictionary updated: Added ' + results + ' word' + (results !== 1 ? 's' : '') + '.');
+                    reply('Dictionary updated: Added ' + results + ' word' + (results !== 1 ? 's' : '') + '.');
                 })
                 .catch((reason) => {
-                    ep.reply('Your words could not be added to the dictionary: ' + reason);
+                    reply('Your words could not be added to the dictionary: ' + reason);
                 });
 
             return true;
@@ -225,29 +225,29 @@ export default class DictionaryGame extends Behavior {
                 "List only the left-hand-side words to be removed from the dictionary.",
                 "Moderators can remove translations from any dictionary."
             ],
-            args: ["dictionary", "words", true],
+            args: ["dictionary", {name: "words", limit: false}],
             minArgs: 2
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, channelid, args, reply, argWords}) => {
 
             const dictmap = await this.dictionaryNameToMap(args.dictionary, env);
 
             if (!dictmap || !dictmap.language) {
-                ep.reply('Your dictionary reference must contain a language.');
+                reply('Your dictionary reference must contain a language.');
                 return true;
             }
 
             if (dictmap.userid === undefined) {
                 dictmap.userid = userid;
             } else if (!dictmap.userid) {
-                ep.reply('This command must target a specific user.');
+                reply('This command must target a specific user.');
             } else if (dictmap.userid !== userid && !await testIsModerator(env.name, userid, channelid)) {
-                ep.reply('Only moderators can remove from other people\'s dictionaries.');
+                reply('Only moderators can remove from other people\'s dictionaries.');
                 return true;
             }
 
             const maps = [];
 
-            for (const word of args.words) {
+            for (const word of argWords("words")) {
                 const map = this.translationNameToMap(word);
                 if (!map) { continue; }
                 Object.assign(map, dictmap);
@@ -257,13 +257,13 @@ export default class DictionaryGame extends Behavior {
             this.removeFromDictionary(env.name, maps)
                 .then((results) => {
                     if (results) {
-                        ep.reply('Dictionary updated: Removed ' + results + ' word' + (results !== 1 ? 's' : '') + '.');
+                        reply('Dictionary updated: Removed ' + results + ' word' + (results !== 1 ? 's' : '') + '.');
                     } else {
-                        ep.reply('Nothing to remove.');
+                        reply('Nothing to remove.');
                     }
                 })
                 .catch((reason) => {
-                    ep.reply('One or more of your words could not be removed from the dictionary: ' + reason);
+                    reply('One or more of your words could not be removed from the dictionary: ' + reason);
                 });
 
             return true;
@@ -273,12 +273,12 @@ export default class DictionaryGame extends Behavior {
         this.be('Commands').registerCommand(this, 'dg delete', {
             description: "Deletes a dictionary or category. All translations in it will be lost.",
             args: ["dictionary"]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, channelid, args, reply}) => {
 
             const dictmap = await this.dictionaryNameToMap(args.dictionary, env);
 
             if (!dictmap || !dictmap.language) {
-                ep.reply('Your dictionary reference must contain a language.');
+                reply('Your dictionary reference must contain a language.');
                 return true;
             }
 
@@ -288,25 +288,25 @@ export default class DictionaryGame extends Behavior {
                 dictmap.userid = userid;
             }
             if (dictmap.userid !== userid && !isAdmin) {
-                ep.reply('Only admins can delete other people\'s dictionaries.');
+                reply('Only admins can delete other people\'s dictionaries.');
                 return true;
             }
 
             if (!dictmap.category && !isAdmin) {
-                ep.reply('You must specify a category to delete.');
+                reply('You must specify a category to delete.');
                 return true;
             }
 
             this.removeFromDictionary(env.name, [dictmap])
                 .then((results) => {
                     if (results) {
-                        ep.reply('Dictionary updated: Removed ' + results + ' word' + (results !== 1 ? 's' : '') + '.');
+                        reply('Dictionary updated: Removed ' + results + ' word' + (results !== 1 ? 's' : '') + '.');
                     } else {
-                        ep.reply('Nothing to remove.');
+                        reply('Nothing to remove.');
                     }
                 })
                 .catch((reason) => {
-                    ep.reply('One or more of your words could not be removed from the dictionary: ' + reason);
+                    reply('One or more of your words could not be removed from the dictionary: ' + reason);
                 });
 
             return true;
@@ -320,7 +320,7 @@ export default class DictionaryGame extends Behavior {
             ],
             args: ["dictionary", "page"],
             minArgs: 0
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, args, reply}) => {
 
             let dictmap = await this.dictionaryNameToMap(args.dictionary, env);
             if (!dictmap) {
@@ -336,18 +336,18 @@ export default class DictionaryGame extends Behavior {
             this.dictionaryList(env.name, dictmap)
                 .then((results) => {
                     if (!results.length || pageStart >= results.length) {
-                        ep.reply("Nothing to show.");
+                        reply("Nothing to show.");
                     } else {
                         const pageEnd = Math.min(results.length - 1, pageStart + this.param('pageSize'));
-                        ep.reply("Search for **" + this.escapeNormalizedFormatting(this.dictionaryMapToName(dictmap, env)) + "**: "
+                        reply("Search for **" + this.escapeNormalizedFormatting(this.dictionaryMapToName(dictmap, env)) + "**: "
                             + (pageStart + 1) + " to " + (pageEnd + 1));
                         for (let i = pageStart; i < results.length && i <= pageEnd; i++) {
-                            ep.reply("  " + this.dictionaryMapToName(results[i], env, userid));
+                            reply("  " + this.dictionaryMapToName(results[i], env, userid));
                         }
                     }
                 })
                 .catch((reason) => {
-                    ep.reply('Failed to retrieve dictionary list: ' + reason);
+                    reply('Failed to retrieve dictionary list: ' + reason);
                 });
 
             return true;
@@ -358,16 +358,16 @@ export default class DictionaryGame extends Behavior {
             description: "Shows all translations in a given dictionary.",
             args: ["dictionary", "page"],
             minArgs: 1
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, args, reply}) => {
 
             if (this._playing) {
-                ep.reply("This command can't be used during a game.");
+                reply("This command can't be used during a game.");
                 return true;
             }
 
             const dictmap = await this.dictionaryNameToMap(args.dictionary, env);
             if (!dictmap || !dictmap.language) {
-                ep.reply('Your dictionary reference must contain a language.');
+                reply('Your dictionary reference must contain a language.');
                 return true;
             }
             if (dictmap.userid === undefined) {
@@ -380,18 +380,18 @@ export default class DictionaryGame extends Behavior {
             this.dictionaryContents(env.name, dictmap)
                 .then((results) => {
                     if (!results.length || pageStart >= results.length) {
-                        ep.reply("Nothing to show.");
+                        reply("Nothing to show.");
                     } else {
                         const pageEnd = Math.min(results.length - 1, pageStart + this.param('pageSize'));
-                        ep.reply("Contents of **" + this.escapeNormalizedFormatting(this.dictionaryMapToName(dictmap, env)) + "**: "
+                        reply("Contents of **" + this.escapeNormalizedFormatting(this.dictionaryMapToName(dictmap, env)) + "**: "
                             + (pageStart + 1) + " to " + (pageEnd + 1));
                         for (let i = pageStart; i < results.length && i <= pageEnd; i++) {
-                            ep.reply("  *" + results[i].left + "* = " + results[i].right);
+                            reply("  *" + results[i].left + "* = " + results[i].right);
                         }
                     }
                 })
                 .catch((reason) => {
-                    ep.reply('Failed to retrieve dictionary contents: ' + reason);
+                    reply('Failed to retrieve dictionary contents: ' + reason);
                 });
 
             return true;
@@ -410,7 +410,7 @@ export default class DictionaryGame extends Behavior {
                 "  display=" + DISPLAY_NORMAL + "|" + DISPLAY_PLAINTEXT + " : Force plaintext mode.",
                 "See also: dg contest"
             ],
-            args: ["dictionary", true],
+            args: [{name: "dictionary", limit: false}],
             minArgs: 0
         }, this.prepareGame(PLAYING_PLAYER));
 
@@ -420,7 +420,7 @@ export default class DictionaryGame extends Behavior {
             details: [
                 "This command takes the same arguments as dg play ."
             ],
-            args: ["dictionary", true],
+            args: [{name: "dictionary", limit: false}],
             minArgs: 0,
             types: ["regular"]
         }, this.prepareGame(PLAYING_CHANNEL));
@@ -428,16 +428,16 @@ export default class DictionaryGame extends Behavior {
 
         this.be('Commands').registerCommand(this, 'dg end', {
             description: "Ends an ongoing game immediately."
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, channelid, reply}) => {
             if (env.name !== this.param('env')) { return true; }
 
             if (!this._playing) {
-                ep.reply("There is no ongoing game.");
+                reply("There is no ongoing game.");
                 return true;
             }
 
             if (this._player !== userid && !await testIsModerator(env.name, userid, channelid)) {
-                ep.reply("Only moderators can stop other people's games.");
+                reply("Only moderators can stop other people's games.");
                 return true;
             }
 
@@ -745,17 +745,17 @@ export default class DictionaryGame extends Behavior {
 
     prepareGame(gametype) {
         //This function will return the dg play/dg contest handler. 
-        return function(env, type, userid, channelid, command, args, handle, ep) {
+        return function({env, type, userid, channelid, reply, argWords}) {
 
             if (env.name !== this.param('env')) { return true; }
 
             if (type === "regular" && this.param('channels').length && this.param('channels').indexOf(channelid) < 0) {
-                ep.reply("You can't play in this channel.");
+                reply("You can't play in this channel.");
                 return true;
             }
 
             if (this._playing) {
-                ep.reply("The game is already running.");
+                reply("The game is already running.");
                 return true;
             }
 
@@ -772,9 +772,9 @@ export default class DictionaryGame extends Behavior {
 
                 //Simplify dictionary references in parameters (reduce [lists,of,alternatives])
 
-                const unresolved = args.dictionary;
+                const unresolved = argWords("dictionary");
                 const dictnames = [];
-                do {
+                while (unresolved.length) {
                     const dictname = unresolved.shift();
                     const grp = /\[([^[\]]+)\]/.exec(dictname);
                     if (grp) {
@@ -784,7 +784,7 @@ export default class DictionaryGame extends Behavior {
                     } else {
                         dictnames.push(dictname);
                     }
-                } while (unresolved.length);
+                }
 
                 //Analyze parameters; Obtain words/settings
 
@@ -811,7 +811,7 @@ export default class DictionaryGame extends Behavior {
 
                     const dict = await this.dictionaryNameToMap(dictname, env);
                     if (!dict) {
-                        ep.reply("Invalid dictionary: " + dictname);
+                        reply("Invalid dictionary: " + dictname);
                         continue;
                     }
 
@@ -822,7 +822,7 @@ export default class DictionaryGame extends Behavior {
                     try {
                         const contents = await this.dictionaryContents(env.name, dict);
                         if (!contents.length) {
-                            ep.reply("Dictionary is empty: " + dictname);
+                            reply("Dictionary is empty: " + dictname);
                             continue;
                         }
 
@@ -831,7 +831,7 @@ export default class DictionaryGame extends Behavior {
                 }
 
                 if (!words.length) {
-                    ep.reply("No words to translate, so the game can't begin.");
+                    reply("No words to translate, so the game can't begin.");
                     return;
                 }
 
@@ -906,7 +906,7 @@ export default class DictionaryGame extends Behavior {
                 this._showCategory = categories.length > 1;
                 this._forcePlaintext = (display === DISPLAY_PLAINTEXT);
 
-                ep.reply("The game is about to start. Get ready...");
+                reply("The game is about to start. Get ready...");
                 this._timer = setTimeout(() => this.playWord(), DELAY_START * 1000);
 
             }).apply(this);

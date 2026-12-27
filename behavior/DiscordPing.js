@@ -66,10 +66,10 @@ export default class DiscordPing extends Behavior {
             ],
             permissions: [permAdmin],
             environments: ['Discord']
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({env, channelid, reply}) => {
         
             if (this._anchor) {
-                ep.reply("Ping is already running.");
+                reply("Ping is already running.");
                 return true;
             }
             
@@ -142,10 +142,10 @@ export default class DiscordPing extends Behavior {
             description: "Stop measuring ping.",
             permissions: [permAdmin],
             environments: ['Discord']
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({reply}) => {
         
             if (!this._anchor) {
-                ep.reply("Ping isn't running!");
+                reply("Ping isn't running!");
                 return true;
             }
             
@@ -159,14 +159,14 @@ export default class DiscordPing extends Behavior {
             description: "Show latest stats.",
             permissions: [permAdmin],
             environments: ['Discord']
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({reply}) => {
         
             if (!this._outts) {
-                ep.reply("No information has been collected yet.");
+                reply("No information has been collected yet.");
                 return true;
             }
             
-            ep.reply(moment(this._outts).format("Y-MM-DD HH:mm:ss") + " `" + this.statString() + "`");
+            reply(moment(this._outts).format("Y-MM-DD HH:mm:ss") + " `" + this.statString() + "`");
         
             return true;
         });

@@ -194,7 +194,7 @@ export default class Grabber extends Behavior {
             args: ['channelid', 'interval'],
             environments: ['Discord'],
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({env, args, reply: commandReply}) => {
         
             const channel = env.server.channels.cache.get(args.channelid);
             if (!channel) { return false; }
@@ -202,7 +202,7 @@ export default class Grabber extends Behavior {
             let endNow = false;
             const cutoff = (moment().unix() - args.interval * 86400) * 1000;
             
-            ep.reply("Scanning...");
+            commandReply("Scanning...");
             
             let scanning = null;
             const scanner = () => {
@@ -221,7 +221,7 @@ export default class Grabber extends Behavior {
                         });
                     }
                     if (endNow) {
-                        ep.reply("Scan complete.");
+                        commandReply("Scan complete.");
                     } else {
                         scanning = messagesarr[messagesarr.length - 1].id;
                         setTimeout(scanner, 250);
@@ -239,33 +239,33 @@ export default class Grabber extends Behavior {
             args: ['hashoroffset', 'format', 'onlyreformat'],
             minArgs: 0,
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({args, reply}) => {
         
             if (args.hashoroffset) {
             
                 const hash = this.parseHashArg(args.hashoroffset);
                 if (hash === false) {
-                    ep.reply('Offset not found in recent history.');
+                    reply('Offset not found in recent history.');
                     return true;
                 } else if (hash === true) {
-                    ep.reply('Reference matches more than one song; Please be more specific.');
+                    reply('Reference matches more than one song; Please be more specific.');
                     return true;
                 } else if (!hash) {
-                    ep.reply('Hash not found.');
+                    reply('Hash not found.');
                     return true;
                 }
             
                 this.queueRegrab(this._index[hash], args.format, {
-                    accepted: (messageObj, a, b, hash) => ep.reply(hash + ": Got it."),
-                    errorDuration: (messageObj) => ep.reply(messageObj.hash + ": I only index songs with a duration between " + this.param('minDuration') + " and " + this.param('maxDuration') + " seconds."),
-                    errorNotFound: (messageObj) => ep.reply(messageObj.hash + ": the song you tried to replace could not be found."),
-                    errorEncoding: (messageObj) => ep.reply(messageObj.hash + ": the song could not be obtained or converted.")
+                    accepted: (messageObj, a, b, hash) => reply(hash + ": Got it."),
+                    errorDuration: (messageObj) => reply(messageObj.hash + ": I only index songs with a duration between " + this.param('minDuration') + " and " + this.param('maxDuration') + " seconds."),
+                    errorNotFound: (messageObj) => reply(messageObj.hash + ": the song you tried to replace could not be found."),
+                    errorEncoding: (messageObj) => reply(messageObj.hash + ": the song could not be obtained or converted.")
                 });
-                ep.reply("Regrab requested.");
+                reply("Regrab requested.");
                 return true;
             }
         
-            ep.reply("Sit tight, this may take a long time...");
+            reply("Sit tight, this may take a long time...");
         
             let i = 0;
         
@@ -275,11 +275,11 @@ export default class Grabber extends Behavior {
                 this.queueRegrab(this._index[hash], args.format, {
                     accepted: (messageObj, a, b, hash) => {
                         i += 1;
-                        if (!(i % 100)) { ep.reply(i + " accepted so far."); }
+                        if (!(i % 100)) { reply(i + " accepted so far."); }
                     },
-                    errorDuration: (messageObj) => ep.reply(messageObj.hash + ": I only index songs with a duration between " + this.param('minDuration') + " and " + this.param('maxDuration') + " seconds."),
-                    errorNotFound: (messageObj) => ep.reply(messageObj.hash + ": the song you tried to replace could not be found."),
-                    errorEncoding: (messageObj) => ep.reply(messageObj.hash + ": the song could not be obtained or converted.")
+                    errorDuration: (messageObj) => reply(messageObj.hash + ": I only index songs with a duration between " + this.param('minDuration') + " and " + this.param('maxDuration') + " seconds."),
+                    errorNotFound: (messageObj) => reply(messageObj.hash + ": the song you tried to replace could not be found."),
+                    errorEncoding: (messageObj) => reply(messageObj.hash + ": the song could not be obtained or converted.")
                 });
             }
             
@@ -292,32 +292,32 @@ export default class Grabber extends Behavior {
             args: ['hashoroffset'],
             minArgs: 0,
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({args, reply}) => {
 
             if (args.hashoroffset) {
 
                 const hash = this.parseHashArg(args.hashoroffset);
                 if (hash === false) {
-                    ep.reply('Offset not found in recent history.');
+                    reply('Offset not found in recent history.');
                     return true;
                 } else if (hash === true) {
-                    ep.reply('Reference matches more than one song; Please be more specific.');
+                    reply('Reference matches more than one song; Please be more specific.');
                     return true;
                 } else if (!hash) {
-                    ep.reply('Hash not found.');
+                    reply('Hash not found.');
                     return true;
                 }
 
                 this.queueAnalyze(this._index[hash], {
                     success: () => {
-                        ep.reply(hash + ": Successfully analyzed.");
+                        reply(hash + ": Successfully analyzed.");
                     },
-                    error: (err) => ep.reply(hash + ": Failed to analyze song.")
+                    error: (err) => reply(hash + ": Failed to analyze song.")
                 });
                 return true;
             }
 
-            ep.reply("Sit tight, this may take a long time...");
+            reply("Sit tight, this may take a long time...");
 
             let i = 0;
 
@@ -325,9 +325,9 @@ export default class Grabber extends Behavior {
                 this.queueAnalyze(this._index[hash], {
                     success: () => {
                         i += 1;
-                        if (!(i % 100)) { ep.reply(i + " accepted so far."); }
+                        if (!(i % 100)) { reply(i + " accepted so far."); }
                     },
-                    error: (err) => ep.reply(hash + ": Failed to analyze song.")
+                    error: (err) => reply(hash + ": Failed to analyze song.")
                 });
             }
 
@@ -339,17 +339,17 @@ export default class Grabber extends Behavior {
             description: 'Undo a single recent grab from this session.',
             args: ['offset'],
             minArgs: 0
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({userid, channelid, args, reply, ok}) => {
         
             if (!args.offset || args.offset > -1) { args.offset = -1; }
         
             if (args.offset < -20) {
-                ep.reply('Offset too high. Use grabdelete instead.');
+                reply('Offset too high. Use grabdelete instead.');
                 return true;
             }
         
             if (-args.offset > this._sessionGrabs.length) {
-                ep.reply('Offset not found in recent history.');
+                reply('Offset not found in recent history.');
                 return true;
             }
 
@@ -369,7 +369,7 @@ export default class Grabber extends Behavior {
                         info.sharedBy = info.sharedBy.filter((shareid) => shareid !== userid);
                         partial = true;
                     } else if (info.sharedBy[0] !== userid) {
-                        ep.reply("You can only delete your own songs.");
+                        reply("You can only delete your own songs.");
                         return true;
                     }
                 }
@@ -377,18 +377,18 @@ export default class Grabber extends Behavior {
                 if (!partial) {
                     if (candeleteall || moment().unix() - info.seen[0] < this.param('selfDeleteExpiration')) {
                         if (!await this.removeByHash(info.hash, candeleteall, userid)) {
-                            ep.reply('Hash not found or not removable.');
+                            reply('Hash not found or not removable.');
                             return true;
                         }
                     } else {
-                        ep.reply('You can\'t delete this song; it was shared too long ago.');
+                        reply('You can\'t delete this song; it was shared too long ago.');
                         return true;
                     }
                 }
 
-                ep.ok();
+                ok();
             } else {
-                ep.reply('Historic hash not found in index! I will just remove it from the history.');
+                reply('Historic hash not found in index! I will just remove it from the history.');
             }
             
             this._sessionGrabs.splice(-args.offset - 1, 1);
@@ -400,17 +400,17 @@ export default class Grabber extends Behavior {
         this.be('Commands').registerCommand(this, 'grab delete', {
             description: 'Delete an indexed song by hash.',
             args: ['hashoroffset']
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({userid, channelid, args, reply, ok}) => {
                     
             const hash = this.parseHashArg(args.hashoroffset);
             if (hash === false) {
-                ep.reply('Offset not found in recent history.');
+                reply('Offset not found in recent history.');
                 return true;
             } else if (hash === true) {
-                ep.reply('Reference matches more than one song; Please be more specific.');
+                reply('Reference matches more than one song; Please be more specific.');
                 return true;
             } else if (!hash) {
-                ep.reply('Hash not found.');
+                reply('Hash not found.');
                 return true;
             }
 
@@ -420,22 +420,22 @@ export default class Grabber extends Behavior {
                 const info = this._index[hash];
                 if (info.sharedBy.length > 1) {
                     info.sharedBy = info.sharedBy.filter((shareid) => shareid !== userid);
-                    ep.ok();
+                    ok();
                     return true;
                 } else if (info.sharedBy[0] !== userid) {
-                    ep.reply("You can only delete your own songs.");
+                    reply("You can only delete your own songs.");
                     return true;
                 } else if (moment().unix() - info.seen[0] < this.param('selfDeleteExpiration')) {
-                    ep.reply('You can\'t delete this song; it was shared too long ago.');
+                    reply('You can\'t delete this song; it was shared too long ago.');
                     return true;
                 }
             }
                     
             if (await this.removeByHash(hash, candeleteall, userid)) {
                 this._sessionGrabs = this._sessionGrabs.filter((item) => item[0] !== hash);
-                ep.ok();
+                ok();
             } else {
-                ep.reply('Hash not found or not removable.');
+                reply('Hash not found or not removable.');
             }
         
             return true;
@@ -446,21 +446,21 @@ export default class Grabber extends Behavior {
             description: 'Get the hash of a single recent song.',
             args: ['hashoroffset'],
             minArgs: 0
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({userid, args, reply}) => {
         
             const hash = this.parseHashArg(args.hashoroffset, userid);
             if (hash === false) {
-                ep.reply('Offset not found in recent history.');
+                reply('Offset not found in recent history.');
                 return true;
             } else if (hash === true) {
-                ep.reply('Reference matches more than one song; Please be more specific.');
+                reply('Reference matches more than one song; Please be more specific.');
                 return true;
             } else if (!hash) {
-                ep.reply('Hash not found.');
+                reply('Hash not found.');
                 return true;
             }
             
-            ep.reply('`#' + hash + '`');
+            reply('`#' + hash + '`');
             
             return true;
         });
@@ -468,22 +468,22 @@ export default class Grabber extends Behavior {
 
         this.be('Commands').registerCommand(this, 'grab tasks', {
             description: 'Lists the contents of the scan queue.'
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({reply}) => {
         
             if (!this._scanQueue.length) {
-                ep.reply('The queue is empty.');
+                reply('The queue is empty.');
             } else {
-                ep.reply("```");
+                reply("```");
                 for (let i = 0; i < this._scanQueue.length; i++) {
                     const width = String(this._scanQueue.length).length;
                     const pos = ('0'.repeat(width) + String(i+1)).slice(-width);
-                    ep.reply('[' + pos + '] ' + this._scanQueue[i][0]);
+                    reply('[' + pos + '] ' + this._scanQueue[i][0]);
                 }
-                ep.reply("```");
+                reply("```");
             }
 
             if (this._downloads) {
-                ep.reply(this._downloads + " ongoing download" + (this._downloads !== 1 ? "s" : "") + ".");
+                reply(this._downloads + " ongoing download" + (this._downloads !== 1 ? "s" : "") + ".");
             }
             
             return true;
@@ -497,48 +497,48 @@ export default class Grabber extends Behavior {
             ],
             args: ['hashoroffset', 'format'],
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({args, reply}) => {
             
             const hash = this.parseHashArg(args.hashoroffset);
             if (hash === false) {
-                ep.reply('Offset not found in recent history.');
+                reply('Offset not found in recent history.');
                 return true;
             } else if (hash === true) {
-                ep.reply('Reference matches more than one song; Please be more specific.');
+                reply('Reference matches more than one song; Please be more specific.');
                 return true;
             } else if (!hash) {
-                ep.reply('Hash not found.');
+                reply('Hash not found.');
                 return true;
             }
             
             if (AUDIO_FORMATS.indexOf(args.format) < 0) {
-                ep.reply('Format not found.');
+                reply('Format not found.');
                 return true;
             }
         
             this.queueReformat(this._index[hash], args.format, {
-                success: (newsong) => ep.reply("`#" + newsong.hash + "`: Reformat from " + hash + "."),
-                error: (oldsong, err) => ep.reply("`#" + oldsong.hash + "`: Failed reformat: " + err)
+                success: (newsong) => reply("`#" + newsong.hash + "`: Reformat from " + hash + "."),
+                error: (oldsong, err) => reply("`#" + oldsong.hash + "`: Failed reformat: " + err)
             });
 
-            ep.reply("Reformat requested.");
+            reply("Reformat requested.");
             return true;
         });
         
         
         this.be('Commands').registerCommand(this, 'song hash', {
             description: 'Lists filters accepted in hash or offset arguments of song and grab commands.'
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({reply}) => {
             
-            ep.reply("  `#HASH` : References the song uniquely identified by HASH.")
-            ep.reply("  `-NUMBER` : References latest learned song or a recently learned song (NUMBER songs ago).");
+            reply("  `#HASH` : References the song uniquely identified by HASH.")
+            reply("  `-NUMBER` : References latest learned song or a recently learned song (NUMBER songs ago).");
 
             for (const item of this._hashhelp) {
-                ep.reply("  `" + item[0] + "` : " + item[1]);
+                reply("  `" + item[0] + "` : " + item[1]);
             }
 
-            ep.reply("  `?Any string` : Performs a search by string and returns the hash of a random result.");
-            ep.reply("  `Any string` : Performs a search by string and returns a hash if and only if there is exactly one result.");
+            reply("  `?Any string` : Performs a search by string and returns the hash of a random result.");
+            reply("  `Any string` : Performs a search by string and returns a hash if and only if there is exactly one result.");
 
             return true;
         });
@@ -549,36 +549,36 @@ export default class Grabber extends Behavior {
                 'Use -p PAGE before the search string to access result pages beyond the first one (if available).',
                 'You can filter by multiple independent search strings by using SEARCHSTR & SEARCHSTR & ...'
             ],
-            args: ['searchstr', true]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+            args: [{name: 'searchstr', limit: false}]
+        }, ({reply, argWords}) => {
         
             let page = 0;
-            let searchstr = args.searchstr;
+            const searchwords = argWords("searchstr");
             
-            if (searchstr[0] === '-p' && !isNaN(parseInt(searchstr[1]))) {
-                if (parseInt(searchstr[1]) >= 0) {
-                    page = parseInt(searchstr[1]);
-                    searchstr.shift();
-                    searchstr.shift();
+            if (searchwords[0] === '-p' && !isNaN(parseInt(searchwords[1]))) {
+                if (parseInt(searchwords[1]) >= 0) {
+                    page = parseInt(searchwords[1]);
+                    searchwords.shift();
+                    searchwords.shift();
                 }
             }
             
-            searchstr = searchstr.join(' ');
+            const searchstr = searchwords.join(' ');
         
             let results = this.filterSongsBySearchString(searchstr);
             if (!results.length) {
-                ep.reply("No results.");
+                reply("No results.");
             }
             
             const ltotal = results.length;
             results = results.slice(page * 10, page * 10 + 10);
             
             if (!results.length) {
-                ep.reply('Found ' + ltotal + ' result' + (ltotal !== 1 ? 's' : '') + '.');
+                reply('Found ' + ltotal + ' result' + (ltotal !== 1 ? 's' : '') + '.');
             } else {
-                ep.reply('Result' + (results.length !== 1 ? 's' : '') + ' ' + (page * 10 + 1) + ' to ' + (page * 10 + results.length) + ' of ' + ltotal + '.');
+                reply('Result' + (results.length !== 1 ? 's' : '') + ' ' + (page * 10 + 1) + ' to ' + (page * 10 + results.length) + ' of ' + ltotal + '.');
                 for (const info of results) {
-                    ep.reply('`#' + info.hash + ' ' + info.name + (info.author ? ' (' + info.author + ')' : '') + '`');
+                    reply('`#' + info.hash + ' ' + info.name + (info.author ? ' (' + info.author + ')' : '') + '`');
                 }
             }
         
@@ -591,38 +591,38 @@ export default class Grabber extends Behavior {
             details: [
                 "Allowed fields: " + SET_FIELDS.join(', ')
             ],
-            args: ['hashoroffset', 'field', 'value', true],
+            args: ['hashoroffset', 'field', {name: 'value', limit: false}],
             permissions: [permAdmin, permMod]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({userid, args, reply, ok}) => {
         
             const hash = this.parseHashArg(args.hashoroffset, userid);
             if (hash === false) {
-                ep.reply('Offset not found in recent history.');
+                reply('Offset not found in recent history.');
                 return true;
             } else if (hash === true) {
-                ep.reply('Reference matches more than one song; Please be more specific.');
+                reply('Reference matches more than one song; Please be more specific.');
                 return true;
             } else if (!hash) {
-                ep.reply('Hash not found.');
+                reply('Hash not found.');
                 return true;
             }
         
             if (!this._index[hash]) {
-                ep.reply("Song not found in index.");
+                reply("Song not found in index.");
                 return true;
             }
             
             if (SET_FIELDS.indexOf(args.field) < 0) {
-                ep.reply("Invalid field name.");
+                reply("Invalid field name.");
                 return true;
             }
             
-            let newvalue = args.value.join(' ');
+            let newvalue = args.value;
             
             if (NUMBER_FIELDS.indexOf(args.field) > -1) {
                 newvalue = parseInt(newvalue);
                 if (isNaN(newvalue)) {
-                    ep.reply("This field must be numeric.");
+                    reply("This field must be numeric.");
                     return true;
                 }
             }
@@ -659,7 +659,7 @@ export default class Grabber extends Behavior {
             this._index[hash][args.field] = newvalue;
             this._index.save();
             
-            ep.ok();
+            ok();
         
             return true;
         });
@@ -671,27 +671,27 @@ export default class Grabber extends Behavior {
                 "Allowed fields: " + GET_FIELDS.join(', ')
             ],
             args: ['hashoroffset', 'field']
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({userid, args, reply}) => {
         
             const hash = this.parseHashArg(args.hashoroffset, userid);
             if (hash === false) {
-                ep.reply('Offset not found in recent history.');
+                reply('Offset not found in recent history.');
                 return true;
             } else if (hash === true) {
-                ep.reply('Reference matches more than one song; Please be more specific.');
+                reply('Reference matches more than one song; Please be more specific.');
                 return true;
             } else if (!hash) {
-                ep.reply('Hash not found.');
+                reply('Hash not found.');
                 return true;
             }
         
             if (!this._index[hash]) {
-                ep.reply("Song not found in index.");
+                reply("Song not found in index.");
                 return true;
             }
             
             if (GET_FIELDS.indexOf(args.field) < 0) {
-                ep.reply("Invalid field name.");
+                reply("Invalid field name.");
                 return true;
             }
             
@@ -701,7 +701,7 @@ export default class Grabber extends Behavior {
                 else { result = ""; }
             }
             
-            ep.reply(result);
+            reply(result);
             
             return true;
         });
@@ -709,18 +709,18 @@ export default class Grabber extends Behavior {
 
         this.be('Commands').registerCommand(this, 'song album', {
             description: 'Retrieve tracks by album.',
-            args: ['album', true]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+            args: [{name: 'album', limit: false}]
+        }, ({args, reply}) => {
         
-            const albumCompacted = args.album.join("").toLowerCase();
+            const albumCompacted = args.album.replace(/ /g, "").toLowerCase();
             if (!this._indexAlbumAndTrack[albumCompacted] || Object.keys(this._indexAlbumAndTrack[albumCompacted]).length === 0) {
-                ep.reply("Album not found or not indexed.");
+                reply("Album not found or not indexed.");
                 return true;
             }
 
             for (const track in this._indexAlbumAndTrack[albumCompacted]) {
                 const entry = this._indexAlbumAndTrack[albumCompacted][track];
-                ep.reply("`#" + entry.hash + " " + track + ": " + entry.name + (entry.author ? ' (' + entry.author + ')' : '') + "`");
+                reply("`#" + entry.hash + " " + track + ": " + entry.name + (entry.author ? ' (' + entry.author + ')' : '') + "`");
             }
             
             return true;
@@ -731,26 +731,26 @@ export default class Grabber extends Behavior {
             description: 'List keywords associated with an indexed song.',
             args: ['hashoroffset'],
             permissions: [permAdmin, permMod]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({userid, args, reply}) => {
         
             const hash = this.parseHashArg(args.hashoroffset, userid);
             if (hash === false) {
-                ep.reply('Offset not found in recent history.');
+                reply('Offset not found in recent history.');
                 return true;
             } else if (hash === true) {
-                ep.reply('Reference matches more than one song; Please be more specific.');
+                reply('Reference matches more than one song; Please be more specific.');
                 return true;
             } else if (!hash) {
-                ep.reply('Hash not found.');
+                reply('Hash not found.');
                 return true;
             }
         
             if (!this._index[hash]) {
-                ep.reply("Song not found in index.");
+                reply("Song not found in index.");
                 return true;
             }
             
-            ep.reply("Keywords: " + this._index[hash].keywords.join(', '));
+            reply("Keywords: " + this._index[hash].keywords.join(', '));
             
             return true;
         });
@@ -758,26 +758,24 @@ export default class Grabber extends Behavior {
         
         this.be('Commands').registerCommand(this, 'song kw add', {
             description: 'Associate a new keyword with an indexed song.',
-            args: ['hashoroffset', 'keyword', true],
+            args: ['hashoroffset', {name: 'keyword', limit: false}],
             permissions: [permAdmin, permMod]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
-        
-            args.keyword = args.keyword.join(" ");
+        }, ({userid, args, reply, ok}) => {
         
             const hash = this.parseHashArg(args.hashoroffset, userid);
             if (hash === false) {
-                ep.reply('Offset not found in recent history.');
+                reply('Offset not found in recent history.');
                 return true;
             } else if (hash === true) {
-                ep.reply('Reference matches more than one song; Please be more specific.');
+                reply('Reference matches more than one song; Please be more specific.');
                 return true;
             } else if (!hash) {
-                ep.reply('Hash not found.');
+                reply('Hash not found.');
                 return true;
             }
         
             if (!this._index[hash]) {
-                ep.reply("Song not found in index.");
+                reply("Song not found in index.");
                 return true;
             }
             
@@ -788,9 +786,9 @@ export default class Grabber extends Behavior {
             if (this._index[hash].keywords.indexOf(args.keyword) < 0) {
                 this._index[hash].keywords.push(args.keyword);
                 this._index.save();
-                ep.ok();
+                ok();
             } else {
-                ep.reply("Already existed.");
+                reply("Already existed.");
             }
         
             return true;
@@ -799,26 +797,24 @@ export default class Grabber extends Behavior {
         
         this.be('Commands').registerCommand(this, 'song kw remove', {
             description: 'Remove a keyword from an indexed song.',
-            args: ['hashoroffset', 'keyword', true],
+            args: ['hashoroffset', {name: 'keyword', limit: false}],
             permissions: [permAdmin, permMod]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
-        
-            args.keyword = args.keyword.join(" ");
+        }, ({args, reply, ok}) => {
         
             const hash = this.parseHashArg(args.hashoroffset);
             if (hash === false) {
-                ep.reply('Offset not found in recent history.');
+                reply('Offset not found in recent history.');
                 return true;
             } else if (hash === true) {
-                ep.reply('Reference matches more than one song; Please be more specific.');
+                reply('Reference matches more than one song; Please be more specific.');
                 return true;
             } else if (!hash) {
-                ep.reply('Hash not found.');
+                reply('Hash not found.');
                 return true;
             }
         
             if (!this._index[hash]) {
-                ep.reply("Song not found in index.");
+                reply("Song not found in index.");
                 return true;
             }
             
@@ -830,9 +826,9 @@ export default class Grabber extends Behavior {
             if (ind > -1) {
                 this._index[hash].keywords.splice(ind, 1);
                 this._index.save();
-                ep.ok();
+                ok();
             } else {
-                ep.reply("Doesn't exist.");
+                reply("Doesn't exist.");
             }
         
             return true;

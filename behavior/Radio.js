@@ -479,22 +479,22 @@ export default class Radio extends Behavior {
 
         this.be('Commands').registerCommand(this, 'radio now', {
             description: 'Displays the name and hash of the song currently being played.'
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({reply}) => {
         
             if (this._disabled) {
-                ep.reply('The radio is disabled.');
+                reply('The radio is disabled.');
                 return true;
             }
         
             if (!this._play) {
                 if (this._pause) {
-                    ep.reply('**[Paused]** ' + '`' + this._pause[0].hash + ' ' + this._pause[0].name + (this._pause[0].author ? ' (' + this._pause[0].author + ')' : '')
+                    reply('**[Paused]** ' + '`' + this._pause[0].hash + ' ' + this._pause[0].name + (this._pause[0].author ? ' (' + this._pause[0].author + ')' : '')
                         + ' <' + this.secondsToHms(Math.round(this._pause[1] / 1000.0)) + ' / ' + this.secondsToHms(this._pause[0].length) + '>`');
                 } else {
-                    ep.reply('Nothing is being played right now.');
+                    reply('Nothing is being played right now.');
                 }
             } else {
-                ep.reply('**[Playing]** ' + '`' + this._play.hash + ' ' + this._play.name + (this._play.author ? ' (' + this._play.author + ')' : '')
+                reply('**[Playing]** ' + '`' + this._play.hash + ' ' + this._play.name + (this._play.author ? ' (' + this._play.author + ')' : '')
                     + ' <' + (this.strictlyPlaying ? this.secondsToHms(this._seek + this.playTime) + ' / ' : '') + this.secondsToHms(this._play.length) + '>`');
             }
         
@@ -509,7 +509,7 @@ export default class Radio extends Behavior {
                 "Otherwise, the listener is deafened until the end of the song.",
                 "If the listener leaves the channel or undeafens himself, his skip vote is revoked."
             ]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({userid, reply}) => {
         
             if (!this.playing || this._skipper[userid] || !this.islistener(userid)) { return true; }
             
@@ -524,7 +524,7 @@ export default class Radio extends Behavior {
                 }
             }
             
-            ep.reply('OK (' + (cskippers+1) + '/' + clisteners + ').');
+            reply('OK (' + (cskippers+1) + '/' + clisteners + ').');
             
             this._skipper[userid] = true;
             
@@ -565,24 +565,24 @@ export default class Radio extends Behavior {
                 "Sets how many songs, including the current one, should play before the listener is disconnected.",
                 "Use 0 or 'cancel' to abort, and 'check' to see your current counter.",
             ]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({userid, args, reply, ok}) => {
         
             if (!this.islistener(userid)) {
-                ep.reply('This command is only available to listeners.');
+                reply('This command is only available to listeners.');
                 return true;
             }
             
             if (!args.counter) { args.counter = 1; }
             
             if (args.counter === 'check') {
-                ep.reply(this._userremaining[userid] !== undefined ? 'Remaining songs: ' + this._userremaining[userid] : 'You have not set an end counter.');
+                reply(this._userremaining[userid] !== undefined ? 'Remaining songs: ' + this._userremaining[userid] : 'You have not set an end counter.');
                 return true;
             }
             
             if (args.counter === 'cancel') { args.counter = 0; }
             const counter = parseInt(args.counter);
             if (isNaN(counter)) {
-                ep.reply('The argument must be a number, cancel or check.');
+                reply('The argument must be a number, cancel or check.');
                 return true;
             }
       
@@ -592,7 +592,7 @@ export default class Radio extends Behavior {
                 this._userremaining[userid] = counter;
             }
             
-            ep.ok();
+            ok();
         
             return true;
         });
@@ -602,10 +602,10 @@ export default class Radio extends Behavior {
         this.be('Commands').registerCommand(this, 'radio off', {
             description: 'Disable the radio. This will stop it from playing music.',
             permissions: [permAdmin, permMod]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({reply}) => {
         
             if (this._disabled) {
-                ep.reply('The radio is already disabled.');
+                reply('The radio is already disabled.');
                 return true;
             }
             
@@ -616,7 +616,7 @@ export default class Radio extends Behavior {
                 this.vc.disconnect();
             }
             
-            ep.reply('The radio has now been disabled.');
+            reply('The radio has now been disabled.');
 
             return true;
         });
@@ -627,17 +627,17 @@ export default class Radio extends Behavior {
             args: ['channelid'],
             minArgs: 0,
             permissions: [permAdmin, permMod]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({userid, args, reply}) => {
         
             if (!this._disabled) {
-                ep.reply('The radio is already enabled!');
+                reply('The radio is already enabled!');
                 return true;
             }
 
             if (args.channelid) {
                 const newchan = this.denv.server.channels.cache.get(args.channelid);
                 if (!newchan || newchan.type !== ChannelType.GuildVoice) {
-                    ep.reply('There is no voice channel with the specified ID.');
+                    reply('There is no voice channel with the specified ID.');
                     return true;
                 }
                 this._channel = args.channelid;
@@ -649,7 +649,7 @@ export default class Radio extends Behavior {
             }
             
             if (!this.dchan || this.dchan.type !== ChannelType.GuildVoice) {
-                ep.reply("The voice channel could not be found. Please specify the ID of an existing voice channel.");
+                reply("The voice channel could not be found. Please specify the ID of an existing voice channel.");
                 return true;
             }
             
@@ -657,10 +657,10 @@ export default class Radio extends Behavior {
 
             this.joinDchan()
                 .then(() => {
-                    ep.reply('The radio has now been enabled.');
+                    reply('The radio has now been enabled.');
                 })
                 .catch((reason) => {
-                    ep.reply('The radio has now been enabled.');
+                    reply('The radio has now been enabled.');
                     this.log('Did not join voice channel on enable: ' + reason);
                 });
             
@@ -675,16 +675,16 @@ export default class Radio extends Behavior {
                 "Use a value between 0.0 (no sound) and 1.0 (maximum)."
             ],
             permissions: [permAdmin, permMod]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({args, reply, ok}) => {
         
             const volume = parseFloat(args.volume);
             if (isNaN(volume) || volume < 0 || volume > 1) {
-                ep.reply('Please specify a number between 0.0 and 1.0 .');
+                reply('Please specify a number between 0.0 and 1.0 .');
                 return true;
             }
             
             this._volume = volume;
-            ep.ok();
+            ok();
         
             return true;
         });
@@ -693,7 +693,7 @@ export default class Radio extends Behavior {
         this.be('Commands').registerCommand(this, 'radio another', {
             description: 'End playback of the current song and play the next one in the queue.',
             permissions: [permAdmin, permMod]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, () => {
         
             if (this._disabled) { return true; }
         
@@ -704,28 +704,28 @@ export default class Radio extends Behavior {
         });
         
         
-        const requestcommand = (demand) => async (env, type, userid, channelid, command, args, handle, ep) => {
+        const requestcommand = (demand) => async ({userid, args, reply, ok, argWords}) => {
         
-            let arg = args.hashoroffset.join(" ");
-            if (args.hashoroffset.length > 1 && !arg.match(/^\(.*\)$/)) {
+            let arg = args.hashoroffset;
+            if (argWords("hashoroffset").length > 1 && !arg.match(/^\(.*\)$/)) {
                 arg = '(' + arg + ')';
             }
         
             const hash = await this.grabber.bestSongForHashArg(arg, userid);
             if (hash === false) {
-                ep.reply('Offset not found in recent history.');
+                reply('Offset not found in recent history.');
                 return true;
             } else if (hash === true) {
-                ep.reply('Reference matches more than one song; Please be more specific.');
+                reply('Reference matches more than one song; Please be more specific.');
                 return true;
             } else if (!hash) {
-                ep.reply('Hash not found.');
+                reply('Hash not found.');
                 return true;
             }
             
             const song = await this.grabber.hashSong(hash);
             if (!this.enqueue(song, userid, demand)) {
-                ep.reply('The queue is full or the song is already in the queue.');
+                reply('The queue is full or the song is already in the queue.');
                 return true;
             }
             
@@ -733,32 +733,32 @@ export default class Radio extends Behavior {
                 this.autowithdraw(userid);
             }
             
-            ep.ok();
+            ok();
         
             return true;
         }
         
         this.be('Commands').registerCommand(this, 'radio request', {
             description: 'Requests playback of a song in the library, which will be added to the queue if possible.',
-            args: ['hashoroffset', true]
+            args: [{name: 'hashoroffset', limit: false}]
         }, requestcommand(false));
         
         this.be('Commands').registerCommand(this, 'radio demand', {
             description: 'Puts a song from the library at the top of the queue.',
-            args: ['hashoroffset', true],
+            args: [{name: 'hashoroffset', limit: false}],
             permissions: [permAdmin, permMod]
         }, requestcommand(true));
         
         
         this.be('Commands').registerCommand(this, 'radio withdraw', {
             description: 'Withdraws all your requests from the queue.'
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({userid, reply}) => {
         
             const result = this.withdraw(userid);
             if (result) {
-                ep.reply('Removed your ' + (result > 1 ? result + ' requests' : 'request') + ' from the queue.');
+                reply('Removed your ' + (result > 1 ? result + ' requests' : 'request') + ' from the queue.');
             } else {
-                ep.reply('You made no requests!');
+                reply('You made no requests!');
             }
         
             return true;
@@ -767,15 +767,15 @@ export default class Radio extends Behavior {
         
         this.be('Commands').registerCommand(this, 'radio queue', {
             description: 'Show a summary of the contents of the queue.'
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({userid, reply}) => {
         
             if (!this.islistener(userid)) {
-                ep.reply('This command is only available to listeners.');
+                reply('This command is only available to listeners.');
                 return true;
             }
 
             if (!this._queue.length) {
-                ep.reply('The queue is empty.');
+                reply('The queue is empty.');
                 return true;
             }
         
@@ -783,7 +783,7 @@ export default class Radio extends Behavior {
                 const song = this._queue[i].song;
                 const width = String(this.param('queuesize')).length;        //
                 const pos = ('0'.repeat(width) + String(i+1)).slice(-width); //0-padded i
-                ep.reply('`[' + pos + '] #' + song.hash + ' ' + song.name + (song.author ? ' (' + song.author + ')' : '') + '`');
+                reply('`[' + pos + '] #' + song.hash + ' ' + song.name + (song.author ? ' (' + song.author + ')' : '') + '`');
             }
         
             return true;
@@ -792,10 +792,10 @@ export default class Radio extends Behavior {
         
         this.be('Commands').registerCommand(this, 'radio history', {
             description: 'Show a list of recently played songs.'
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({reply}) => {
         
             if (!this._history.length) {
-                ep.reply('No songs were played.');
+                reply('No songs were played.');
                 return true;
             }
 
@@ -804,7 +804,7 @@ export default class Radio extends Behavior {
                 if (!song) { continue; }
                 const width = String(this.param('historysize')).length;        //
                 const pos = ('0'.repeat(width) + String(i+1)).slice(-width);   //0-padded i
-                ep.reply('`[$' + pos + '] #' + song.hash + ' ' + song.name + (song.author ? ' (' + song.author + ')' : '') + '`');
+                reply('`[$' + pos + '] #' + song.hash + ' ' + song.name + (song.author ? ' (' + song.author + ')' : '') + '`');
             }
         
             return true;
@@ -813,19 +813,19 @@ export default class Radio extends Behavior {
         
         this.be('Commands').registerCommand(this, 'radio neutral', {
             description: 'Toggle whether my likes and priorities will affect song selection while I\'m listening.'
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({userid, reply}) => {
         
             if (!this.islistener(userid)) {
-                ep.reply('This command is only available to listeners.');
+                reply('This command is only available to listeners.');
                 return true;
             }
         
             if (this._nopreference[userid]) {
                 delete this._nopreference[userid];
-                ep.reply('Disabled neutral mode: Re-enabled the use of your preferences in song selection.');
+                reply('Disabled neutral mode: Re-enabled the use of your preferences in song selection.');
             } else {
                 this._nopreference[userid] = true;
-                ep.reply('Enabled neutral mode: Your preferences will no longer be used in song selection until the end this session. You can also repeat this command to return to normal.');
+                reply('Enabled neutral mode: Your preferences will no longer be used in song selection until the end this session. You can also repeat this command to return to normal.');
             }
         
             return true;
@@ -834,36 +834,36 @@ export default class Radio extends Behavior {
         
         this.be('Commands').registerCommand(this, 'radio apriority', {
             description: 'Analyze a song\'s current priority value.',
-            args: ['hashoroffset', true]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+            args: [{name: 'hashoroffset', limit: false}]
+        }, async ({args, reply}) => {
         
-            const arg = args.hashoroffset.join(" ");
+            const arg = args.hashoroffset;
             
             const hash = await this.grabber.bestSongForHashArg(arg);
             if (hash === false) {
-                ep.reply('Offset not found in recent history.');
+                reply('Offset not found in recent history.');
                 return true;
             } else if (hash === true) {
-                ep.reply('Reference matches more than one song; Please be more specific.');
+                reply('Reference matches more than one song; Please be more specific.');
                 return true;
             } else if (!hash) {
-                ep.reply('Hash not found.');
+                reply('Hash not found.');
                 return true;
             }
             
             const prioritycomponents = await this.songPriority(await this.grabber.hashSong(hash), this.listeners.map(listener => listener.id), false, false, true);
             
             for (const cname in prioritycomponents) {
-                ep.reply('`' + cname + ' = ' + prioritycomponents[cname].toString() + '`');
+                reply('`' + cname + ' = ' + prioritycomponents[cname].toString() + '`');
             }
 
             const queuepos = this._queue.findIndex(item => item.song.hash === hash);
             if (queuepos > -1) {
-                ep.reply('`Queued in position ' + queuepos + ' .`');
+                reply('`Queued in position ' + queuepos + ' .`');
             }
 
             if (await this.isNovelty(hash)) {
-                ep.reply('`This song can play as a novelty.`');
+                reply('`This song can play as a novelty.`');
             }
 
             return true;
@@ -886,7 +886,7 @@ export default class Radio extends Behavior {
                 "The likes of users whose names are prefixed with a `+` have a positive influence on your selections.",
                 "On the other hand, users whose names are prefixed with a `-` have a negative (inverted) influence on your selections."
             ]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({env, userid, reply}) => {
 
             let curators = {};
             if (this._userdata[userid] && this._userdata[userid].curators) {
@@ -902,74 +902,74 @@ export default class Radio extends Behavior {
             }
 
             if (!curatorsresolved.length) {
-                ep.reply("Your curator list is currently empty (you don't affect song selection).");
+                reply("Your curator list is currently empty (you don't affect song selection).");
                 return true;
             }
 
             curatorsresolved.sort((a, b) => a[0].localeCompare(b[0]));
-            ep.reply(curatorsresolved.map(curator => (curator[1] ? '+' : '-') + curator[0]).join(' ; '));
+            reply(curatorsresolved.map(curator => (curator[1] ? '+' : '-') + curator[0]).join(' ; '));
 
             return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref curator +', {
             description: "Adds someone's preferences to your curator list.",
-            args: ["targetuser", true],
+            args: [{name: "targetuser", limit: false}],
             details: [
                 "Specify the display name or ID of yourself or another user."
             ]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, args, reply}) => {
 
             if (this._userdata[userid] && this._userdata[userid].curators && Object.keys(this._userdata[userid].curators).length >= this.param('pref.maxcurators')) {
-                ep.reply("You can't have more than " + this.param('pref.maxcurators') + " user" + (this.param('pref.maxcurators') > 1 ? "s" : "") + " in your curator list.");
+                reply("You can't have more than " + this.param('pref.maxcurators') + " user" + (this.param('pref.maxcurators') > 1 ? "s" : "") + " in your curator list.");
                 return true;
             }
 
-            const targetuser = args.targetuser.join(" ");
+            const targetuser = args.targetuser;
             let targetid = await env.displayNameToId(targetuser);
             if (!targetid) {
                 if (env.idToDisplayName(targetuser) !== targetuser) {
                     targetid = targetuser;
                 } else {
-                    ep.reply("User not found.");
+                    reply("User not found.");
                     return true;
                 }
             }
             
             this.addCurator(userid, targetid, true);
 
-            ep.reply("The user was added to your curator list.");
+            reply("The user was added to your curator list.");
 
             return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref curator -', {
             description: "Adds someone's inverse preferences to your curator list.",
-            args: ["targetuser", true],
+            args: [{name: "targetuser", limit: false}],
             details: [
                 "Specify the display name or ID of yourself or another user."
             ]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, args, reply}) => {
 
             if (this._userdata[userid] && this._userdata[userid].curators && Object.keys(this._userdata[userid].curators).length >= this.param('pref.maxcurators')) {
-                ep.reply("You can't have more than " + this.param('pref.maxcurators') + " user" + (this.param('pref.maxcurators') > 1 ? "s" : "") + " in your curator list.");
+                reply("You can't have more than " + this.param('pref.maxcurators') + " user" + (this.param('pref.maxcurators') > 1 ? "s" : "") + " in your curator list.");
                 return true;
             }
 
-            const targetuser = args.targetuser.join(" ");
+            const targetuser = args.targetuser;
             let targetid = await env.displayNameToId(targetuser);
             if (!targetid) {
                 if (env.idToDisplayName(targetuser) !== targetuser) {
                     targetid = targetuser;
                 } else {
-                    ep.reply("User not found.");
+                    reply("User not found.");
                     return true;
                 }
             }
             
             this.addCurator(userid, targetid, false);
 
-            ep.reply("The user was added to your curator list.");
+            reply("The user was added to your curator list.");
 
 
             return true;
@@ -977,40 +977,40 @@ export default class Radio extends Behavior {
 
         this.be('Commands').registerCommand(this, 'rpref curator remove', {
             description: "Remove someone from your curator list.",
-            args: ["targetuser", true],
+            args: [{name: "targetuser", limit: false}],
             details: [
                 "Specify the display name or ID of yourself or another user."
             ]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, args, reply}) => {
 
-            const targetuser = args.targetuser.join(" ");
+            const targetuser = args.targetuser;
             let targetid = await env.displayNameToId(targetuser);
             if (!targetid) {
                 targetid = targetuser;
             }
 
             if (!this.removeCurator(userid, targetid)) {
-                ep.reply("Curator not found in your preferences.");
+                reply("Curator not found in your preferences.");
                 return true;
             }
 
-            ep.reply("The user was removed from your curator list.");
+            reply("The user was removed from your curator list.");
 
             return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref curator set', {
             description: "Replace your entire curator list.",
-            args: ["newlist", true],
+            args: [{name: "newlist", limit: false}],
             minArgs: 0,
             details: [
                 "Please provide a list in the same format that is returned by radio pref curator list (users separated by `;` ). `+` will be assumed for unprefixed names.",
                 "If you don't specify a list, it will be reset to default (you will be your own sole, positive curator).",
                 "To clear the list entirely (your presence as a listener will have no effect on song selection) use `radio pref curator set -` or remove yourself using radio pref curator remove."
             ]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, args, reply}) => {
 
-            let curatorlist = args.newlist.join(" ").split(/;|\n/);
+            let curatorlist = args.newlist.split(/;|\n/);
 
             if (!curatorlist.length || curatorlist.length === 1 && curatorlist[0] === "") {
                 curatorlist.push(userid);
@@ -1035,7 +1035,7 @@ export default class Radio extends Behavior {
                     if (env.idToDisplayName(curcandidate) !== curcandidate) {
                         targetid = curcandidate;
                     } else {
-                        ep.reply("User not found: " + curcandidate + ". Operation aborted.");
+                        reply("User not found: " + curcandidate + ". Operation aborted.");
                         return true;
                     }
                 }
@@ -1044,7 +1044,7 @@ export default class Radio extends Behavior {
             }
 
             if (this._userdata[userid] && this._userdata[userid].curators && resolvedcurators.length >= this.param('pref.maxcurators')) {
-                ep.reply("You can't have more than " + this.param('pref.maxcurators') + " user" + (this.param('pref.maxcurators') > 1 ? "s" : "") + " in your curator list.");
+                reply("You can't have more than " + this.param('pref.maxcurators') + " user" + (this.param('pref.maxcurators') > 1 ? "s" : "") + " in your curator list.");
                 return true;
             }
 
@@ -1058,9 +1058,9 @@ export default class Radio extends Behavior {
 
             if (resolvedcurators.length === 0) {
                 this._userdata.save();
-                ep.reply("Curator list successfully cleared.");
+                reply("Curator list successfully cleared.");
             } else {
-                ep.reply("Curator set to the specified user" + (resolvedcurators.length !== 1 ? "s" : "") + ".");
+                reply("Curator set to the specified user" + (resolvedcurators.length !== 1 ? "s" : "") + ".");
             }
 
             return true;
@@ -1072,7 +1072,7 @@ export default class Radio extends Behavior {
                 "Positive influence (liked) keywords: Songs will be penalized for not having that keyword in any field when being selected for you.",
                 "Negative influence (disliked) keywords: Songs will be penalized for having that keyword in any field when being selected for you."
             ]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({userid, reply}) => {
 
             let keywords = {};
             if (this._userdata[userid] && this._userdata[userid].keywords) {
@@ -1085,79 +1085,79 @@ export default class Radio extends Behavior {
             }
 
             if (!keywordsresolved.length) {
-                ep.reply("Your keyword list is currently empty.");
+                reply("Your keyword list is currently empty.");
                 return true;
             }
 
             keywordsresolved.sort((a, b) => a[0].localeCompare(b[0]));
-            ep.reply(keywordsresolved.map(keyword => (keyword[1] >= 0 ? '+' : '-') + keyword[0]).join(' ; '));
+            reply(keywordsresolved.map(keyword => (keyword[1] >= 0 ? '+' : '-') + keyword[0]).join(' ; '));
 
             return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref kw +', {
             description: "Adds a positive influence (liked) keyword to your preferences.",
-            args: ["keyword", true]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+            args: [{name: "keyword", limit: false}]
+        }, ({userid, args, reply}) => {
 
             if (this._userdata[userid] && this._userdata[userid].keywords && Object.keys(this._userdata[userid].keywords).length >= this.param('pref.maxkeywords')) {
-                ep.reply("You can't have more than " + this.param('pref.maxkeywords') + " keyword" + (this.param('pref.maxkeywords') > 1 ? "s" : "") + " in your list.");
+                reply("You can't have more than " + this.param('pref.maxkeywords') + " keyword" + (this.param('pref.maxkeywords') > 1 ? "s" : "") + " in your list.");
                 return true;
             }
 
-            this.addKeyword(userid, args.keyword.join(" "), 1.0);
+            this.addKeyword(userid, args.keyword, 1.0);
 
-            ep.reply("The keyword was added to your list.");
+            reply("The keyword was added to your list.");
 
             return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref kw -', {
             description: "Adds a negative influence (disliked) keyword to your preferences.",
-            args: ["keyword", true]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+            args: [{name: "keyword", limit: false}]
+        }, ({userid, args, reply}) => {
 
             if (this._userdata[userid] && this._userdata[userid].keywords && Object.keys(this._userdata[userid].keywords).length >= this.param('pref.maxkeywords')) {
-                ep.reply("You can't have more than " + this.param('pref.maxkeywords') + " keyword" + (this.param('pref.maxkeywords') > 1 ? "s" : "") + " in your list.");
+                reply("You can't have more than " + this.param('pref.maxkeywords') + " keyword" + (this.param('pref.maxkeywords') > 1 ? "s" : "") + " in your list.");
                 return true;
             }
 
-            this.addKeyword(userid, args.keyword.join(" "), -1.0);
+            this.addKeyword(userid, args.keyword, -1.0);
 
-            ep.reply("The keyword was added to your list.");
+            reply("The keyword was added to your list.");
 
             return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref kw remove', {
             description: "Removes a keyword from your preferences.",
-            args: ["keyword", true]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+            args: [{name: "keyword", limit: false}]
+        }, ({userid, args, reply}) => {
 
-            if (!this.removeKeyword(userid, args.keyword.join(" "))) {
-                ep.reply("Keyword not found in your preferences.");
+            if (!this.removeKeyword(userid, args.keyword)) {
+                reply("Keyword not found in your preferences.");
                 return true;
             }
 
-            ep.reply("The keyword was removed from you list.");
+            reply("The keyword was removed from you list.");
 
             return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref kw clear', {
             description: "Removes every keyword from your preferences."
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({userid, reply}) => {
 
             this.clearKeywords(userid, true);
 
-            ep.reply("Your keyword list was cleared.");
+            reply("Your keyword list was cleared.");
 
             return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref profile list', {
             description: "Lists your saved profiles."
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({userid, reply}) => {
 
             let profiles = {};
             if (this._userdata[userid] && this._userdata[userid].saved) {
@@ -1167,12 +1167,12 @@ export default class Radio extends Behavior {
             const profileslist = Object.keys(profiles);
 
             if (!profileslist.length) {
-                ep.reply("You don't have any saved profiles.");
+                reply("You don't have any saved profiles.");
                 return true;
             }
 
             profileslist.sort((a, b) => a[0].localeCompare(b[0]));
-            ep.reply(profileslist.join(', '));
+            reply(profileslist.join(', '));
 
             return true;
         });
@@ -1180,17 +1180,17 @@ export default class Radio extends Behavior {
         this.be('Commands').registerCommand(this, 'rpref profile save', {
             description: "Creates a snapshot of your current preferences which can be restored later.",
             args: ["name"]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({userid, args, reply}) => {
 
             const name = args.name.toLowerCase().trimLeft().trimRight();
 
             if (this._userdata[userid] && this._userdata[userid].saved && this._userdata[userid].saved[name]) {
-                ep.reply("There already exists a profile with this name. If you want to replace it, erase the old profile first.");
+                reply("There already exists a profile with this name. If you want to replace it, erase the old profile first.");
                 return true;
             }
 
             this.preferenceSave(userid, name);
-            ep.reply("Profile created.");
+            reply("Profile created.");
 
             return true;
         });
@@ -1198,14 +1198,14 @@ export default class Radio extends Behavior {
         this.be('Commands').registerCommand(this, 'rpref profile load', {
             description: "Restores a previously created snapshot of your preferences.",
             args: ["name"]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({userid, args, reply}) => {
 
             if (!this.preferenceLoad(userid, args.name)) {
-                ep.reply("No such profile.");
+                reply("No such profile.");
                 return true;
             }
 
-            ep.reply("Profile loaded.");
+            reply("Profile loaded.");
 
             return true;
         });
@@ -1213,14 +1213,14 @@ export default class Radio extends Behavior {
         this.be('Commands').registerCommand(this, 'rpref profile erase', {
             description: "Deletes a previously created snapshot of your preferences.",
             args: ["name"]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({userid, args, reply}) => {
 
             if (!this.preferenceDeleteSave(userid, args.name)) {
-                ep.reply("No such profile.");
+                reply("No such profile.");
                 return true;
             }
 
-            ep.reply("Profile removed.");
+            reply("Profile removed.");
 
             return true;
         });

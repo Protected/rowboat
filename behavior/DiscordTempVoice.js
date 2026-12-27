@@ -164,7 +164,7 @@ export default class DiscordTempVoice extends Behavior {
         this.be('Commands').registerCommand(this, 'talk', {
             description: "Start a managed voice channel for the current text channel.",
             types: ["regular"]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, channelid, reply}) => {
         
             if (!this.testEnv(env)) { return true; }
 
@@ -174,7 +174,7 @@ export default class DiscordTempVoice extends Behavior {
             const textchannel = await this.denv.server.channels.fetch(channelid);
 
             if (this.ownerCheck() && !await this.be('Users').testPermissions(env.name, userid, channelid, this.ownershipPermissions(channelid, textchannel.parentId))) {
-                ep.reply("You don't have permission to do that here.");
+                reply("You don't have permission to do that here.");
                 return true;
             }
         
@@ -186,20 +186,20 @@ export default class DiscordTempVoice extends Behavior {
         this.be('Commands').registerCommand(this, 'wrapup', {
             description: "Forcefully destroy the voice channel.",
             types: ["regular"]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, channelid, reply}) => {
         
             if (!this.testEnv(env)) { return true; }
 
             const meta = this.getVoiceChannelInfo(channelid);
             if (!meta) {
-                ep.reply("There is no voice channel for this text channel.");
+                reply("There is no voice channel for this text channel.");
                 return true;
             }
 
             const textchannel = await this.denv.server.channels.fetch(channelid);
 
             if (this.ownerCheck() && !await this.be('Users').testPermissions(env.name, userid, channelid, this.ownershipPermissions(channelid, textchannel.parentId))) {
-                ep.reply("You don't have permission to do that here.");
+                reply("You don't have permission to do that here.");
                 return true;
             }
 
@@ -214,24 +214,24 @@ export default class DiscordTempVoice extends Behavior {
             description: "Pin the voice channel so it stays open even if it's empty.",
             types: ["regular"],
             permissions: [permAdmin, permMod]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({env, channelid, reply}) => {
         
             if (!this.testEnv(env)) { return true; }
 
             const meta = this.getVoiceChannelInfo(channelid);
             if (!meta) {
-                ep.reply("There is no voice channel for this text channel.");
+                reply("There is no voice channel for this text channel.");
                 return true;
             }
 
             if (meta.pin) {
-                ep.reply("Voice channel was already pinned.");
+                reply("Voice channel was already pinned.");
                 return true;
             }
 
             meta.pin = true;
             this._voices.save();
-            ep.reply("Voice channel pinned.");
+            reply("Voice channel pinned.");
         
             return true;
         });
@@ -240,64 +240,64 @@ export default class DiscordTempVoice extends Behavior {
             description: "Unpin the voice channel so it disappears when it's empty.",
             types: ["regular"],
             permissions: [permAdmin, permMod]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({env, channelid, reply}) => {
         
             if (!this.testEnv(env)) { return true; }
 
             const meta = this.getVoiceChannelInfo(channelid);
             if (!meta) {
-                ep.reply("There is no voice channel for this text channel.");
+                reply("There is no voice channel for this text channel.");
                 return true;
             }
 
             if (!meta.pin) {
-                ep.reply("Voice channel wasn't pinned.");
+                reply("Voice channel wasn't pinned.");
                 return true;
             }
 
             meta.pin = false;
             this._voices.save();
-            ep.reply("Voice channel unpinned.");
+            reply("Voice channel unpinned.");
         
             return true;
         });
 
         this.be('Commands').registerCommand(this, 'vc mod', {
             description: "Show or change the moderator of the voice channel.",
-            args: ["newmod", true],
+            args: [{name: "newmod", limit: false}],
             minArgs: 0,
             types: ["regular"]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, userid, channelid, args, reply}) => {
 
             if (!this.testEnv(env)) { return true; }
         
             const meta = this.getVoiceChannelInfo(channelid);
             if (!meta) {
-                ep.reply("There is no voice channel for this text channel.");
+                reply("There is no voice channel for this text channel.");
                 return true;
             }
 
-            const newmodname = args.newmod.join(" ");
+            const newmodname = args.newmod;
             if (!newmodname) {
-                ep.reply("Moderator: " + env.idToDisplayName(meta.mod));
+                reply("Moderator: " + env.idToDisplayName(meta.mod));
                 return true;
             }
 
             const textchannel = await this.denv.server.channels.fetch(channelid);
 
             if (this.ownerCheck() && !await this.be('Users').testPermissions(env.name, userid, channelid, this.ownershipPermissions(channelid, textchannel.parentId))) {
-                ep.reply("You don't have permission to do that here.");
+                reply("You don't have permission to do that here.");
                 return true;
             }
 
             const newmoduserid = await env.displayNameToId(newmodname);
             if (!newmoduserid) {
-                ep.reply("There is no such user.");
+                reply("There is no such user.");
                 return true;
             }
 
             await this.transferModeratorship(channelid, newmoduserid);
-            ep.reply("Channel reassigned.");
+            reply("Channel reassigned.");
         
             return true;
         });
@@ -308,32 +308,32 @@ export default class DiscordTempVoice extends Behavior {
                 "Use - to unset.",
                 "List of permissions: https://discord.com/developers/docs/topics/permissions"
             ],
-            args: ["permissions", true],
+            args: [{name: "permissions", limit: false}],
             minArgs: 0,
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({env, args, reply, argWords}) => {
  
             if (!this.testEnv(env)) { return true; }
         
             if (!args.permissions.length) {
                 if (!this._settings.modvoiceperms.length) {
-                    ep.reply("Temporary voice channel moderators aren't set to receive any permissions.");
+                    reply("Temporary voice channel moderators aren't set to receive any permissions.");
                 } else {
-                    ep.reply("Default permissions for temporary voice channel moderators: " + this._settings.modvoiceperms.join(", "));
+                    reply("Default permissions for temporary voice channel moderators: " + this._settings.modvoiceperms.join(", "));
                 }
                 return true;
             }
             
-            if (args.permissions[0] === "-") {
+            if (argWords("permissions")[0] === "-") {
                 this._settings.modvoiceperms = [];
                 this._settings.save();
-                ep.reply("Temporary voice channel moderators will no longer receive any permissions.");
+                reply("Temporary voice channel moderators will no longer receive any permissions.");
                 return true;
             }
             
             const wrong = [];
             const right = [];
-            for (let permission of args.permissions) {
+            for (let permission of argWords("permissions")) {
                 permission = permission.toUpperCase();
                 if (((PermissionsBitField.Flags[permission] ?? null) === null)) {
                     wrong.push(permission);
@@ -343,13 +343,13 @@ export default class DiscordTempVoice extends Behavior {
             }
             
             if (wrong.length) {
-                ep.reply("The following permission(s) were not found: " + wrong.join(", "));
+                reply("The following permission(s) were not found: " + wrong.join(", "));
                 return true;
             }
             
             this._settings.modvoiceperms = right;
             this._settings.save();
-            ep.reply("The new permissions for temporary voice channel moderators were successfully set.");
+            reply("The new permissions for temporary voice channel moderators were successfully set.");
             return true;
         });
 

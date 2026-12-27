@@ -45,7 +45,7 @@ export default class Whois extends Behavior {
         this.be('Commands').registerCommand(this, 'netwhois', {
             description: "Queries a WHOIS server.",
             args: ["string"]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({env, type, userid, args, reply}) => {
         
             this.lookup(args.string)
 
@@ -81,15 +81,15 @@ export default class Whois extends Behavior {
                         }
                     }
 
-                    ep.reply("**WHOIS lookup " + (excerpt ? "excerpt" : "result") + " for __" + args.string + "__** (" + moment.unix(result.ts).format(TSFORMAT) + ")");
+                    reply("**WHOIS lookup " + (excerpt ? "excerpt" : "result") + " for __" + args.string + "__** (" + moment.unix(result.ts).format(TSFORMAT) + ")");
                     if (env.type === "Discord") { display = "```\n" + display + "\n```"; }
-                    ep.reply(display);
+                    reply(display);
 
                     this.log('Successful whois lookup for "' + args.string + '" (Requested by ' + userid + ')');
                 })
 
                 .catch((err) => {
-                    ep.reply("Lookup failed: " + err.code + (err.host ? " (Host: " + err.host + ")" : ""));
+                    reply("Lookup failed: " + err.code + (err.host ? " (Host: " + err.host + ")" : ""));
                     this.log('Failed whois lookup for "' + args.string + '": ' + err + ' (Requested by ' + userid + ')');
                 });
         

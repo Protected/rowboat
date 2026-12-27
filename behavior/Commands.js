@@ -81,59 +81,59 @@ export default class Commands extends Behavior {
         
         this.registerCommand(this, 'help', {
             description: "Obtain a list of commands or information about a specific command.",
-            args: ["command", true],
+            args: [{name: "command", limit: false}],
             minArgs: 0,
             unobtrusive: true
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, type, userid, channelid, args, reply, priv, argWords}) => {
         
             if (args.command.length > 0) {
-                const command = args.command.join(" ");
+                const command = args.command;
                 const descriptor = this._index[command.toLowerCase()];
                 const subcommands = this.findSubcommands(command);
                 
                 if (!descriptor && !subcommands.length) {
-                    ep.reply('No such command!');
+                    reply('No such command!');
                     return true;
                 }
                 
                 if (!descriptor) {
-                    ep.reply('  **' + command + '** *SUBCOMMAND* [...]');
+                    reply('  **' + command + '** *SUBCOMMAND* [...]');
                     
                     const parts = command.toLowerCase().match(/^([^ ]+)/);
                     if (parts && this._rootDetails[parts[1]]) {
                         const rootdetails = this._rootDetails[parts[1]];
                         if (rootdetails.description) {
-                            ep.reply('    ' + rootdetails.description);
+                            reply('    ' + rootdetails.description);
                         }
                         if (rootdetails.details && rootdetails.details.length) {
-                            ep.reply('  ');
+                            reply('  ');
                             for (const line of rootdetails.details) {
-                                ep.reply('    ' + line);
+                                reply('    ' + line);
                             }
                         }
                     }
                     
                 } else {
-                    ep.reply('  ' + this.buildCommandSyntax(descriptor.command));
-                    ep.reply('    ' + descriptor.description);
+                    reply('  ' + this.buildCommandSyntax(descriptor.command));
+                    reply('    ' + descriptor.description);
                     
                     if (descriptor.details && descriptor.details.length) {
-                        ep.reply('  ');
+                        reply('  ');
                         for (const line of descriptor.details) {
-                            ep.reply('    ' + line);
+                            reply('    ' + line);
                         }
                     }
                     
                     if (descriptor.environments || descriptor.types || descriptor.permissions) {
-                        ep.reply('  ');  //Blank line
+                        reply('  ');  //Blank line
                     }
                     
                     if (descriptor.environments) {
-                        ep.reply('    Environment(s): *' + descriptor.environments.join('*, *') + '*');
+                        reply('    Environment(s): *' + descriptor.environments.join('*, *') + '*');
                     }
                     
                     if (descriptor.types) {
-                        ep.reply('    Message type(s): *' + descriptor.types.join('*, *') + '*');
+                        reply('    Message type(s): *' + descriptor.types.join('*, *') + '*');
                     }
                     
                     if (descriptor.permissions) {
@@ -147,14 +147,14 @@ export default class Commands extends Behavior {
                             }
                             permstring = permstring + '*' + descriptor.permissions.join('*, *') + '*';
                         }
-                        ep.reply('    Permissions required: ' + permstring);
+                        reply('    Permissions required: ' + permstring);
                     }
                     
                 }
                 
                 if (subcommands.length) {
-                    ep.reply('  ');  //Blank line
-                    ep.reply('    __Subcommands:__');
+                    reply('  ');  //Blank line
+                    reply('    __Subcommands:__');
                     for (const subcommand of subcommands) {
                         
                         if (subcommand.environments && subcommand.environments.indexOf(env.type) < 0) {
@@ -171,13 +171,13 @@ export default class Commands extends Behavior {
                             }
                         }
                     
-                        ep.reply('  ' + this.buildSubcommandLine(subcommand, args.command.length));
+                        reply('  ' + this.buildSubcommandLine(subcommand, argWords("command").length));
                     }
                 }
             
             } else {
             
-                ep.priv('Available commands (use help COMMAND for more information):');
+                priv('Available commands (use help COMMAND for more information):');
                 
                 const groups = {};  //Command has subcommands, display aggregate help line if it's virtual
                 const perfectmatch = {};  //Command is not virtual, so never display aggregate help line
@@ -216,7 +216,7 @@ export default class Commands extends Behavior {
                         }
                     }
                     
-                    ep.priv('    **' + descriptor.command + '** - ' + descriptor.description);
+                    priv('    **' + descriptor.command + '** - ' + descriptor.description);
                 }
                 
                 for (const descriptor of commands) {
@@ -226,7 +226,7 @@ export default class Commands extends Behavior {
                     if (this._rootDetails[descriptor.commandroot] && this._rootDetails[descriptor.commandroot].description) {
                         description = this._rootDetails[descriptor.commandroot].description;
                     }
-                    ep.priv('    **' + descriptor.commandroot + '** - ' + description);
+                    priv('    **' + descriptor.commandroot + '** - ' + description);
                     delete groups[descriptor.commandroot];
                 }
             }
@@ -239,9 +239,9 @@ export default class Commands extends Behavior {
             description: "Reload this application. All environments and behaviors will be reloaded.",
             types: ["private"],
             permissions: [permAdmin]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, handle, reply}) => {
         
-            ep.reply('Reloading...');
+            reply('Reloading...');
             this.log('Reloading by request from ' + handle + ' in ' + env.name);
             
             await this._core.stopEnvironments(); //Note: Invalidates reply callback
@@ -274,17 +274,17 @@ export default class Commands extends Behavior {
         this.registerCommand(this, 'environments', {
             description: "Lists the configured enviroments.",
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({reply}) => {
         
             const allenvs = this._core.getAllEnvironments();
             if (!allenvs || !Object.keys(allenvs).length) {
-                ep.reply ("No environments found.");
+                reply ("No environments found.");
                 return true;
             }
             
             for (const name in allenvs) {
                 const thatenv = allenvs[name];
-                ep.reply ("  {**" + name + "**} - " + thatenv.type);
+                reply ("  {**" + name + "**} - " + thatenv.type);
             }
         
             return true;
@@ -294,11 +294,11 @@ export default class Commands extends Behavior {
         this.registerCommand(this, 'behaviors', {
             description: "Lists the configured behaviors.",
             permissions: [permAdmin]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+        }, ({reply}) => {
         
             const allbes = this._core.getAllBehaviors();
             if (!allbes || !Object.keys(allbes).length) {
-                ep.reply ("No behaviors found.");
+                reply ("No behaviors found.");
                 return true;
             }
             
@@ -314,13 +314,13 @@ export default class Commands extends Behavior {
             
             for (const type in display) {
                 if (!display[type][0].isMultiInstanceable) {
-                    ep.reply ("  |**" + type + "**|");
+                    reply ("  |**" + type + "**|");
                 } else {
                     const line = [];
                     for (const be of display[type]) {
                         line.push("|" + be.name + "|");
                     }
-                    ep.reply ("  **" + type + "**: " + line.join(", "));
+                    reply ("  **" + type + "**: " + line.join(", "));
                 }
             }
         
@@ -371,9 +371,9 @@ export default class Commands extends Behavior {
             command: command,
             commandroot: commandroot,
             commandtail: commandtail,
-            callback: {},                       //callback(env, type, userid, channelid, command, args, handle, ep)
-                                                //  -- userid is the environment-side id; args is a list; handle is from Users; ep.reply/pub/priv are msg functions for context, public and private reply respectively.
-            args: [],                           //List of argument names. If the last element of the list is the boolean 'true', all additional arguments will be listed in the previous argument.
+            callback: {},                       //callback({env, type, userid, channelid, command, args, argWords, handle, reply, pub, priv, react, ok, rawobject})
+                                                //  -- args maps names to strings; argWords(name) splits an argument into words.
+            args: [],                           //Argument names or objects with name and an optional word limit.
             minArgs: null,                      //Minimum amount of arguments that must be passed for the callback to be invoked, or 'null' for all arguments.
             description: "",                    //Short description for the new command displayed by the list of commands in "help".
             details: [],                        //List of additional instructions displayed by "help COMMAND" (each item is one line).
@@ -652,41 +652,39 @@ export default class Commands extends Behavior {
         args = args.filter((arg) => !!arg);
 
         
-        if (typeof descriptor.minArgs !== "number") {
-            descriptor.minArgs = descriptor.args.length;
-            if (descriptor.args[descriptor.args.length - 1] === true) {
-                descriptor.minArgs -= 1;
+        const minArgs = typeof descriptor.minArgs === "number" ? descriptor.minArgs : descriptor.args.length;
+        const specs = descriptor.args.map(arg => typeof arg === "string" ? {name: arg} : arg);
+        const passargs = {};
+        const errors = [];
+        for (let i = 0; i < specs.length; i++) {
+            const {name, limit} = specs[i];
+            // The final argument also receives any remaining unquoted words.
+            const value = i === specs.length - 1 ? args.slice(i).join(" ") : args[i];
+            passargs[name] = value;
+            if (typeof limit === "number" && limit > 0 && value && value.split(" ").length > limit) {
+                errors.push("Argument " + name + " may contain at most " + limit + " word" + (limit === 1 ? "" : "s") + ".");
             }
         }
 
-        if (args.length < descriptor.minArgs) {
+        if (args.length < minArgs || errors.length) {
+            const syntax = "Syntax: " + prefix + this.buildCommandSyntax(command) + (errors.length ? "\n" + errors.join("\n") : "");
             if (descriptor.unobtrusive) {
-                env.notice(authorid, env.applyFormatting("Syntax: " + prefix + this.buildCommandSyntax(command)));
+                env.notice(authorid, env.applyFormatting(syntax));
             } else {
-                env.msg(channelid, env.applyFormatting("Syntax: " + prefix + this.buildCommandSyntax(command)));
+                env.msg(channelid, env.applyFormatting(syntax));
             }
             this.eventLog(env, authorid, channelid, 'FAILED ' + descriptor.command + (args.length ? ' ("' + args.join('", "') + '")' : '') + ': Incorrect syntax.');
             return true;
         }
         
-        //Prepare args map
-        
-        const passargs = {};
-        for (let i = 0; i < descriptor.args.length; i++) {
-            const argname = descriptor.args[i];
-            if (i === descriptor.args.length - 2 && descriptor.args[descriptor.args.length - 1] === true) {
-                passargs[argname] = args.slice(i);
-                break;
-            } else {
-                passargs[argname] = args[i];
-            }
-        }
+        const argWords = name => passargs[name] ? passargs[name].split(" ") : [];
         
         //Invoke command callback
-        //callback(env, type, userid, channelid, command, args, handle, ep)
+        //callback receives command context and reply helpers in one object
         
         try {
-            if (!descriptor.callback[targetmod](env, type, authorid, channelid, command, passargs, handle, {
+            if (!descriptor.callback[targetmod]({
+                    env, type, userid: authorid, channelid, command, args: passargs, argWords, handle,
                     reply: function(msg) {
                         const options = {};
                         if (env.type === DISCORD_ENVIRONMENT) {
@@ -767,15 +765,16 @@ export default class Commands extends Behavior {
         let syntax = '**' + command + '**';
         let optionals = false;
         for (let i = 0; i < descriptor.args.length; i++) {
+            const arg = descriptor.args[i];
+            const spec = typeof arg === "string" ? {name: arg} : arg;
             syntax += ' ';
-            if (descriptor.minArgs !== null && i === descriptor.minArgs && descriptor.args[i] !== true) {
+            if (descriptor.minArgs !== null && i === descriptor.minArgs) {
                 syntax += '[';
                 optionals = true;
             }
-            if (descriptor.args[i] === true) {
-                syntax += '...';
-            } else {
-                syntax += '*' + descriptor.args[i].toUpperCase() + '*';
+            syntax += '*' + spec.name.toUpperCase() + '*';
+            if (i === descriptor.args.length - 1 && spec.limit !== undefined && !spec.limit) {
+                syntax += ' ...';
             }
         }
         if (optionals) { syntax += ']'; }

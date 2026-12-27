@@ -37,13 +37,13 @@ export default class DiscordReactionCounter extends Behavior {
             args: ["channelid", "emoji", "amount"],
             minArgs: 2,
             permissions: [permAdmin]
-        }, async (env, type, userid, channelid, command, args, handle, ep) => {
+        }, async ({env, args, reply}) => {
 
             if (env.name !== this.env('Discord').name) { return true; }
 
             const channel = env.server.channels.cache.get(env.extractChannelId(args.channelid));
             if (!channel) {
-                ep.reply("Channel not found.");
+                reply("Channel not found.");
                 return true;
             }
 
@@ -58,10 +58,10 @@ export default class DiscordReactionCounter extends Behavior {
             }, () => {
                 counts.sort((a, b) => a.count !== b.count ? b.count - a.count : randomInt(2) - 0.5);
                 counts = counts.slice(0, amount);
-                ep.reply("**__Top " + amount + ":__**");
+                reply("**__Top " + amount + ":__**");
                 let i = 1;
                 for (const item of counts) {
-                    ep.reply("**" + i + ".** https://discord.com/channels/" + env.server.id + "/" + channel.id + "/" + item.msg);
+                    reply("**" + i + ".** https://discord.com/channels/" + env.server.id + "/" + channel.id + "/" + item.msg);
                     i += 1;
                 }
             });

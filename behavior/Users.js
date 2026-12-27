@@ -84,12 +84,12 @@ export default class Users extends Behavior {
                 args: ["handle"],
                 description: "Create a new empty user account with the given handle.",
                 permissions: [this.defaultPermAdmin]
-            }, (env, type, userid, channelid, command, args, handle, ep) => {
+            }, ({args, reply}) => {
             
                 if (this.addUser(args.handle)) {
-                    ep.reply("The account " + args.handle + " was successfuly created.");
+                    reply("The account " + args.handle + " was successfuly created.");
                 } else {
-                    ep.reply("There already exists an account identified by " + args.handle + "!");
+                    reply("There already exists an account identified by " + args.handle + "!");
                 }
                 
                 return true;
@@ -101,18 +101,18 @@ export default class Users extends Behavior {
                 minArgs: 1,
                 description: "Create a user account for the given user in the current environment with the given handle.",
                 permissions: [this.defaultPermAdmin]
-            }, async (env, type, userid, channelid, command, args, handle, ep) => {
+            }, async ({env, args, reply}) => {
             
                 const targetid = await env.displayNameToId(args.user);
                 if (!targetid) {
-                    ep.reply("There is no such user.");
+                    reply("There is no such user.");
                     return true;
                 }
             
                 const handles = await this.getHandlesById(env.name, targetid);
                 const checkhandle = (handles.length ? handles[0] : null);
                 if (checkhandle) {
-                    ep.reply("This user already has an account: " + checkhandle + ".");
+                    reply("This user already has an account: " + checkhandle + ".");
                     return true;
                 }
                 
@@ -120,28 +120,28 @@ export default class Users extends Behavior {
                 if (!wanthandle) { wanthandle = await this.handleSuggestion(env.name, targetid); }
                 
                 if (!wanthandle || !wanthandle.match(/^[0-9a-zA-Z]+$/)) {
-                    ep.reply("The handle '" + wanthandle + "' is invalid. Please provide a handle with only alphanumeric characters in it.");
+                    reply("The handle '" + wanthandle + "' is invalid. Please provide a handle with only alphanumeric characters in it.");
                     return true;
                 }
                 
                 const existingaccount = this.getUser(wanthandle);
                 if (existingaccount) {
-                    ep.reply("There is already an account identified by the handle '" + wanthandle + "'.");
+                    reply("There is already an account identified by the handle '" + wanthandle + "'.");
                     return true;
                 }
                 
                 if (!this.addUser(wanthandle)) {
-                    ep.reply("Failed to create user account '" + wanthandle + "'.");
+                    reply("Failed to create user account '" + wanthandle + "'.");
                     return true;
                 }
                 
                 if (!this.addId(wanthandle, env.name, "^" + targetid + "$")) {
                     this.delUser(wanthandle);
-                    ep.reply("Failed to initialize the new account with the user's " + env.name + " ID.");
+                    reply("Failed to initialize the new account with the user's " + env.name + " ID.");
                     return true;
                 }
                 
-                ep.reply("The account '" + wanthandle + "' was successfully created!");
+                reply("The account '" + wanthandle + "' was successfully created!");
                 
                 return true;
             });
@@ -151,12 +151,12 @@ export default class Users extends Behavior {
                 args: ["handle"],
                 description: "Delete an existing user account identified by the given handle.",
                 permissions: [this.defaultPermAdmin]
-            }, (env, type, userid, channelid, command, args, handle, ep) => {
+            }, ({args, reply}) => {
             
                 if (this.delUser(args.handle)) {
-                    ep.reply("The account " + args.handle + " was successfully deleted.");
+                    reply("The account " + args.handle + " was successfully deleted.");
                 } else {
-                    ep.reply("I could not find an account identified by " + args.handle + "!");
+                    reply("I could not find an account identified by " + args.handle + "!");
                 }
                 
                 return true;
@@ -167,12 +167,12 @@ export default class Users extends Behavior {
                 args: ["fromhandle", "tohandle"],
                 description: "Rename an existing account.",
                 permissions: [this.defaultPermAdmin]
-            }, (env, type, userid, channelid, command, args, handle, ep) => {
+            }, ({args, reply}) => {
 
                 if (this.renameUser(args.fromhandle, args.tohandle)) {
-                    ep.reply("The account " + args.fromhandle + " was successfuly renamed to " + args.tohandle + ".");
+                    reply("The account " + args.fromhandle + " was successfuly renamed to " + args.tohandle + ".");
                 } else{
-                    ep.reply("The account " + args.fromhandle + " could not be renamed.");
+                    reply("The account " + args.fromhandle + " could not be renamed.");
                 }
 
                 return true;
@@ -183,18 +183,18 @@ export default class Users extends Behavior {
                 args: ["environment", "id"],
                 description: "List the handles of the user accounts that match the given id and environment.",
                 permissions: [this.defaultPermAdmin, this.defaultPermMod]
-            }, async (env, type, userid, channelid, command, args, handle, ep) => {
+            }, async ({args, reply}) => {
             
                 let handles = await this.getHandlesById(args.environment, args.id);
                 if (!handles.length) {
-                    ep.reply("No handles were found matching the given environment and id.");
+                    reply("No handles were found matching the given environment and id.");
                     return true;
                 }
                 
                 while (handles.length) {
                     let outbound = handles.slice(0, 10);
                     outbound = '"' + outbound.join('","') + '"';
-                    ep.reply(outbound);
+                    reply(outbound);
                     handles = handles.slice(10);
                 }
             
@@ -203,22 +203,22 @@ export default class Users extends Behavior {
             
             
             commands.registerCommand(this, 'user list', {
-                args: ["perms", true],
+                args: [{name: "perms", limit: false}],
                 minArgs: 0,
                 description: "Lists the handles of the user accounts that have the given permissions.",
                 permissions: [this.defaultPermAdmin, this.defaultPermMod]
-            }, (env, type, userid, channelid, command, args, handle, ep) => {
+            }, ({reply, argWords}) => {
 
-                let handles = this.getHandlesByPerms(args.perms);
+                let handles = this.getHandlesByPerms(argWords("perms"));
                 if (!handles.length) {
-                    ep.reply("No handles were found with the given permission" + (args.perms.length !== 1 ? "s" : "") + ".");
+                    reply("No handles were found with the given permission" + (argWords("perms").length !== 1 ? "s" : "") + ".");
                     return true;
                 }
 
                 while (handles.length) {
                     let outbound = handles.slice(0, 10);
                     outbound = '"' + outbound.join('","') + '"';
-                    ep.reply(outbound);
+                    reply(outbound);
                     handles = handles.slice(10);
                 }
 
@@ -230,18 +230,18 @@ export default class Users extends Behavior {
                 args: ["handle", "environment", "idpattern"],
                 description: "Add an ID pattern (regex) to authenticate the user account identified by the handle in the specified environment.",
                 permissions: [this.defaultPermAdmin]
-            }, (env, type, userid, channelid, command, args, handle, ep) => {
+            }, ({args, reply}) => {
             
                 args.idpattern = "^" + args.idpattern + "$";
                 if (!this._envExists(args.environment)) {
-                    ep.reply("There is no environment named " + args.environment + " at this time.");
+                    reply("There is no environment named " + args.environment + " at this time.");
                     return true;
                 }
                 
                 if (this.addId(args.handle, args.environment, args.idpattern)) {
-                    ep.reply("Successfully added the requested pattern to the account identified by " + args.handle + ".");
+                    reply("Successfully added the requested pattern to the account identified by " + args.handle + ".");
                 } else {
-                    ep.reply("I could not find an account identified by " + args.handle + "!");
+                    reply("I could not find an account identified by " + args.handle + "!");
                 }
                 
                 return true;
@@ -252,14 +252,14 @@ export default class Users extends Behavior {
                 args: ["handle", "environment", "idpattern"],
                 description: "Remove an existing ID pattern from a user such that it will no longer authenticate the user account identified by the handle.",
                 permissions: [this.defaultPermAdmin]
-            }, (env, type, userid, channelid, command, args, handle, ep) => {
+            }, ({args, reply}) => {
                 
                 args.idpattern = "^" + args.idpattern + "$";
                 
                 if (this.delId(args.handle, args.environment, args.idpattern)) {
-                    ep.reply("Successfully removed the requested pattern from the account identified by " + args.handle + ".");
+                    reply("Successfully removed the requested pattern from the account identified by " + args.handle + ".");
                 } else {
-                    ep.reply("I could not find an account identified by " + args.handle + "!");
+                    reply("I could not find an account identified by " + args.handle + "!");
                 }
                 
                 return true;
@@ -267,16 +267,16 @@ export default class Users extends Behavior {
             
             
             commands.registerCommand(this, 'perm add', {
-                args: ["handle", "permissions", true],
+                args: ["handle", {name: "permissions", limit: false}],
                 minArgs: 2,
                 description: "Add one or more permissions to the user account identified by the handle.",
                 permissions: [this.defaultPermAdmin]
-            }, (env, type, userid, channelid, command, args, handle, ep) => {
+            }, ({args, reply, argWords}) => {
             
-                if (this.addPerms(args.handle, args.permissions)) {
-                    ep.reply("The permissions listed were added to the account identified by " + args.handle + ".");
+                if (this.addPerms(args.handle, argWords("permissions"))) {
+                    reply("The permissions listed were added to the account identified by " + args.handle + ".");
                 } else {
-                    ep.reply("I could not find an account identified by " + args.handle + "!");
+                    reply("I could not find an account identified by " + args.handle + "!");
                 }
             
                 return true;
@@ -284,16 +284,16 @@ export default class Users extends Behavior {
             
             
             commands.registerCommand(this, 'perm del', {
-                args: ["handle", "permissions", true],
+                args: ["handle", {name: "permissions", limit: false}],
                 minArgs: 2,
                 description: "Remove one or more permissions from the user account identified by the handle.",
                 permissions: [this.defaultPermAdmin]
-            }, (env, type, userid, channelid, command, args, handle, ep) => {
+            }, ({args, reply, argWords}) => {
             
-                if (this.delPerms(args.handle, args.permissions)) {
-                    ep.reply("The permissions listed were removed from the account identified by " + args.handle + ".");
+                if (this.delPerms(args.handle, argWords("permissions"))) {
+                    reply("The permissions listed were removed from the account identified by " + args.handle + ".");
                 } else {
-                    ep.reply("I could not find an account identified by " + args.handle + "!");
+                    reply("I could not find an account identified by " + args.handle + "!");
                 }
             
                 return true;
@@ -301,18 +301,18 @@ export default class Users extends Behavior {
             
             
             commands.registerCommand(this, 'meta set', {
-                args: ["handle", "key", "value", true],
+                args: ["handle", "key", {name: "value", limit: false}],
                 minArgs: 2,
                 description: "Set a metadata key in the user account identified by the handle.",
                 permissions: [this.defaultPermAdmin]
-            }, (env, type, userid, channelid, command, args, handle, ep) => {
+            }, ({args, reply}) => {
             
-                const value = args.value.join(" ");
+                const value = args.value;
             
                 if (this.setMeta(args.handle, args.key, value)) {
-                    ep.reply("Metadata key set in the account identified by " + args.handle + ".");
+                    reply("Metadata key set in the account identified by " + args.handle + ".");
                 } else {
-                    ep.reply("I could not find an account identified by " + args.handle + " or erroneous arguments.");
+                    reply("I could not find an account identified by " + args.handle + " or erroneous arguments.");
                 }
             
                 return true;
@@ -326,12 +326,12 @@ export default class Users extends Behavior {
                     "Note that removing keys created by modules may impact module functionality."
                 ],
                 permissions: [this.defaultPermAdmin]
-            }, (env, type, userid, channelid, command, args, handle, ep) => {
+            }, ({args, reply}) => {
             
                 if (this.delMeta(args.handle, args.key)) {
-                    ep.reply("Metadata key removed from the account identified by " + args.handle + ".");
+                    reply("Metadata key removed from the account identified by " + args.handle + ".");
                 } else {
-                    ep.reply("I could not find an account identified by " + args.handle + " or erroneous key.");
+                    reply("I could not find an account identified by " + args.handle + " or erroneous key.");
                 }
             
                 return true;
@@ -342,13 +342,13 @@ export default class Users extends Behavior {
                 args: ["handle", "key"],
                 description: "Read a metadata key from the user account identified by the handle.",
                 permissions: [this.defaultPermAdmin]
-            }, (env, type, userid, channelid, command, args, handle, ep) => {
+            }, ({args, reply}) => {
             
                 const value = this.getMeta(args.handle, args.key);
                 if (value === undefined) {
-                    ep.reply("Key not found in the account identified by " + args.handle + ".");
+                    reply("Key not found in the account identified by " + args.handle + ".");
                 } else {
-                    ep.reply(args.key + " = '" + value + "'");
+                    reply(args.key + " = '" + value + "'");
                 }
             
                 return true;
@@ -360,39 +360,39 @@ export default class Users extends Behavior {
                 minArgs: 1,
                 description: "Describe the user account identified by the handle.",
                 permissions: [this.defaultPermAdmin, this.defaultPermMod]
-            }, (env, type, userid, channelid, command, args, handle, ep) => {
+            }, ({args, reply}) => {
             
                 const account = this.getUser(args.handle);
                 if (!account) {
-                    ep.reply("I could not find an account identified by " + args.handle + "!");
+                    reply("I could not find an account identified by " + args.handle + "!");
                     return true;
                 }
                 
-                ep.reply('========== __' + account.handle + '__ ==========');
+                reply('========== __' + account.handle + '__ ==========');
                 
-                ep.reply('* ID patterns:');
+                reply('* ID patterns:');
                 if (account.ids) {
                     for (let i = 0; i < account.ids.length; i++) {
-                        ep.reply('    {' + account.ids[i].env + '} `' + account.ids[i].idpattern + '`');
+                        reply('    {' + account.ids[i].env + '} `' + account.ids[i].idpattern + '`');
                     }
                 }
                 
-                ep.reply('* Permissions:');
+                reply('* Permissions:');
                 let perms = account.perms;
                 if (perms) {
                     while (perms.length) {
                         let outbound = perms.slice(0, 10);
                         outbound = outbound.join(', ');
-                        ep.reply('    ' + outbound);
+                        reply('    ' + outbound);
                         perms = perms.slice(10);
                     }
                 }
                 
                 if (args.full && account.meta) {
-                    ep.reply('* Metadata:');
+                    reply('* Metadata:');
                     const keys = Object.keys(account.meta);
                     for (const key of keys) {
-                        ep.reply('    ' + key + " = '" + account.meta[key] + "'");
+                        reply('    ' + key + " = '" + account.meta[key] + "'");
                     }
                 }
             

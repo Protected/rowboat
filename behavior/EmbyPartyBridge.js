@@ -51,10 +51,10 @@ export default class EmbyPartyBridge extends Behavior {
         
         this.be('Commands').registerCommand(this, 'party link', {
             description: "Exchange events with an ongoing party with the specified name",
-            args: ["party", true]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+            args: [{name: "party", limit: false}]
+        }, ({channelid, args}) => {
 
-            const party = args.party.join(" ");
+            const party = args.party;
             
             this._ws.send(JSON.stringify({
                 MessageType: "PartyCheck",
@@ -75,10 +75,10 @@ export default class EmbyPartyBridge extends Behavior {
 
         this.be('Commands').registerCommand(this, 'party unlink', {
             description: "Stop exchanging events with an ongoing party with the specified name",
-            args: ["party", true]
-        }, (env, type, userid, channelid, command, args, handle, ep) => {
+            args: [{name: "party", limit: false}]
+        }, ({channelid, args}) => {
 
-            const party = args.party.join(" ");
+            const party = args.party;
 
             if (this._linkedparties[party]) {
                 this._linkedparties[party].awaiting = this._linkedparties[party].channels.filter(targetid => targetid !== channelid);
