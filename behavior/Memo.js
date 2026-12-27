@@ -549,6 +549,8 @@ export default class Memo extends Behavior {
             descriptor.shift();
         }
         
+        const errors = [];
+        const requests = [];
         while (descriptor.length) {
 
             //{env}
@@ -563,15 +565,21 @@ export default class Memo extends Behavior {
             }
             
             if (!env || !recipient) {
-                return {error: 1};
+                errors.push({error: 1});
+                break;
             }
+
+            const errorIndex = errors.length;
+            errors.push(null);
             
             const checkhandle = /^=(.*)$/.exec(recipient);
             if (checkhandle) {
                 //=handle
             
                 const handle = checkhandle[1];
-                if (!await this.be('Users').getUser(handle)) { return {error: 2, subject: handle}; }
+                requests.push(this.be('Users').getUser(handle).then(user => {
+                    if (!user) { errors[errorIndex] = {error: 2, subject: handle}; }
+                }));
                 
                 result.to.push({
                     env: env,
@@ -610,11 +618,12 @@ export default class Memo extends Behavior {
                 
                 const envobj = this._envProxy(env);
                 
-                const otherid = await envobj.displayNameToId(recipient);
-                const otherdisplay = await envobj.idToDisplayName(recipient);
-                
-                item.display = otherdisplay || recipient;
-                item.userid = otherid || recipient;
+                requests.push(envobj.displayNameToId(recipient).then(otherid => {
+                    item.userid = otherid || recipient;
+                }));
+                requests.push(envobj.idToDisplayName(recipient).then(otherdisplay => {
+                    item.display = otherdisplay || recipient;
+                }));
             
                 result.to.push(item);
             }
@@ -623,6 +632,10 @@ export default class Memo extends Behavior {
         
             descriptor.shift();
         }
+
+        await Promise.all(requests);
+        const error = errors.find(Boolean);
+        if (error) { return error; }
         
         result.message = descriptor.join(" ");
         
@@ -795,14 +808,17 @@ export default class Memo extends Behavior {
         
         receive = this.objectValues(receive).sort((a, b) => (a.id - b.id));
         let changed = 0;
+        const requests = [];
         for (const register of receive) {
             const deliveries = this.markMemoAsDelivered(register, env.name, authorid, display, handles[0], isauth);
             if (deliveries) {
-                await this.deliverMemo(register, env, authorid, channelid);
-                this.log('Delivered message ' + register.id + ' to ' + authorid + ' on environment ' + env.name + ' and channel ' + channelid);
-                changed += deliveries;
+                requests.push(this.deliverMemo(register, env, authorid, channelid).then(() => {
+                    this.log('Delivered message ' + register.id + ' to ' + authorid + ' on environment ' + env.name + ' and channel ' + channelid);
+                    changed += deliveries;
+                }));
             }
         }
+        await Promise.all(requests);
         
         if (changed) { this._memo.save(); }
     }

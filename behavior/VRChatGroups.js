@@ -108,19 +108,21 @@ export default class VRChatGroups extends Behavior {
             this.vrchat.on("connect", async () => {
                 try {
                     const groupMemberships = await this.vrchat.getMyGroupMemberships();
+                    const requests = [];
                     for (const groupMembership of groupMemberships) {
-                        let group = this._groups[groupMembership.groupId] || {};
-                        const updategroup = await this.vrchat.vrcGroup(groupMembership.groupId, true);
-                        group = Object.assign(group, updategroup);
-                        this._groups[group.id] = group;
-                        this._groups.save();
-                        this._nameIndex[group.name.toLowerCase()] = group.id;
+                        requests.push(this.vrchat.vrcGroup(groupMembership.groupId, true).then(updategroup => {
+                            const group = Object.assign(this._groups[groupMembership.groupId] || {}, updategroup);
+                            this._groups[group.id] = group;
+                            this._groups.save();
+                            this._nameIndex[group.name.toLowerCase()] = group.id;
 
-                        this.dqueue(async function() {
-                            await this.updateGroupMembers(group.id, true);
-                            await this.updateGroupAnnouncements(group.id);
-                        }.bind(this));
+                            this.dqueue(async function() {
+                                await this.updateGroupMembers(group.id, true);
+                                await this.updateGroupAnnouncements(group.id);
+                            }.bind(this));
+                        }));
                     }
+                    await Promise.all(requests);
                     this._active = true;
                     resolve();
                 } catch (e) {
@@ -244,38 +246,58 @@ export default class VRChatGroups extends Behavior {
 
             this._awaitActive
                 .then(async () => {
+                    const requests = [];
                     for (const vrcgroupid in this._groupChannels) {
-                        if (!this._groups[vrcgroupid]) {
+                        requests.push((async () => {
+                            if (!this._groups[vrcgroupid]) {
 
-                            //Missing VRChat groups (missing membership)
-                            this.unsetGroupChannelsAndRoles(vrcgroupid);
+                                //Missing VRChat groups (missing membership)
+                                this.unsetGroupChannelsAndRoles(vrcgroupid);
 
-                        } else {
+                            } else {
 
-                            //Check for missing VRChat group roles
-                            for (const assignment of this._groupChannels[vrcgroupid].grouproles) {
-                                if (assignment.grouprole === true) { continue; }
-                                if (!this._groups[vrcgroupid].roles.find(grouprole => grouprole.id === assignment.grouprole)) {
-                                    this.unsetGroupRole(vrcgroupid, assignment.discordrole);
+                                //Check for missing VRChat group roles
+                                for (const assignment of this._groupChannels[vrcgroupid].grouproles) {
+                                    if (assignment.grouprole === true) { continue; }
+                                    if (!this._groups[vrcgroupid].roles.find(grouprole => grouprole.id === assignment.grouprole)) {
+                                        this.unsetGroupRole(vrcgroupid, assignment.discordrole);
+                                    }
                                 }
-                            }
 
-                            //Clear deleted message references
-                            
-                            for (const vrcpostid in this._groupChannels[vrcgroupid].announcementMsgs) {
-                                const message = await this.getAnnouncementMessage(vrcgroupid, vrcpostid);
-                                if (message) { continue; }
-                                delete this._groupChannels[vrcgroupid].announcementMsgs[vrcpostid];
-                            }
+                                //Clear deleted message references
 
-                            for (const vrcuserid in this._groupChannels[vrcgroupid].memberMsgs) {
-                                const message = await this.getMemberMessage(vrcgroupid, vrcuserid);
-                                if (message) { continue; }
-                                delete this._groupChannels[vrcgroupid].memberMsgs[vrcuserid];
-                            }
+                                {
+                                    const items = Object.keys(this._groupChannels[vrcgroupid].announcementMsgs);
+                                    const requests = [];
+                                    for (const vrcpostid of items) {
+                                        requests.push(this.getAnnouncementMessage(vrcgroupid, vrcpostid));
+                                    }
+                                    const values = await Promise.all(requests);
+                                    for (const [index, vrcpostid] of items.entries()) {
+                                        const message = values[index];
+                                        if (message) { continue; }
+                                        delete this._groupChannels[vrcgroupid].announcementMsgs[vrcpostid];
+                                    }
+                                }
 
-                        }
+                                {
+                                    const items = Object.keys(this._groupChannels[vrcgroupid].memberMsgs);
+                                    const requests = [];
+                                    for (const vrcuserid of items) {
+                                        requests.push(this.getMemberMessage(vrcgroupid, vrcuserid));
+                                    }
+                                    const values = await Promise.all(requests);
+                                    for (const [index, vrcuserid] of items.entries()) {
+                                        const message = values[index];
+                                        if (message) { continue; }
+                                        delete this._groupChannels[vrcgroupid].memberMsgs[vrcuserid];
+                                    }
+                                }
+
+                            }
+                        })());
                     }
+                    await Promise.all(requests);
                 });
 
             this.denv.client.on("roleDelete", roleDeleteHandler);
@@ -887,18 +909,20 @@ export default class VRChatGroups extends Behavior {
 
         let members = [];
         if (full) {
-            let offset = 0, moremembers;
-            do {
-                try {
-                    moremembers = await this.vrchat.vrcGroupMembers(vrcgroupid, 100, 100 * offset);
-                } catch (e) { /* Intentionally ignored. */ }
-                if (!moremembers) {
+            const getPage = offset => Promise.resolve()
+                .then(() => this.vrchat.vrcGroupMembers(vrcgroupid, 100, 100 * offset))
+                .then(moremembers => {
+                    if (!moremembers) {
+                        this.log("warn", "Unable to retrieve full list of members for " + vrcgroupid);
+                        return false;
+                    }
+                    members = members.concat(moremembers);
+                    return moremembers.length >= 100 ? getPage(offset + 1) : true;
+                }, () => {
                     this.log("warn", "Unable to retrieve full list of members for " + vrcgroupid);
-                    return;
-                }
-                members = members.concat(moremembers);
-                offset += 1;
-            } while (moremembers && moremembers.length >= 100);
+                    return false;
+                });
+            if (!await getPage(0)) { return; }
         } else {
             let somemembers;
             try {
@@ -940,10 +964,18 @@ export default class VRChatGroups extends Behavior {
         const now = moment().unix();
 
         const knownMemberUserids = {};
-        for (const member of newMembers.concat(goneMembers).concat(stayingMembers)) {
-            const userid = await this.vrchat.getUseridByVrc(member.userId);
-            if (!userid) { continue; }
-            knownMemberUserids[member.userId] = userid;
+        {
+            const items = newMembers.concat(goneMembers).concat(stayingMembers);
+            const requests = [];
+            for (const member of items) {
+                requests.push(this.vrchat.getUseridByVrc(member.userId));
+            }
+            const values = await Promise.all(requests);
+            for (const [index, member] of items.entries()) {
+                const userid = values[index];
+                if (!userid) { continue; }
+                knownMemberUserids[member.userId] = userid;
+            }
         }
 
         if (Object.keys(knownMemberUserids).length) {
@@ -1281,18 +1313,27 @@ export default class VRChatGroups extends Behavior {
         const group = this._groups[vrcgroupid];
         if (!group) { return; }
         
-        for (const vrcuserid in this._groupChannels[vrcgroupid].memberMsgs) {
-            const message = await this.getMemberMessage(vrcgroupid, vrcuserid);
-            if (!message || !message.embeds[0]) { continue; }
-            const emb = EmbedBuilder.from(message.embeds[0]);
-            if (this.makeHexColor(emb.data.color) !== this.makeHexColor(await this.vrchat.param("coloroffline"))) {
-                emb.setColor(await this.vrchat.param("coloroffline"));
-                this.dqueue(async function () {
-                    await message.edit({embeds: [emb]})
-                        .catch((e) => { 
-                            this.log("warn", "Failed to toggle color for member " + vrcuserid + " of group " + vrcgroupid + ": " + JSON.stringify(e));
-                        });
-                }.bind(this));
+        {
+            const users = Object.keys(this._groupChannels[vrcgroupid].memberMsgs);
+            const requests = [];
+            for (const vrcuserid of users) {
+                requests.push(this.getMemberMessage(vrcgroupid, vrcuserid));
+            }
+            const messages = await Promise.all(requests);
+            const color = await this.vrchat.param("coloroffline");
+            for (const [index, vrcuserid] of users.entries()) {
+                const message = messages[index];
+                if (!message || !message.embeds[0]) { continue; }
+                const emb = EmbedBuilder.from(message.embeds[0]);
+                if (this.makeHexColor(emb.data.color) !== this.makeHexColor(color)) {
+                    emb.setColor(color);
+                    this.dqueue(async function() {
+                        await message.edit({embeds: [emb]})
+                            .catch((e) => {
+                                this.log("warn", "Failed to toggle color for member " + vrcuserid + " of group " + vrcgroupid + ": " + JSON.stringify(e));
+                            });
+                    }.bind(this));
+                }
             }
         }
     }

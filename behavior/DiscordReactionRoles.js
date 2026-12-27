@@ -136,21 +136,37 @@ export default class DiscordReactionRoles extends Behavior {
 
             //Validate roles
 
-            for (const roleid in this._data.roles) {
-                const role = await this.denv.server.roles.fetch(roleid);
-                if (!role) { this.unsetRole(roleid); }
+            {
+                const items = Object.keys(this._data.roles);
+                const requests = [];
+                for (const roleid of items) {
+                    requests.push(this.denv.server.roles.fetch(roleid));
+                }
+                const values = await Promise.all(requests);
+                for (const [index, roleid] of items.entries()) {
+                    const role = values[index];
+                    if (!role) { this.unsetRole(roleid); }
+                }
             }
 
             //Validate group messages
 
-            for (const color in this._data.groups) {
-                const group = this.getGroup(color);
-                if (!group.message) { continue; }
-                let message;
-                const channel = this.denv.server.channels.cache.get(group.channel);
-                if (channel) { message = await channel.messages.fetch(group.message); }
-                if (!channel || !message) {
-                     this.delGroup(color);
+            {
+                const items = Object.keys(this._data.groups);
+                const requests = [];
+                for (const color of items) {
+                    requests.push((this.getGroup(color).message && this.denv.server.channels.cache.get(this.getGroup(color).channel)) ? this.denv.server.channels.cache.get(this.getGroup(color).channel).messages.fetch(this.getGroup(color).message) : undefined);
+                }
+                const values = await Promise.all(requests);
+                for (const [index, color] of items.entries()) {
+                    const group = this.getGroup(color);
+                    if (!group.message) { continue; }
+                    let message;
+                    const channel = this.denv.server.channels.cache.get(group.channel);
+                    if (channel) { message = values[index]; }
+                    if (!channel || !message) {
+                         this.delGroup(color);
+                    }
                 }
             }
 

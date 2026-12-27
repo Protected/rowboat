@@ -155,23 +155,31 @@ export default class Commands extends Behavior {
                 if (subcommands.length) {
                     reply('  ');  //Blank line
                     reply('    __Subcommands:__');
-                    for (const subcommand of subcommands) {
-                        
-                        if (subcommand.environments && subcommand.environments.indexOf(env.type) < 0) {
-                            continue;
+                    {
+                        const items = subcommands;
+                        const requests = [];
+                        for (const subcommand of items) {
+                            requests.push((subcommand.permissions && (!subcommand.environments || subcommand.environments.indexOf(env.type) >= 0) && (!subcommand.types || subcommand.types.indexOf(type) >= 0)) ? this.be('Users').testPermissions(env.name, userid, channelid, subcommand.permissions, subcommand.requireAllPermissions) : undefined);
                         }
+                        const values = await Promise.all(requests);
+                        for (const [index, subcommand] of items.entries()) {
                         
-                        if (subcommand.types && subcommand.types.indexOf(type) < 0) {
-                            continue;
-                        }
-                        
-                        if (subcommand.permissions) {
-                            if (!await this.be('Users').testPermissions(env.name, userid, channelid, subcommand.permissions, subcommand.requireAllPermissions)) {
+                            if (subcommand.environments && subcommand.environments.indexOf(env.type) < 0) {
                                 continue;
                             }
-                        }
+                        
+                            if (subcommand.types && subcommand.types.indexOf(type) < 0) {
+                                continue;
+                            }
+
+                            if (subcommand.permissions) {
+                                if (!values[index]) {
+                                    continue;
+                                }
+                            }
                     
-                        reply('  ' + this.buildSubcommandLine(subcommand, argWords("command").length));
+                            reply('  ' + this.buildSubcommandLine(subcommand, argWords("command").length));
+                        }
                     }
                 }
             
@@ -185,38 +193,46 @@ export default class Commands extends Behavior {
                 const commands = this._commands.slice();
                 commands.sort((a, b) => a.command.localeCompare(b.command));
                 
-                for (const descriptor of commands) {
-                
-                    if (descriptor.environments && descriptor.environments.indexOf(env.type) < 0) {
-                        continue;
+                {
+                    const items = commands;
+                    const requests = [];
+                    for (const descriptor of items) {
+                        requests.push((descriptor.permissions && (!descriptor.environments || descriptor.environments.indexOf(env.type) >= 0) && (!descriptor.types || descriptor.types.indexOf(type) >= 0)) ? this.be('Users').testPermissions(env.name, userid, channelid, descriptor.permissions, descriptor.requireAllPermissions) : undefined);
                     }
-                    
-                    if (descriptor.types && descriptor.types.indexOf(type) < 0) {
-                        continue;
-                    }
-                    
-                    if (descriptor.permissions) {
-                        if (!await this.be('Users').testPermissions(env.name, userid, channelid, descriptor.permissions, descriptor.requireAllPermissions)) {
+                    const values = await Promise.all(requests);
+                    for (const [index, descriptor] of items.entries()) {
+
+                        if (descriptor.environments && descriptor.environments.indexOf(env.type) < 0) {
                             continue;
                         }
-                    }
                     
-                    if (descriptor.command.toLowerCase() !== descriptor.commandroot) {
-                        if (perfectmatch[descriptor.commandroot]) { continue; }
-                        if (!groups[descriptor.commandroot]) {
-                            groups[descriptor.commandroot] = 1;
+                        if (descriptor.types && descriptor.types.indexOf(type) < 0) {
+                            continue;
+                        }
+                    
+                        if (descriptor.permissions) {
+                            if (!values[index]) {
+                                continue;
+                            }
+                        }
+
+                        if (descriptor.command.toLowerCase() !== descriptor.commandroot) {
+                            if (perfectmatch[descriptor.commandroot]) { continue; }
+                            if (!groups[descriptor.commandroot]) {
+                                groups[descriptor.commandroot] = 1;
+                            } else {
+                                groups[descriptor.commandroot] += 1;
+                            }
+                            continue;
                         } else {
-                            groups[descriptor.commandroot] += 1;
+                            perfectmatch[descriptor.commandroot] = true;
+                            if (groups[descriptor.commandroot]) {
+                                delete groups[descriptor.commandroot];
+                            }
                         }
-                        continue;
-                    } else {
-                        perfectmatch[descriptor.commandroot] = true;
-                        if (groups[descriptor.commandroot]) {
-                            delete groups[descriptor.commandroot];
-                        }
-                    }
                     
-                    priv('    **' + descriptor.command + '** - ' + descriptor.description);
+                        priv('    **' + descriptor.command + '** - ' + descriptor.description);
+                    }
                 }
                 
                 for (const descriptor of commands) {
@@ -569,23 +585,31 @@ export default class Commands extends Behavior {
             //Not a known comand; Try to find subcommands
             const subcommands = this.findSubcommands(cmdline);
             if (!subcommands) { return; }
-            for (const subcommand of subcommands) {
-            
-                if (subcommand.environments && subcommand.environments.indexOf(env.type) < 0) {
-                    continue;
+            {
+                const items = subcommands;
+                const requests = [];
+                for (const subcommand of items) {
+                    requests.push((subcommand.permissions && (!subcommand.environments || subcommand.environments.indexOf(env.type) >= 0) && (!subcommand.types || subcommand.types.indexOf(type) >= 0)) ? this.be('Users').testPermissions(env.name, authorid, channelid, subcommand.permissions, subcommand.requireAllPermissions) : undefined);
                 }
-                
-                if (subcommand.types && subcommand.types.indexOf(type) < 0) {
-                    continue;
-                }
-                
-                if (subcommand.permissions) {
-                    if (!await this.be('Users').testPermissions(env.name, authorid, channelid, subcommand.permissions, subcommand.requireAllPermissions)) {
+                const values = await Promise.all(requests);
+                for (const [index, subcommand] of items.entries()) {
+
+                    if (subcommand.environments && subcommand.environments.indexOf(env.type) < 0) {
                         continue;
                     }
-                }
+                
+                    if (subcommand.types && subcommand.types.indexOf(type) < 0) {
+                        continue;
+                    }
+
+                    if (subcommand.permissions) {
+                        if (!values[index]) {
+                            continue;
+                        }
+                    }
             
-                env.msg(channelid, env.applyFormatting(this.buildSubcommandLine(subcommand, 0)));
+                    env.msg(channelid, env.applyFormatting(this.buildSubcommandLine(subcommand, 0)));
+                }
             }
             
             return;

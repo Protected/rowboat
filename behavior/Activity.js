@@ -88,11 +88,19 @@ export default class Activity extends Behavior {
             if (args.nickname[0] === "=") {
                 //Lookup by handle
             
-                for (const id in this._authorseen[envname]) {
-                    const validate = await this.be("Users").isIdHandle(args.nickname.substr(1), envname, id);
-                    if (validate) {
-                        if (!register || this._authorseen[envname][id].seen[2] > register.seen[2]) {
-                            register = this._authorseen[envname][id];
+                {
+                    const items = Object.keys(this._authorseen[envname]);
+                    const requests = [];
+                    for (const id of items) {
+                        requests.push(this.be("Users").isIdHandle(args.nickname.substr(1), envname, id));
+                    }
+                    const values = await Promise.all(requests);
+                    for (const [index, id] of items.entries()) {
+                        const validate = values[index];
+                        if (validate) {
+                            if (!register || this._authorseen[envname][id].seen[2] > register.seen[2]) {
+                                register = this._authorseen[envname][id];
+                            }
                         }
                     }
                 }
@@ -149,11 +157,19 @@ export default class Activity extends Behavior {
             if (args.nickname[0] === "=") {
                 //Lookup by handle
             
-                for (const id in this._authorspoke[envname]) {
-                    const validate = await this.be("Users").isIdHandle(args.nickname.substr(1), envname, id);
-                    if (validate) {
-                        for (const entry of this._authorspoke[envname][id]) {
-                            entries.push(entry);
+                {
+                    const items = Object.keys(this._authorspoke[envname]);
+                    const requests = [];
+                    for (const id of items) {
+                        requests.push(this.be("Users").isIdHandle(args.nickname.substr(1), envname, id));
+                    }
+                    const values = await Promise.all(requests);
+                    for (const [index, id] of items.entries()) {
+                        const validate = values[index];
+                        if (validate) {
+                            for (const entry of this._authorspoke[envname][id]) {
+                                entries.push(entry);
+                            }
                         }
                     }
                 }

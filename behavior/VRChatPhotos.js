@@ -677,13 +677,25 @@ export default class VRChatPhotos extends Behavior {
                 });
 
             const converted = [];
-            for (const player of people) {
-                let result = player.name.replace(/(_|\*|~|`|\||\\|<|>|:|!)/g, "\\$1");
-                if (player.id === metadata.author.id) { result = "__" + result + "__"; }
-                if (player.z < 0) { result = "*" + result + "*"; }
-                const playeruserid = await this.vrchat.getUseridByVrc(player.id);
-                if (playeruserid) { result = "[" + result + "](" + await this.vrchat.getPersonMsgURL(playeruserid) + ")"; }
-                converted.push(result);
+            {
+                const players = Array.from(people);
+                const requests = [];
+                for (const player of players) {
+                    requests.push(this.vrchat.getUseridByVrc(player.id));
+                }
+                const userids = await Promise.all(requests);
+                const urlRequests = [];
+                for (const playeruserid of userids) {
+                    urlRequests.push(playeruserid ? this.vrchat.getPersonMsgURL(playeruserid) : undefined);
+                }
+                const urls = await Promise.all(urlRequests);
+                for (const [index, player] of players.entries()) {
+                    let result = player.name.replace(/(_|\*|~|`|\||\\|<|>|:|!)/g, "\\$1");
+                    if (player.id === metadata.author.id) { result = "__" + result + "__"; }
+                    if (player.z < 0) { result = "*" + result + "*"; }
+                    if (userids[index]) { result = "[" + result + "](" + urls[index] + ")"; }
+                    converted.push(result);
+                }
             }
             people = converted;
 
@@ -758,20 +770,25 @@ export default class VRChatPhotos extends Behavior {
         }
 
         const results = {};
-        for (const field of emb.fields) {
-            if (field.name.match(/^shared by$/i)) {
-                const extrs = field.value.match(/\[[^\]]+\]\(https:\/\/discord\.com\/channels\/[0-9]+\/[0-9]+\/([0-9]+)\)/);
-                if (extrs) {
-                    const person = await this.vrchat.findPersonByMsg(extrs[1]);
-                    if (person) { results.sharedBy = person; }
+        {
+            const matches = [];
+            for (const field of emb.fields) {
+                if (field.name.match(/^shared by$/i)) {
+                    const extrs = field.value.match(/\[[^\]]+\]\(https:\/\/discord\.com\/channels\/[0-9]+\/[0-9]+\/([0-9]+)\)/);
+                    if (extrs) { matches.push(["sharedBy", extrs[1]]); }
+                }
+                if (field.name.match(/^with$/i)) {
+                    const extrs = field.value.match(/\[[^\]]*__[^\]]+__[^\]]*\]\(https:\/\/discord\.com\/channels\/[0-9]+\/[0-9]+\/([0-9]+)\)/);
+                    if (extrs) { matches.push(["author", extrs[1]]); }
                 }
             }
-            if (field.name.match(/^with$/i)) {
-                const extrs = field.value.match(/\[[^\]]*__[^\]]+__[^\]]*\]\(https:\/\/discord\.com\/channels\/[0-9]+\/[0-9]+\/([0-9]+)\)/);
-                if (extrs) {
-                    const person = await this.vrchat.findPersonByMsg(extrs[1]);
-                    if (person) { results.author = person; }
-                }
+            const requests = [];
+            for (const match of matches) {
+                requests.push(this.vrchat.findPersonByMsg(match[1]));
+            }
+            const people = await Promise.all(requests);
+            for (const [index, match] of matches.entries()) {
+                if (people[index]) { results[match[0]] = people[index]; }
             }
         }
 
@@ -913,13 +930,21 @@ export default class VRChatPhotos extends Behavior {
         }
         if (!emb) { return null; }
 
-        for (const field of emb.fields) {
-            if (field.name.match(/^nominated by$/i)) {
-                const extrs = field.value.match(/\[[^\]]+\]\(https:\/\/discord\.com\/channels\/[0-9]+\/[0-9]+\/([0-9]+)\)/);
-                if (extrs) {
-                    const person = await this.vrchat.findPersonByMsg(extrs[1]);
-                    if (person) { return person; }
+        {
+            const matches = [];
+            for (const field of emb.fields) {
+                if (field.name.match(/^nominated by$/i)) {
+                    const extrs = field.value.match(/\[[^\]]+\]\(https:\/\/discord\.com\/channels\/[0-9]+\/[0-9]+\/([0-9]+)\)/);
+                    if (extrs) { matches.push(extrs[1]); }
                 }
+            }
+            const requests = [];
+            for (const match of matches) {
+                requests.push(this.vrchat.findPersonByMsg(match));
+            }
+            const people = await Promise.all(requests);
+            for (const person of people) {
+                if (person) { return person; }
             }
         }
 

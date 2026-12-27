@@ -126,28 +126,36 @@ export default class DiscordTempVoice extends Behavior {
         this.denv.on("connected", async () => {
 
             //Check channels in metadata and clean up as needed
-            for (const textchanid in this._voices) {
-
-                const voicechan = await this.denv.server.channels.fetch(this._voices[textchanid].voice);
-
-                if (!voicechan) {
-                    //Unregister voice channel if it no longer exists
-                    this.unregisterVoiceChannel(textchanid);
-                    continue;
+            {
+                const items = Object.keys(this._voices);
+                const requests = [];
+                for (const textchanid of items) {
+                    requests.push(this.denv.server.channels.fetch(this._voices[textchanid].voice));
                 }
+                const values = await Promise.all(requests);
+                for (const [index, textchanid] of items.entries()) {
+
+                    const voicechan = values[index];
+
+                    if (!voicechan) {
+                        //Unregister voice channel if it no longer exists
+                        this.unregisterVoiceChannel(textchanid);
+                        continue;
+                    }
                 
-                if (!this.denv.server.channels.cache.get(textchanid)) {
-                    //Delete voice channel if its text channel no longer exists
-                    this.removeVoiceChannel(textchanid);
-                    continue;
-                }
+                    if (!this.denv.server.channels.cache.get(textchanid)) {
+                        //Delete voice channel if its text channel no longer exists
+                        this.removeVoiceChannel(textchanid);
+                        continue;
+                    }
 
-                if (!this._voices[textchanid].pin && !voicechan.members.size) {
-                    //Delete voice channel if it's unpinned and empty
-                    this.removeVoiceChannel(textchanid);
-                    continue;
-                }
+                    if (!this._voices[textchanid].pin && !voicechan.members.size) {
+                        //Delete voice channel if it's unpinned and empty
+                        this.removeVoiceChannel(textchanid);
+                        continue;
+                    }
 
+                }
             }
 
             this.denv.client.on("voiceStateUpdate", voiceStateUpdateHandler);

@@ -5,6 +5,120 @@ import DuckDuckGo from '../behavior/DuckDuckGo.js';
 import DiscordReactionRoles from '../behavior/DiscordReactionRoles.js';
 import VRChat from '../behavior/VRChat.js';
 import VRChatPhotos from '../behavior/VRChatPhotos.js';
+import Users from '../behavior/Users.js';
+import Radio from '../behavior/Radio.js';
+import Memo from '../behavior/Memo.js';
+import VRChatGroups from '../behavior/VRChatGroups.js';
+
+test('permission providers run concurrently', async () => {
+    const users = Object.create(Users.prototype);
+    const pending = [];
+    users._permissionProviders = [
+        () => new Promise(resolve => pending.push(resolve)),
+        () => new Promise(resolve => pending.push(resolve))
+    ];
+    users.getHandlesById = async () => [];
+    const result = users.testPermissions('chat', 'user', null, ['read', 'write'], true);
+    assert.equal(pending.length, 2);
+    pending[1](['write']);
+    pending[0](['read']);
+    assert.equal(await result, true);
+});
+
+test('missing VRChat friends are checked concurrently', async () => {
+    const vrchat = Object.create(VRChat.prototype);
+    vrchat._people = {one: {vrc: 'v1'}, two: {vrc: 'v2'}, known: {vrc: 'v3'}};
+    vrchat._friends = {v3: {}};
+    vrchat.getPerson = id => vrchat._people[id];
+    const pending = new Map();
+    vrchat.vrcUser = id => new Promise(resolve => pending.set(id, resolve));
+    const result = vrchat.checkMissingPeopleIndividually();
+    assert.deepEqual([...pending.keys()], ['v1', 'v2']);
+    pending.get('v2')({friendKey: true});
+    pending.get('v1')(null);
+    assert.deepEqual(await result, ['one']);
+});
+
+test('VRChat group pagination requests the next page after a full page', async () => {
+    const groups = Object.create(VRChatGroups.prototype);
+    groups._groups = {group: {name: 'Group', members: []}, save() {}};
+    const offsets = [];
+    const first = Array.from({length: 100}, (_, i) => ({userId: 'user' + i, roleIds: []}));
+    groups.be = () => ({
+        vrcGroupMembers: async (id, count, offset) => {
+            offsets.push(offset);
+            return offset === 0 ? first : [{userId: 'last', roleIds: []}];
+        },
+        getUseridByVrc: async () => null
+    });
+    groups.getRolesByGroupRole = () => [];
+    groups.getMultipleRolesByGroupRoles = () => [];
+    groups.dqueue = () => {};
+    groups.groupGreetChan = () => null;
+    await groups.updateGroupMembers('group', true);
+    assert.deepEqual(offsets, [0, 100]);
+    assert.equal(groups._groups.group.members.length, 101);
+});
+
+test('memo reports the first invalid recipient in descriptor order', async () => {
+    const memo = Object.create(Memo.prototype);
+    const pending = new Map();
+    memo.be = () => ({getUser: handle => new Promise(resolve => pending.set(handle, resolve))});
+    memo._envExists = () => false;
+
+    const result = memo.parseDescriptor('chat', ['=first', '&', '=second', '&', '{missing}', 'recipient']);
+    assert.deepEqual([...pending.keys()], ['first', 'second']);
+    pending.get('second')(null);
+    pending.get('first')(null);
+    assert.deepEqual(await result, {error: 2, subject: 'first'});
+});
+
+test('memo resolves recipient details without changing their order', async () => {
+    const memo = Object.create(Memo.prototype);
+    const pending = new Map();
+    memo._envProxy = () => ({
+        displayNameToId: name => new Promise(resolve => pending.set('id:' + name, resolve)),
+        idToDisplayName: name => new Promise(resolve => pending.set('name:' + name, resolve))
+    });
+
+    const result = memo.parseDescriptor('chat', ['alice', '&', 'bob', 'hello']);
+    assert.equal(pending.size, 4);
+    pending.get('name:bob')('Bob');
+    pending.get('id:bob')('2');
+    pending.get('name:alice')('Alice');
+    pending.get('id:alice')('1');
+    const parsed = await result;
+    assert.deepEqual(parsed.to.map(({userid, display}) => [userid, display]), [['1', 'Alice'], ['2', 'Bob']]);
+    assert.equal(parsed.message, 'hello');
+});
+
+test('handle checks run concurrently and retain account order', async () => {
+    const users = Object.create(Users.prototype);
+    users._userdata = [{handle: 'first'}, {handle: 'second'}, {handle: 'third'}];
+    const pending = new Map();
+    users.isIdHandle = handle => new Promise(resolve => pending.set(handle, resolve));
+
+    const result = users.getHandlesById('chat', 'user');
+    assert.deepEqual([...pending.keys()], ['first', 'second', 'third']);
+    pending.get('third')(true);
+    pending.get('second')(false);
+    pending.get('first')(true);
+    assert.deepEqual(await result, ['first', 'third']);
+});
+
+test('radio checks listener opinions concurrently', async () => {
+    const radio = Object.create(Radio.prototype);
+    const pending = new Map();
+    radio.be = () => ({
+        getSongLikeability: (hash, listener) => new Promise(resolve => pending.set(listener, resolve))
+    });
+
+    const result = radio.unanimousOpinion('song', ['one', 'two'], 1);
+    assert.deepEqual([...pending.keys()], ['one', 'two']);
+    pending.get('two')(0);
+    pending.get('one')(2);
+    assert.equal(await result, false);
+});
 
 test('song offsets interpret the captured digits as numbers', () => {
     const grabber = Object.create(Grabber.prototype);

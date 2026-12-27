@@ -568,9 +568,17 @@ export default class Users extends Behavior {
     async getHandlesById(env, id, strict) {
         const result = [];
         
-        for (const eachuser of this._userdata) {
-            if (await this.isIdHandle(eachuser.handle, env, id, strict)) {
-                result.push(eachuser.handle);
+        {
+            const items = Array.from(this._userdata);
+            const requests = [];
+            for (const eachuser of items) {
+                requests.push(this.isIdHandle(eachuser.handle, env, id, strict));
+            }
+            const values = await Promise.all(requests);
+            for (const [index, eachuser] of items.entries()) {
+                if (values[index]) {
+                    result.push(eachuser.handle);
+                }
             }
         }
 
@@ -764,17 +772,18 @@ export default class Users extends Behavior {
 
         //From providers
 
+        const requests = [];
         for (const provider of this._permissionProviders) {
-            let subset = [];
-            if (typeof provider === "function") {
-                subset = await provider.call(this, {env, userid, channelid, permissions});
-            } else {
-                subset = await provider[0].call(provider[1], {env, userid, channelid, permissions});
-            }
-            for (const perm of subset) {
-                ascertained[perm] = true;
-            }
+            const request = typeof provider === "function"
+                ? provider.call(this, {env, userid, channelid, permissions})
+                : provider[0].call(provider[1], {env, userid, channelid, permissions});
+            requests.push(Promise.resolve(request).then(subset => {
+                for (const perm of subset) {
+                    ascertained[perm] = true;
+                }
+            }));
         }
+        await Promise.all(requests);
 
         //From account
 

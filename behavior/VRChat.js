@@ -849,13 +849,22 @@ export default class VRChat extends Behavior {
 
             //Unconfirm removed friends
 
-            for (const vrcuserid of reallymissing) {
-                const userid = this.getUseridByVrc(vrcuserid);
-                const person = this.getPerson(userid);
-                if (!person || !person.confirmed) { continue; }
-                this.unconfirmPerson(userid);
-                this.unassignKnownRole(userid, "User is no longer confirmed.");
-                this.announce("Uh oh... " + (await this.denv.idToDisplayName(userid)) + " is no longer my friend.");
+            {
+                const users = [];
+                const requests = [];
+                for (const vrcuserid of reallymissing) {
+                    const userid = this.getUseridByVrc(vrcuserid);
+                    const person = this.getPerson(userid);
+                    if (!person || !person.confirmed) { continue; }
+                    users.push(userid);
+                    requests.push(this.denv.idToDisplayName(userid));
+                }
+                const names = await Promise.all(requests);
+                for (const [index, userid] of users.entries()) {
+                    this.unconfirmPerson(userid);
+                    this.unassignKnownRole(userid, "User is no longer confirmed.");
+                    this.announce("Uh oh... " + names[index] + " is no longer my friend.");
+                }
             }
 
             //Remove absent and inactive users
@@ -890,90 +899,99 @@ export default class VRChat extends Behavior {
             const hasStatuschan = !!this.statuschan;
             const affectedworlds = {};
 
-            for (const userid in this._people) {
-                const person = this.getPerson(userid);
+            {
+                const users = Object.keys(this._people);
+                const requests = [];
+                for (const userid of users) {
+                    const person = this.getPerson(userid);
+                    requests.push(!person.confirmed && this._friends[person.vrc] ? this.denv.idToDisplayName(userid) : undefined);
+                }
+                const names = await Promise.all(requests);
+                for (const [index, userid] of users.entries()) {
+                    const person = this.getPerson(userid);
 
-                /* === Websocket fallbacks === */
+                    /* === Websocket fallbacks === */
 
-                //Confirm or expire unconfirmed user (keep on top)
-                if (!person.confirmed) {
-                    if (this._friends[person.vrc]) {
-                        this.confirmPerson(userid);
-                        this.assignKnownRole(userid, "User is now confirmed.");
-                        this.announce("I see you, " + (await this.denv.idToDisplayName(userid)) + "! You're my VRChat friend.");
-                    } else {
-                        if (now - person.waiting > this.param("expiration") * 3600) {
-                            this.unregisterPerson(userid);
+                    //Confirm or expire unconfirmed user (keep on top)
+                    if (!person.confirmed) {
+                        if (this._friends[person.vrc]) {
+                            this.confirmPerson(userid);
+                            this.assignKnownRole(userid, "User is now confirmed.");
+                            this.announce("I see you, " + (names[index]) + "! You're my VRChat friend.");
+                        } else {
+                            if (now - person.waiting > this.param("expiration") * 3600) {
+                                this.unregisterPerson(userid);
+                            }
+                            continue;
                         }
-                        continue;
-                    }
-                }
-
-                if (!this._friends[person.vrc]) { continue; }  //Friend not yet cached
-
-                //Update latest location (used in world embeds)
-                let location = this._friends[person.vrc].location;
-                if (location && (location === "offline" || location === "private")) { location = ""; }
-                if (person.latestlocation !== location) {
-                    
-                    if (this.param("statedebug")) {
-                        this.log("!> Location >> " + person.name + " " + location);
                     }
 
-                    const oldworldid = this.worldFromLocation(person.latestlocation), oldinstanceid = this.instanceIdFromLocation(person.latestlocation);
-                    if (oldworldid && !person.sneak && !person.invisible) {
-                        this.removeWorldMember(oldworldid, userid);
-                        if (!affectedworlds[oldworldid]) { affectedworlds[oldworldid] = {}; }
-                        affectedworlds[oldworldid][oldinstanceid] = true;
+                    if (!this._friends[person.vrc]) { continue; }  //Friend not yet cached
+
+                    //Update latest location (used in world embeds)
+                    let location = this._friends[person.vrc].location;
+                    if (location && (location === "offline" || location === "private")) { location = ""; }
+                    if (person.latestlocation !== location) {
+
+                        if (this.param("statedebug")) {
+                            this.log("!> Location >> " + person.name + " " + location);
+                        }
+
+                        const oldworldid = this.worldFromLocation(person.latestlocation), oldinstanceid = this.instanceIdFromLocation(person.latestlocation);
+                        if (oldworldid && !person.sneak && !person.invisible) {
+                            this.removeWorldMember(oldworldid, userid);
+                            if (!affectedworlds[oldworldid]) { affectedworlds[oldworldid] = {}; }
+                            affectedworlds[oldworldid][oldinstanceid] = true;
+                        }
+                        this.updateLocation(userid, location);
+                        const worldid = this.worldFromLocation(location), instanceid = this.instanceIdFromLocation(location);
+                        if (worldid && !person.sneak && !person.invisible) {
+                            this.addWorldMember(worldid, location, userid);
+                            if (!affectedworlds[worldid]) { affectedworlds[worldid] = {}; }
+                            affectedworlds[worldid][instanceid] = true;
+                        }
                     }
-                    this.updateLocation(userid, location);
-                    const worldid = this.worldFromLocation(location), instanceid = this.instanceIdFromLocation(location);
-                    if (worldid && !person.sneak && !person.invisible) {
-                        this.addWorldMember(worldid, location, userid);
-                        if (!affectedworlds[worldid]) { affectedworlds[worldid] = {}; }
-                        affectedworlds[worldid][instanceid] = true;
+
+                    //Update saved status and announce changes
+                    if (this.param("statedebug") && person.lateststatus !== this._friends[person.vrc].status) {
+                        this.log("!> Status >> " + person.name + " " + this._friends[person.vrc].status);
                     }
-                }
-
-                //Update saved status and announce changes
-                if (this.param("statedebug") && person.lateststatus !== this._friends[person.vrc].status) {
-                    this.log("!> Status >> " + person.name + " " + this._friends[person.vrc].status);
-                }
-                this.updateStatus(userid, this._friends[person.vrc].status);
-                if (person.pendingflip && now - person.latestflip >= this.param("offlinetolerance")) {
-                    if (this.param("statedebug")) { this.log("!> Flip (timer) >> " + person.name); }
-                    this.finishStatusUpdate(userid);
-                }
-
-                /* === Other sync === */
-
-                //Update stored vrchat name
-                this.setPersonName(userid, this._friends[person.vrc].displayName);
-
-                //Update stored avatar picture location
-                if (!person.stickypic) {
-                    this.updatePic(userid, this._friends[person.vrc].profilePicOverride || this._friends[person.vrc].currentAvatarImageUrl);
-                }
-
-                //Synchronize nickname with vrchat username
-                if (person.syncnick && this.denv.server.members.me.permissions.has(PermissionsBitField.Flags.ManageNicknames)) {
-                    const member = this.denv.server.members.cache.get(userid);
-                    if (member && member.displayName !== this._friends[person.vrc].displayName) {
-                        member.setNickname(this._friends[person.vrc].displayName, "Synchronizing nickname with VRChat.")
-                            .catch(e => this.log("warn", "Error setting nickname of " + member.displayName + " to " + this._friends[person.vrc].displayName + ": " + e));
+                    this.updateStatus(userid, this._friends[person.vrc].status);
+                    if (person.pendingflip && now - person.latestflip >= this.param("offlinetolerance")) {
+                        if (this.param("statedebug")) { this.log("!> Flip (timer) >> " + person.name); }
+                        this.finishStatusUpdate(userid);
                     }
+
+                    /* === Other sync === */
+
+                    //Update stored vrchat name
+                    this.setPersonName(userid, this._friends[person.vrc].displayName);
+
+                    //Update stored avatar picture location
+                    if (!person.stickypic) {
+                        this.updatePic(userid, this._friends[person.vrc].profilePicOverride || this._friends[person.vrc].currentAvatarImageUrl);
+                    }
+
+                    //Synchronize nickname with vrchat username
+                    if (person.syncnick && this.denv.server.members.me.permissions.has(PermissionsBitField.Flags.ManageNicknames)) {
+                        const member = this.denv.server.members.cache.get(userid);
+                        if (member && member.displayName !== this._friends[person.vrc].displayName) {
+                            member.setNickname(this._friends[person.vrc].displayName, "Synchronizing nickname with VRChat.")
+                                .catch(e => this.log("warn", "Error setting nickname of " + member.displayName + " to " + this._friends[person.vrc].displayName + ": " + e));
+                        }
+                    }
+
+                    //Update stored trust and announce if pertinent
+                    this.updateTrust(userid, this.highestTrustLevel(this._friends[person.vrc].tags));
+
+                    //Bake status embed
+                    if (hasStatuschan && this.isBakeStale(userid, now)) {
+                        this.dqueue(function() {
+                            this.bakeStatus(userid, this._friends[person.vrc], now);
+                        }.bind(this));
+                    }
+
                 }
-
-                //Update stored trust and announce if pertinent
-                this.updateTrust(userid, this.highestTrustLevel(this._friends[person.vrc].tags));
-
-                //Bake status embed
-                if (hasStatuschan && this.isBakeStale(userid, now)) {
-                    this.dqueue(function() {
-                        this.bakeStatus(userid, this._friends[person.vrc], now);
-                    }.bind(this));
-                }
-
             }
 
             //Updated affected worlds
@@ -2163,20 +2181,20 @@ export default class VRChat extends Behavior {
     async checkMissingPeopleIndividually(missing) {
         //Doesn't update this._friends anymore
         const reallymissing = [];
+        const requests = [];
         for (const userid in this._people) {
             const person = this.getPerson(userid);
             if (!this._friends[person.vrc] || missing && missing[person.vrc]) {
-                try {
-                    const vrcdata = await this.vrcUser(person.vrc);
+                requests.push(this.vrcUser(person.vrc).then(vrcdata => {
                     if (!vrcdata || !vrcdata.friendKey) {
                         reallymissing.push(userid);
                     }
-                } catch (e) {
+                }).catch(e => {
                     this.log("error", "Attempting to retrieve missing friend: " + JSON.stringify(e) + " (Assigned to " + userid + ")");
-                    continue;
-                }
+                }));
             }
         }
+        await Promise.all(requests);
         return reallymissing;
     }
 
@@ -2500,10 +2518,15 @@ export default class VRChat extends Behavior {
         }
 
         if (this.be("DiscordReactionRoles") && this._misc.statusrolegroups) {
-            for (const rolecolor of this._misc.statusrolegroups) {
-                const group = await this.be("DiscordReactionRoles").getGroup(rolecolor);
-                const block = await this.userEmbedRoleBlock(userid, rolecolor);
-                emb.addFields({name: group.label, value: block + ZWSP /*mobile layout fix*/, inline: true});
+            {
+                const requests = [];
+                for (const rolecolor of this._misc.statusrolegroups) {
+                    requests.push(Promise.all([this.be("DiscordReactionRoles").getGroup(rolecolor), this.userEmbedRoleBlock(userid, rolecolor)]));
+                }
+                const fields = await Promise.all(requests);
+                for (const [group, block] of fields) {
+                    emb.addFields({name: group.label, value: block + ZWSP /*mobile layout fix*/, inline: true});
+                }
             }
         }
 
@@ -2573,11 +2596,19 @@ export default class VRChat extends Behavior {
         const member = this.denv.server.members.cache.get(userid);
         if (!member) { return null; }
         const result = [];
-        for (const role of member.roles.cache.values()) {
-            if (role.hexColor.toLowerCase() !== this._misc.pronounscolor) { continue; }
-            const roledata = await this.be("DiscordReactionRoles").getRole(role.id);
-            if (roledata) {
-                result.push(roledata.emoji);
+        {
+            const items = Array.from(member.roles.cache.values());
+            const requests = [];
+            for (const role of items) {
+                requests.push((role.hexColor.toLowerCase() === this._misc.pronounscolor) ? this.be("DiscordReactionRoles").getRole(role.id) : undefined);
+            }
+            const values = await Promise.all(requests);
+            for (const [index, role] of items.entries()) {
+                if (role.hexColor.toLowerCase() !== this._misc.pronounscolor) { continue; }
+                const roledata = values[index];
+                if (roledata) {
+                    result.push(roledata.emoji);
+                }
             }
         }
         return result.join(" ");
@@ -2588,11 +2619,19 @@ export default class VRChat extends Behavior {
         const member = this.denv.server.members.cache.get(userid);
         if (!member) { return null; }
         const result = [];
-        for (const role of member.roles.cache.values()) {
-            if (role.hexColor.toLowerCase() !== rolecolor) { continue; }
-            const roledata = await this.be("DiscordReactionRoles").getRole(role.id);
-            if (roledata) {
-                result.push(roledata.emoji);
+        {
+            const items = Array.from(member.roles.cache.values());
+            const requests = [];
+            for (const role of items) {
+                requests.push((role.hexColor.toLowerCase() === rolecolor) ? this.be("DiscordReactionRoles").getRole(role.id) : undefined);
+            }
+            const values = await Promise.all(requests);
+            for (const [index, role] of items.entries()) {
+                if (role.hexColor.toLowerCase() !== rolecolor) { continue; }
+                const roledata = values[index];
+                if (roledata) {
+                    result.push(roledata.emoji);
+                }
             }
         }
         return result.join("");
@@ -2699,17 +2738,25 @@ export default class VRChat extends Behavior {
 
         const members = [];
         if (!this.instancechan) {
-            for (const userid in world.members) {
-                let line;
-                const person = this.getPerson(userid);
-                if (mode === "text") {
-                    line = (person.name || await this.denv.idToDisplayName(userid)) + " (" + this.instanceIdFromLocation(person.latestlocation) + ")";
-                } else {
-                    line = "[" + (person.name || await this.denv.idToDisplayName(userid)) + "](" + this.getPersonMsgURL(userid) + ")"
-                        + " ([" + this.instanceIdFromLocation(person.latestlocation) + "](" + this.linkFromLocation(person.latestlocation).replace(/\)/g, "\\)") + "))"
-                        ;
+            {
+                const items = Object.keys(world.members);
+                const requests = [];
+                for (const userid of items) {
+                    requests.push((!this.getPerson(userid).name) ? this.denv.idToDisplayName(userid) : undefined);
                 }
-                members.push(line);
+                const values = await Promise.all(requests);
+                for (const [index, userid] of items.entries()) {
+                    let line;
+                    const person = this.getPerson(userid);
+                    if (mode === "text") {
+                        line = (person.name || values[index]) + " (" + this.instanceIdFromLocation(person.latestlocation) + ")";
+                    } else {
+                        line = "[" + (person.name || values[index]) + "](" + this.getPersonMsgURL(userid) + ")"
+                            + " ([" + this.instanceIdFromLocation(person.latestlocation) + "](" + this.linkFromLocation(person.latestlocation).replace(/\)/g, "\\)") + "))"
+                            ;
+                    }
+                    members.push(line);
+                }
             }
         }
 
@@ -2796,11 +2843,19 @@ export default class VRChat extends Behavior {
         emb.data.fields = [];
 
         const members = [];
-        for (const userid in instance.members) {
-            const person = this.getPerson(userid);
-            if (!url) { url = this.linkFromLocation(person.latestlocation); }
-            const line = "[" + (person.name || await this.denv.idToDisplayName(userid)) + "](" + this.getPersonMsgURL(userid) + ")";
-            members.push(line);
+        {
+            const items = Object.keys(instance.members);
+            const requests = [];
+            for (const userid of items) {
+                requests.push((!this.getPerson(userid).name) ? this.denv.idToDisplayName(userid) : undefined);
+            }
+            const values = await Promise.all(requests);
+            for (const [index, userid] of items.entries()) {
+                const person = this.getPerson(userid);
+                if (!url) { url = this.linkFromLocation(person.latestlocation); }
+                const line = "[" + (person.name || values[index]) + "](" + this.getPersonMsgURL(userid) + ")";
+                members.push(line);
+            }
         }
 
         let invitebutton = [];
@@ -3147,8 +3202,16 @@ export default class VRChat extends Behavior {
         }
 
         const stackDisplayNames = [];
-        for (const stackuserid of stack) {
-            stackDisplayNames.push(await this.denv.idToDisplayName(stackuserid));
+        {
+            const items = Array.from(stack);
+            const requests = [];
+            for (const stackuserid of items) {
+                requests.push(this.denv.idToDisplayName(stackuserid));
+            }
+            const values = await Promise.all(requests);
+            for (const value of values) {
+                stackDisplayNames.push(value);
+            }
         }
 
         txt += "**" + stackDisplayNames.join("**, **") + "**";
@@ -3198,9 +3261,17 @@ export default class VRChat extends Behavior {
 
     async mapOnlinePeople(timezones) {
         const onlinemap = {};
-        for (const userid in this._people) {
-            if (STATUS_ONLINE.includes(this._people[userid].lateststatus)) {
-                onlinemap[userid] = (timezones && this.be("Time") ? await this.be("Time").getCurrentUtcOffsetByUserid(this.denv.name, userid) : true);
+        {
+            const items = Object.keys(this._people);
+            const requests = [];
+            for (const userid of items) {
+                requests.push((STATUS_ONLINE.includes(this._people[userid].lateststatus) && timezones && this.be("Time")) ? this.be("Time").getCurrentUtcOffsetByUserid(this.denv.name, userid) : undefined);
+            }
+            const values = await Promise.all(requests);
+            for (const [index, userid] of items.entries()) {
+                if (STATUS_ONLINE.includes(this._people[userid].lateststatus)) {
+                    onlinemap[userid] = (timezones && this.be("Time") ? values[index] : true);
+                }
             }
         }
         return onlinemap;
@@ -3223,30 +3294,38 @@ export default class VRChat extends Behavior {
 
         const now = moment().unix();
 
-        for (const userid in this._people) {
-            const person = this.getPerson(userid);
-            if (onlinemap[userid] || !person.alert) { continue; }
-            if (!this.canAlert(userid, now)) { continue; }
-            
-            //Simple alert (everyone)
-            if (((person.alert.tzrange ?? null) === null) && onlinecount >= person.alert.people) {
-                this.deliverDMAlert(userid, onlinecount);
-                this.setAlerted(userid);
-                continue;
+        {
+            const items = Object.keys(this._people);
+            const requests = [];
+            for (const userid of items) {
+                requests.push((!onlinemap[userid] && this.getPerson(userid).alert && this.canAlert(userid, now) && (this.getPerson(userid).alert.tzrange ?? null) !== null) ? this.be("Time").getCurrentUtcOffsetByUserid(this.denv.name, userid) : undefined);
             }
+            const values = await Promise.all(requests);
+            for (const [index, userid] of items.entries()) {
+                const person = this.getPerson(userid);
+                if (onlinemap[userid] || !person.alert) { continue; }
+                if (!this.canAlert(userid, now)) { continue; }
             
-            //Timezone-based
-            if (((person.alert.tzrange ?? null) !== null)) {
-                const offset = await this.be("Time").getCurrentUtcOffsetByUserid(this.denv.name, userid);
-                let restrictedcount = 0;
-                for (const userid in onlinemap) {
-                    if (onlinemap[userid] && Math.abs(offset - onlinemap[userid]) <= person.alert.tzrange) {
-                        restrictedcount += 1;
-                    }
-                }
-                if (restrictedcount >= person.alert.people) {
-                    this.deliverDMAlert(userid, restrictedcount, true);
+                //Simple alert (everyone)
+                if (((person.alert.tzrange ?? null) === null) && onlinecount >= person.alert.people) {
+                    this.deliverDMAlert(userid, onlinecount);
                     this.setAlerted(userid);
+                    continue;
+                }
+
+                //Timezone-based
+                if (((person.alert.tzrange ?? null) !== null)) {
+                    const offset = values[index];
+                    let restrictedcount = 0;
+                    for (const userid in onlinemap) {
+                        if (onlinemap[userid] && Math.abs(offset - onlinemap[userid]) <= person.alert.tzrange) {
+                            restrictedcount += 1;
+                        }
+                    }
+                    if (restrictedcount >= person.alert.people) {
+                        this.deliverDMAlert(userid, restrictedcount, true);
+                        this.setAlerted(userid);
+                    }
                 }
             }
         }
@@ -3262,25 +3341,33 @@ export default class VRChat extends Behavior {
 
         //Reset alerts as soon as previous alert conditions are no longer met
 
-        for (const userid in this._people) {
-            const person = this.getPerson(userid);
-            if (onlinemap[userid] || !person.alert) { continue; }
-            
-            if (((person.alert.tzrange ?? null) === null) && onlinecount < person.alert.people) {
-                this.resetAlerted(userid);
-                continue;
+        {
+            const items = Object.keys(this._people);
+            const requests = [];
+            for (const userid of items) {
+                requests.push((!onlinemap[userid] && this.getPerson(userid).alert && (this.getPerson(userid).alert.tzrange ?? null) !== null) ? this.be("Time").getCurrentUtcOffsetByUserid(this.denv.name, userid) : undefined);
             }
+            const values = await Promise.all(requests);
+            for (const [index, userid] of items.entries()) {
+                const person = this.getPerson(userid);
+                if (onlinemap[userid] || !person.alert) { continue; }
 
-            if (((person.alert.tzrange ?? null) !== null)) {
-                const offset = await this.be("Time").getCurrentUtcOffsetByUserid(this.denv.name, userid);
-                let restrictedcount = 0;
-                for (const userid in onlinemap) {
-                    if (onlinemap[userid] && Math.abs(offset - onlinemap[userid]) <= person.alert.tzrange) {
-                        restrictedcount += 1;
-                    }
-                }
-                if (restrictedcount < person.alert.people) {
+                if (((person.alert.tzrange ?? null) === null) && onlinecount < person.alert.people) {
                     this.resetAlerted(userid);
+                    continue;
+                }
+
+                if (((person.alert.tzrange ?? null) !== null)) {
+                    const offset = values[index];
+                    let restrictedcount = 0;
+                    for (const userid in onlinemap) {
+                        if (onlinemap[userid] && Math.abs(offset - onlinemap[userid]) <= person.alert.tzrange) {
+                            restrictedcount += 1;
+                        }
+                    }
+                    if (restrictedcount < person.alert.people) {
+                        this.resetAlerted(userid);
+                    }
                 }
             }
         }

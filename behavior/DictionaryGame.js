@@ -550,12 +550,16 @@ export default class DictionaryGame extends Behavior {
     removeFromDictionary(envname, maps) {
         return new Promise(async function(resolve, reject) {
             let removes = 0;
+            let chain = Promise.resolve();
             try {
                 for (const map of maps) {
-                    removes += await this.removeSingleFromDictionary(envname, map);
+                    chain = chain.then(() => this.removeSingleFromDictionary(envname, map))
+                        .then(count => { removes += count; });
                 }
+                await chain;
             } catch (reason) {
                 reject(reason);
+                return;
             }
             resolve(removes);
         }.bind(this));
@@ -788,46 +792,51 @@ export default class DictionaryGame extends Behavior {
 
                 //Analyze parameters; Obtain words/settings
 
-                for (const dictname of dictnames) {
-                    let matches;
+                {
+                    const names = [];
+                    const requests = [];
+                    for (const dictname of dictnames) {
+                        let matches;
 
-                    matches = /^count=([0-9])+$/i.exec(dictname);
-                    if (matches) { maxCount = Math.max(1, Math.min(999, matches[1])); continue; }
-                    
-                    matches = /^timeout=([0-9]+)$/i.exec(dictname);
-                    if (matches) { timeout = Math.max(TIMEOUT_MIN, Math.min(TIMEOUT_MAX, matches[1])); continue; }
+                        matches = /^count=([0-9])+$/i.exec(dictname);
+                        if (matches) { maxCount = Math.max(1, Math.min(999, matches[1])); continue; }
 
-                    let regex = new RegExp("mode=(" + MODES.join("|") + ")", "i");
-                    matches = regex.exec(dictname);
-                    if (matches) { mode = matches[1]; continue; }
+                        matches = /^timeout=([0-9]+)$/i.exec(dictname);
+                        if (matches) { timeout = Math.max(TIMEOUT_MIN, Math.min(TIMEOUT_MAX, matches[1])); continue; }
 
-                    regex = new RegExp("display=(" + DISPLAY_NORMAL + "|" + DISPLAY_PLAINTEXT + ")", "i");
-                    matches = regex.exec(dictname);
-                    if (matches) { display = matches[1]; continue; }
+                        let regex = new RegExp("mode=(" + MODES.join("|") + ")", "i");
+                        matches = regex.exec(dictname);
+                        if (matches) { mode = matches[1]; continue; }
 
-                    regex = new RegExp("corrections=(" + CORRECTIONS.join("|") + ")", "i");
-                    matches = regex.exec(dictname);
-                    if (matches) { corrections = matches[1]; continue; }
+                        regex = new RegExp("display=(" + DISPLAY_NORMAL + "|" + DISPLAY_PLAINTEXT + ")", "i");
+                        matches = regex.exec(dictname);
+                        if (matches) { display = matches[1]; continue; }
 
-                    const dict = await this.dictionaryNameToMap(dictname, env);
-                    if (!dict) {
-                        reply("Invalid dictionary: " + dictname);
-                        continue;
+                        regex = new RegExp("corrections=(" + CORRECTIONS.join("|") + ")", "i");
+                        matches = regex.exec(dictname);
+                        if (matches) { corrections = matches[1]; continue; }
+                        names.push(dictname);
+                        requests.push((async () => {
+                            const dict = await this.dictionaryNameToMap(dictname, env);
+                            if (!dict) { return {invalid: true}; }
+                            if (dict.userid === undefined) { dict.userid = userid; }
+                            try {
+                                const contents = await this.dictionaryContents(env.name, dict);
+                                return {contents};
+                            } catch (reason) { return {}; }
+                        })());
                     }
-
-                    if (dict.userid === undefined) {
-                        dict.userid = userid;
-                    }
-
-                    try {
-                        const contents = await this.dictionaryContents(env.name, dict);
-                        if (!contents.length) {
+                    const dictionaries = await Promise.all(requests);
+                    for (const [index, dictname] of names.entries()) {
+                        const {invalid, contents} = dictionaries[index];
+                        if (invalid) {
+                            reply("Invalid dictionary: " + dictname);
+                        } else if (contents && !contents.length) {
                             reply("Dictionary is empty: " + dictname);
-                            continue;
+                        } else if (contents) {
+                            words.push(...contents);
                         }
-
-                        words.push(...contents);
-                    } catch (reason) { /*do nothing*/ }
+                    }
                 }
 
                 if (!words.length) {

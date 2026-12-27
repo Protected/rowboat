@@ -424,12 +424,20 @@ export default class SongRanking extends Behavior {
     // # Module code below this line #
     
     async buildIndex() {
-        for (const hash of await this.grabber.everySong()) {
-            const likmap = await this.grabber.getSongMeta(hash, "like") || {};
-            for (const userid in likmap) {
-                if (!this._index[userid]) { this._index[userid] = {}; }
-                if (!this._index[userid][likmap[userid]]) { this._index[userid][likmap[userid]] = []; }
-                this._index[userid][likmap[userid]].push(hash);
+        {
+            const items = Array.from(await this.grabber.everySong());
+            const requests = [];
+            for (const hash of items) {
+                requests.push(this.grabber.getSongMeta(hash, "like"));
+            }
+            const values = await Promise.all(requests);
+            for (const [index, hash] of items.entries()) {
+                const likmap = values[index] || {};
+                for (const userid in likmap) {
+                    if (!this._index[userid]) { this._index[userid] = {}; }
+                    if (!this._index[userid][likmap[userid]]) { this._index[userid][likmap[userid]] = []; }
+                    this._index[userid][likmap[userid]].push(hash);
+                }
             }
         }
     }

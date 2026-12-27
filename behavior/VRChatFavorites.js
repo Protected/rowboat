@@ -136,17 +136,19 @@ export default class VRChatFavorites extends Behavior {
 
                 for (const worldid of worldids) {
                     if (this._pins[worldid]) {
-                        const worldname = await this.getCachedWorld(worldid)?.name || worldid;
-                        this.announce("<@" + authorid + "> The world " + worldname + " is already in " + this._listName + ".");
+                        this.getCachedWorld(worldid).then(world => {
+                            this.announce("<@" + authorid + "> The world " + (world?.name || worldid) + " is already in " + this._listName + ".");
+                        });
                         continue;
                     }
 
                     this.vrchat.dqueue(function() {
                         this.potentialWorldPin(worldid, true, authorid)
-                            .then(async result => {
+                            .then(result => {
                                 if (!result) {
-                                    const worldname = await this.getCachedWorld(worldid)?.name || worldid;
-                                    this.announce("<@" + authorid + "> Failed to add the world " + worldname + " to " + this._listName + " - does it still exist?");
+                                    return this.getCachedWorld(worldid).then(world => {
+                                        this.announce("<@" + authorid + "> Failed to add the world " + (world?.name || worldid) + " to " + this._listName + " - does it still exist?");
+                                    });
                                 }
                             });
                     }.bind(this));
@@ -317,20 +319,27 @@ export default class VRChatFavorites extends Behavior {
             }
 
             pins = await this.filterAllPins(pins, filter);
-            for (const pin of pins) {
-                const data = await this.extractWorldFromMessage(pin, true);
-                result.favorites.push({
-                    wi: data.worldid,
-                    wn: data.title,
-                    im: data.image?.url,
-                    iw: data.image?.width,
-                    ih: data.image?.height,
-                    de: data.description,
-                    tg: data.tags,
-                    pl: data.platforms,
-                    si: data.sharedById,
-                    sn: data.sharedBy
-                });
+            {
+                const items = Array.from(pins);
+                const requests = [];
+                for (const pin of items) {
+                    requests.push(this.extractWorldFromMessage(pin, true));
+                }
+                const values = await Promise.all(requests);
+                for (const data of values) {
+                    result.favorites.push({
+                        wi: data.worldid,
+                        wn: data.title,
+                        im: data.image?.url,
+                        iw: data.image?.width,
+                        ih: data.image?.height,
+                        de: data.description,
+                        tg: data.tags,
+                        pl: data.platforms,
+                        si: data.sharedById,
+                        sn: data.sharedBy
+                    });
+                }
             }
 
             const fndt = moment.unix(result.requestStart).format("YYYYMMDD_HHmm");
@@ -454,12 +463,13 @@ export default class VRChatFavorites extends Behavior {
                                 promises.push(message.edit({embeds: [emb], components: [await this.vrchat.worldInviteButtons()]}));
                             } else {
                                 promises.push(this.potentialWorldPin(worldid, true, data.sharedById, true)
-                                    .then(async result => {
+                                    .then(result => {
                                         if (result) {
                                             message.delete()
                                         } else {
-                                            const worldname = await this.getCachedWorld(worldid)?.name || worldid;
-                                            this.announce("Failed to add the world " + worldname + " to " + this._listName + " - does it still exist?");
+                                            return this.getCachedWorld(worldid).then(world => {
+                                                this.announce("Failed to add the world " + (world?.name || worldid) + " to " + this._listName + " - does it still exist?");
+                                            });
                                         }
                                     })
                                 );
@@ -533,17 +543,19 @@ export default class VRChatFavorites extends Behavior {
                 for (const desc of worldids) {
                     const worldid = desc[0], userid = desc[1];
                     if (this._pins[worldid]) {
-                        const worldname = await this.getCachedWorld(worldid)?.name || worldid;
-                        this.announce("The world " + worldname + " is already pinned.");
+                        this.getCachedWorld(worldid).then(world => {
+                            this.announce("The world " + (world?.name || worldid) + " is already pinned.");
+                        });
                         continue;
                     }
     
                     this.vrchat.dqueue(function() {
                         promises.push(this.potentialWorldPin(worldid, true, userid)
-                            .then(async result => {
+                            .then(result => {
                                 if (!result) {
-                                    const worldname = await this.getCachedWorld(worldid)?.name || worldid;
-                                    this.announce("Failed to add the world " + worldname + " to " + this._listName + " - does it still exist?");
+                                    return this.getCachedWorld(worldid).then(world => {
+                                        this.announce("Failed to add the world " + (world?.name || worldid) + " to " + this._listName + " - does it still exist?");
+                                    });
                                 } else {
                                     pinned += 1;
                                 }
@@ -708,13 +720,21 @@ export default class VRChatFavorites extends Behavior {
         }
         if (!emb) { return null; }
         const results = [];
-        for (const field of emb.fields) {
-            if (field.name.match(/^added by$/i)) {
-                const extrs = field.value.match(/\[[^\]]+\]\(https:\/\/discord\.com\/channels\/[0-9]+\/[0-9]+\/([0-9]+)\)/);
-                if (extrs) {
-                    const person = await this.vrchat.findPersonByMsg(extrs[1]);
-                    if (person) { results.push(person); }
+        {
+            const matches = [];
+            for (const field of emb.fields) {
+                if (field.name.match(/^added by$/i)) {
+                    const extrs = field.value.match(/\[[^\]]+\]\(https:\/\/discord\.com\/channels\/[0-9]+\/[0-9]+\/([0-9]+)\)/);
+                    if (extrs) { matches.push(extrs[1]); }
                 }
+            }
+            const requests = [];
+            for (const match of matches) {
+                requests.push(this.vrchat.findPersonByMsg(match));
+            }
+            const people = await Promise.all(requests);
+            for (const person of people) {
+                if (person) { results.push(person); }
             }
         }
         return results;

@@ -151,14 +151,20 @@ export default class DiscordReactionChannels extends Behavior {
 
             const currentroles = member.roles.cache.map(role => role.id);
             const lostroles = oldMember.roles.cache.filter(role => !currentroles.includes(role.id));
+            const channels = new Set();
             for (const role of lostroles.values()) {
                 for (const channelid of this.getChannelsByRequire(role.id)) {
                     const channel = this.denv.server.channels.cache.get(channelid);
                     if (this.isMemberInChannel(member, channel)) {
-                        await this.removeMemberFromChannel(member, channel);
+                        channels.add(channel);
                     }
                 }
             }
+            const requests = [];
+            for (const channel of channels) {
+                requests.push(this.removeMemberFromChannel(member, channel));
+            }
+            await Promise.all(requests);
             
         };
 

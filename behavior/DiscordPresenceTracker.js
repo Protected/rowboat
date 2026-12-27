@@ -98,14 +98,18 @@ export default class DiscordPresenceTracker extends Behavior {
         this._timer = setInterval(async function () {
             const now = moment().unix();
 
+            const users = [];
+            const requests = [];
             for (const userid in this._pendingoffline) {
-                let member = null;
-                for (const name in this._pendingoffline[userid]) {
-                    if (this.isPendingOffline(userid, name, now)) { continue; }
-                    if (!member) {
-                        member = await this.denv.server.members.fetch(userid);
-                    }
-                    this.activityEnd(member, this.actinfo(name));
+                const names = Object.keys(this._pendingoffline[userid]).filter(name => !this.isPendingOffline(userid, name, now));
+                if (!names.length) { continue; }
+                users.push({userid, names});
+                requests.push(this.denv.server.members.fetch(userid));
+            }
+            const members = await Promise.all(requests);
+            for (const [index, {userid, names}] of users.entries()) {
+                for (const name of names) {
+                    this.activityEnd(members[index], this.actinfo(name));
                     this.clearOffline(userid, name);
                 }
             }

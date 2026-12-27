@@ -855,22 +855,30 @@ export default class Grabber extends Behavior {
         const sharemaxlength = {};
         const shareminlength = {};
         
+        const shareRequests = [];
+        const pendingShares = new Map();
         for (const hash in this._index) {
             const info = this._index[hash];
             for (const sharer of info.sharedBy) {
-                await this.incrUserStat(sharer, "shares", 1, true);
+                const increment = () => this.incrUserStat(sharer, "shares", 1, true);
+                const request = pendingShares.has(sharer) ? pendingShares.get(sharer).then(increment) : increment();
+                pendingShares.set(sharer, request);
+                shareRequests.push(request);
                 if (!shareavglength[sharer]) { shareavglength[sharer] = 0; }
                 shareavglength[sharer] += info.length;
                 if (!sharemaxlength[sharer]) { sharemaxlength[sharer] = info.length; } else { sharemaxlength[sharer] = Math.max(sharemaxlength[sharer], info.length); }
                 if (!shareminlength[sharer]) { shareminlength[sharer] = info.length; } else { shareminlength[sharer] = Math.min(shareminlength[sharer], info.length); }
             }
         }
+        await Promise.all(shareRequests);
         
+        const requests = [];
         for (const sharer in shareavglength) {
-            await this.setUserStat(sharer, "shareavglength", shareavglength[sharer] / this.getUserStat(sharer, "shares"), true);
-            await this.setUserStat(sharer, "shareminlength", shareminlength[sharer], true);
-            await this.setUserStat(sharer, "sharemaxlength", sharemaxlength[sharer], true);
+            requests.push(this.setUserStat(sharer, "shareavglength", shareavglength[sharer] / this.getUserStat(sharer, "shares"), true));
+            requests.push(this.setUserStat(sharer, "shareminlength", shareminlength[sharer], true));
+            requests.push(this.setUserStat(sharer, "sharemaxlength", sharemaxlength[sharer], true));
         }
+        await Promise.all(requests);
         
         this.saveStats();
         
@@ -1152,13 +1160,21 @@ export default class Grabber extends Behavior {
         
         //Attachment
         if (single && messageObj.attachments && messageObj.attachments.size) {
-            for (const ma of messageObj.attachments.values()) {
-                if (!ma.name || !ma.name.match(/\.(mp3|ogg|flac|wav|pcm|wma|aac|m4a)$/) || ma.size < 20480) { continue; }
-                const mp = await this.obtainMessageParams(messageObj, fragment);
-                this._scanQueue.push(["Grab from Attachment", function() {
-                    this.grabFromAttachment(mp, ma, messageObj, callbacks, readOnly)
-                        .catch((e) => this.log('warn', 'Grab from attachment: ' + e));
-                }.bind(this)]);
+            {
+                const items = Array.from(messageObj.attachments.values()).filter(ma => ma.name && ma.name.match(/\.(mp3|ogg|flac|wav|pcm|wma|aac|m4a)$/) && !(ma.size < 20480));
+                const requests = [];
+                for (let i = 0; i < items.length; i++) {
+                    requests.push(this.obtainMessageParams(messageObj, fragment));
+                }
+                const values = await Promise.all(requests);
+                for (const [index, ma] of items.entries()) {
+                    if (!ma.name || !ma.name.match(/\.(mp3|ogg|flac|wav|pcm|wma|aac|m4a)$/) || ma.size < 20480) { continue; }
+                    const mp = values[index];
+                    this._scanQueue.push(["Grab from Attachment", function() {
+                        this.grabFromAttachment(mp, ma, messageObj, callbacks, readOnly)
+                            .catch((e) => this.log('warn', 'Grab from attachment: ' + e));
+                    }.bind(this)]);
+                }
             }
         }
         
@@ -1856,11 +1872,20 @@ export default class Grabber extends Behavior {
         fs.unlink(this.param('downloadPath') + '/' + hash + '.' + (this._index[hash].format || this.param('defaultFormat')), (err) => {});
         
         let info = this._index[hash];
+        const requests = [];
+        const pending = new Map();
+        const length = info.length;
         for (const sharer of info.sharedBy) {
-            const shares = this.getUserStat(sharer, "shares");
-            await this.setUserStat(sharer, "shareavglength", (this.getUserStat(sharer, "shareavglength") * shares - info.length) / (shares - 1));
-            await this.incrUserStat(sharer, "shares", -1);
+            const update = async () => {
+                const shares = this.getUserStat(sharer, "shares");
+                await this.setUserStat(sharer, "shareavglength", (this.getUserStat(sharer, "shareavglength") * shares - length) / (shares - 1));
+                await this.incrUserStat(sharer, "shares", -1);
+            };
+            const request = pending.has(sharer) ? pending.get(sharer).then(update) : update();
+            pending.set(sharer, request);
+            requests.push(request);
         }
+        await Promise.all(requests);
         
         const completed = await this.emit('removeSong', hash, ismoderator, removerid);
         if (!completed) { return false; }

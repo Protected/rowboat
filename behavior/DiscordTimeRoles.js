@@ -40,14 +40,22 @@ export default class DiscordTimeRoles extends Behavior {
 
         this.denv.on("connected", async () => {
 
-            for (const member of this.denv.server.members.cache.values()) {
-                const utcOffset = await this.be("Time").getCurrentUtcOffsetByUserid(this.denv.name, member.id);
-                if (((utcOffset ?? null) === null) && !this.param("strict")) { continue; }
+            {
+                const items = Array.from(this.denv.server.members.cache.values());
+                const requests = [];
+                for (const member of items) {
+                    requests.push(this.be("Time").getCurrentUtcOffsetByUserid(this.denv.name, member.id));
+                }
+                const values = await Promise.all(requests);
+                for (const [index, member] of items.entries()) {
+                    const utcOffset = values[index];
+                    if (((utcOffset ?? null) === null) && !this.param("strict")) { continue; }
                 
-                //Modify assignments on startup
+                    //Modify assignments on startup
                 
-                this.addAndRemoveRoles(member, utcOffset, this.param("strict"));
+                    this.addAndRemoveRoles(member, utcOffset, this.param("strict"));
 
+                }
             }
 
         });

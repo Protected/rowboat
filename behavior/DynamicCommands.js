@@ -627,6 +627,7 @@ export default class DynamicCommands extends Behavior {
                 reply = reply.replace(re, args[arg] || "");
             }
 
+            const ismoderator = reply.includes("{%") && await this._testIsModerator(desc.owner.envname, desc.owner.userid);
             let matches;
             while ((matches = reply.match(/\{%(([a-z][a-z0-9_-]*):)?([^:]*)(:([_^]))?%\}/))) {
 
@@ -634,7 +635,7 @@ export default class DynamicCommands extends Behavior {
                 if (!srccmddesc) {
                     srccmddesc = desc;
                 } else if ((srccmddesc.owner.envname !== desc.owner.envname || srccmddesc.owner.userid !== desc.owner.userid)
-                        && !await this._testIsModerator(desc.owner.envname, desc.owner.userid)) {
+                        && !ismoderator) {
                     reply = reply.replace(matches[0], "");
                     continue;
                 }

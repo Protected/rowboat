@@ -265,8 +265,13 @@ export default class BridgeDiscordIRC extends Behavior {
         const toids = await toenv.listUserIds(tochan);
         if (!toids.length) { return null; }
 
-        for (const handle of handles) {  //Accounts of users in the channel where the message was written
-            for (const possibleid of await this.be("Users").getIds(handle, toenv.name)) {  //ID patterns of those accounts
+        const requests = [];
+        for (const handle of handles) {
+            requests.push(this.be("Users").getIds(handle, toenv.name));
+        }
+        const possibleidLists = await Promise.all(requests);
+        for (const possibleids of possibleidLists) {
+            for (const possibleid of possibleids) {  //ID patterns of those accounts
                 for (const toid of toids) {  //Cross check against IDs of users in the channel where the message will be sent
                     if (RegExp(possibleid).exec(toid)) {
                         return toid;

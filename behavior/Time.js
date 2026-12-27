@@ -223,16 +223,24 @@ export default class Time extends Behavior {
             if (isNaN(distance)) { distance = 0; }
 
             let results = [], also = 0;
-            for (const targetid of env.listUserIds(channelid)) {
-                if (userid === targetid) { continue; }
-                const handles = await this.be("Users").getHandlesById(env.name, targetid);
-                if (!handles.length) { continue; }
-                const targetzone = await this.be("Users").getMeta(handles[0], "timezone");
-                if (!targetzone) { continue; }
-                const targetinfo = ct.getTimezone(targetzone);
-                if (!targetinfo) { continue; }
-                if (Math.abs(moment().tz(targetzone).utcOffset() - mymoment.utcOffset()) <= distance) {
-                    results.push(env.idToDisplayName(targetid));
+            {
+                const targets = Array.from(env.listUserIds(channelid)).filter(targetid => userid !== targetid);
+                const requests = [];
+                for (const targetid of targets) {
+                    requests.push((async () => {
+                        const handles = await this.be("Users").getHandlesById(env.name, targetid);
+                        if (!handles.length) { return null; }
+                        const targetzone = await this.be("Users").getMeta(handles[0], "timezone");
+                        if (!targetzone || !ct.getTimezone(targetzone)) { return null; }
+                        if (Math.abs(moment().tz(targetzone).utcOffset() - mymoment.utcOffset()) <= distance) {
+                            return {name: await env.idToDisplayName(targetid)};
+                        }
+                        return null;
+                    })());
+                }
+                const matches = await Promise.all(requests);
+                for (const match of matches) {
+                    if (match) { results.push(match.name); }
                 }
             }
 

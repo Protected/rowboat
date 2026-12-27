@@ -12,7 +12,7 @@ export default defineConfig([
             "curly": ["warn"],
             "default-case-last": ["warn"],
             "eqeqeq": ["error"],
-            "no-await-in-loop": ["warn"],
+            "no-await-in-loop": ["error"],
             "no-constant-condition": ["error"],
             "no-control-regex": ["off"],
             "no-duplicate-imports": ["error"],

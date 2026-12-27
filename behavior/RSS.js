@@ -575,14 +575,17 @@ export default class RSS extends Behavior {
                             });
                         }
 
+                        let chain = Promise.resolve();
                         for (const entry of received) {
-                            feed.data.push(entry);
-                            this._index[feedid][this.rssId(entry)] = entry;
-            
-                            if (env && feed.channelid && !bootstrap) {
-                                await this.outputFeedEntry(env, feed.channelid, feed, entry);
-                            }
+                            chain = chain.then(async () => {
+                                feed.data.push(entry);
+                                this._index[feedid][this.rssId(entry)] = entry;
+                                if (env && feed.channelid && !bootstrap) {
+                                    await this.outputFeedEntry(env, feed.channelid, feed, entry);
+                                }
+                            });
                         }
+                        await chain;
                     }
 
                     Object.assign(feed, {latest: moment().unix(), latestresult: RESULT_SUCCESS});

@@ -1021,26 +1021,35 @@ export default class Radio extends Behavior {
             const resolvedcurators = [];
 
             //Validate curators and convert to IDs
-            for (let curcandidate of curatorlist) {
-                let mode = true;
-                curcandidate = curcandidate.trimLeft().trimRight();
-                if (!curcandidate) { continue; }
-                if (curcandidate.substr(0, 1) === '-') { mode = false; }
-                if (curcandidate.substr(0, 1) === '-' || curcandidate.substr(0, 1) === '+') {
-                    curcandidate = curcandidate.substr(1);
+            {
+                const items = Array.from(curatorlist);
+                const requests = [];
+                for (const curcandidate of items) {
+                    requests.push((curcandidate.trim()) ? env.displayNameToId(curcandidate.trim().replace(/^[-+]/, "")) : undefined);
                 }
-
-                let targetid = await env.displayNameToId(curcandidate);
-                if (!targetid) {
-                    if (env.idToDisplayName(curcandidate) !== curcandidate) {
-                        targetid = curcandidate;
-                    } else {
-                        reply("User not found: " + curcandidate + ". Operation aborted.");
-                        return true;
+                const values = await Promise.all(requests);
+                for (const [index, candidate] of items.entries()) {
+                    let curcandidate = candidate;
+                    let mode = true;
+                    curcandidate = curcandidate.trimLeft().trimRight();
+                    if (!curcandidate) { continue; }
+                    if (curcandidate.substr(0, 1) === '-') { mode = false; }
+                    if (curcandidate.substr(0, 1) === '-' || curcandidate.substr(0, 1) === '+') {
+                        curcandidate = curcandidate.substr(1);
                     }
-                }
 
-                resolvedcurators.push([targetid, mode]);
+                    let targetid = values[index];
+                    if (!targetid) {
+                        if (env.idToDisplayName(curcandidate) !== curcandidate) {
+                            targetid = curcandidate;
+                        } else {
+                            reply("User not found: " + curcandidate + ". Operation aborted.");
+                            return true;
+                        }
+                    }
+
+                    resolvedcurators.push([targetid, mode]);
+                }
             }
 
             if (this._userdata[userid] && this._userdata[userid].curators && resolvedcurators.length >= this.param('pref.maxcurators')) {
@@ -1544,10 +1553,19 @@ export default class Radio extends Behavior {
         const usenovelty = (novelties ? randomInt(MAX_PRECISION_DECIMALS) / MAX_PRECISION_DECIMALS < this.param('pri.novelty.chance') : false);
 
         const priorities = {}, tostats = {};
-        for (const hash of await this.grabber.everySong()) {
-            const priority = await this.songPriority(await this.grabber.hashSong(hash), listeners, usequeue, usenovelty);
-            priorities[hash] = priority;
-            tostats[hash] = priority.toNumber();
+        const hashes = await this.grabber.everySong();
+        if (hashes.length) { await this.playsRank(hashes[0]); }
+        const requests = [];
+        for (const hash of hashes) {
+            requests.push((async () => {
+                const song = await this.grabber.hashSong(hash);
+                return this.songPriority(song, listeners, usequeue, usenovelty);
+            })());
+        }
+        const results = await Promise.all(requests);
+        for (const [index, hash] of hashes.entries()) {
+            priorities[hash] = results[index];
+            tostats[hash] = results[index].toNumber();
         }
 
         await this.grabber.setAdditionalStats(this.metaprefix + '.latestpriorities', tostats);
@@ -1729,10 +1747,17 @@ export default class Radio extends Behavior {
     
     async unanimousOpinion(hash, listeners, likeability) {
         if (!this.songrank) { return false; }
-        for (const listener of listeners) {
-            const listenerlik = await this.songrank.getSongLikeability(hash, listener);
-            if (listenerlik === null || listenerlik === undefined || likeability > 0 && listenerlik < likeability || likeability < 0 && listenerlik > likeability) {
-                return false;
+        {
+            const items = Array.from(listeners);
+            const requests = [];
+            for (const listener of items) {
+                requests.push(this.songrank.getSongLikeability(hash, listener));
+            }
+            const values = await Promise.all(requests);
+            for (const listenerlik of values) {
+                if (listenerlik === null || listenerlik === undefined || likeability > 0 && listenerlik < likeability || likeability < 0 && listenerlik > likeability) {
+                    return false;
+                }
             }
         }
         return true;
@@ -1747,17 +1772,22 @@ export default class Radio extends Behavior {
         else { curators = this._userdata[listener].curators; }
 
         let slide = N(0);
-        for (let i = 0; i < userhistory.length; i++) {
-            const song = userhistory[i];
-
-            let comp = N(0);
-            if (Object.keys(curators).length) {
-                for (const curator in curators) {
-                    comp = comp.add(N(await this.songrank.computeSongRank(song.hash, [curator]) || 0).mul(curators[curator] ? 1 : -1));
-                }
-                comp = comp.div(Object.keys(curators).length);
+        const requests = [];
+        const curatorIds = Object.keys(curators);
+        for (const song of userhistory) {
+            const ranks = [];
+            for (const curator of curatorIds) {
+                ranks.push(this.songrank.computeSongRank(song.hash, [curator]));
             }
-
+            requests.push(Promise.all(ranks));
+        }
+        const historyRanks = await Promise.all(requests);
+        for (const [i, ranks] of historyRanks.entries()) {
+            let comp = N(0);
+            for (const [index, rank] of ranks.entries()) {
+                comp = comp.add(N(rank || 0).mul(curators[curatorIds[index]] ? 1 : -1));
+            }
+            if (curatorIds.length) { comp = comp.div(curatorIds.length); }
             if (comp.lte(0)) { comp = comp.sub("0.5"); }
             comp = comp.mul(-1).mul(pow(N(userhistory.length - i).mul(this.param('pri.listen.historysc')), this.param('pri.listen.history'), DECIMALS));
             slide = slide.add(comp);
@@ -1768,9 +1798,17 @@ export default class Radio extends Behavior {
     async playsRank(hash) {
         const songs = await this.grabber.everySong();
         if (Object.keys(this._playscache).length !== songs.length) {
-            for (const songhash of songs) {
-                if (!this._playscache[songhash]) {
-                    this._playscache[songhash] = (await this.grabber.getSongMeta(songhash, this.metaprefix + ".plays") || 0);
+            {
+                const items = Array.from(songs);
+                const requests = [];
+                for (const songhash of items) {
+                    requests.push((!this._playscache[songhash]) ? this.grabber.getSongMeta(songhash, this.metaprefix + ".plays") : undefined);
+                }
+                const values = await Promise.all(requests);
+                for (const [index, songhash] of items.entries()) {
+                    if (!this._playscache[songhash]) {
+                        this._playscache[songhash] = (values[index] || 0);
+                    }
                 }
             }
         }
@@ -1812,18 +1850,29 @@ export default class Radio extends Behavior {
         const everysong = await this.grabber.everySong();
         const songrank = this.songrank;
         const novelties = [];
-        for (const hash of everysong) {
-            if (await this.isNovelty(hash, everysong.length)) {
-
+        {
+            const requests = [];
+            for (const hash of everysong) {
+                requests.push(this.isNovelty(hash, everysong.length));
+            }
+            const novelty = await Promise.all(requests);
+            const voteRequests = [];
+            for (const [index, hash] of everysong.entries()) {
+                if (!novelty[index] || !songrank || !listeners) { continue; }
+                for (const listenerid of listeners) {
+                    voteRequests.push(songrank.getSongLikeability(hash, listenerid));
+                }
+            }
+            const votes = await Promise.all(voteRequests);
+            let voteIndex = 0;
+            for (const [index, hash] of everysong.entries()) {
+                if (!novelty[index]) { continue; }
                 let voted = 0;
                 if (songrank && listeners) {
-                    for (const listenerid of listeners) {
-                        if (await songrank.getSongLikeability(hash, listenerid)) {
-                            voted += 1;
-                        }
+                    for (let i = 0; i < listeners.length; i++) {
+                        if (votes[voteIndex++]) { voted += 1; }
                     }
                 }
-                
                 if (!listeners || voted < listeners.length) {
                     novelties.push(hash);
                 }
@@ -1879,62 +1928,88 @@ export default class Radio extends Behavior {
             if (listeners.length) {
                 let clisten = N(0);
 
+                const listenerRequests = [];
                 for (const listener of listeners) {
-                    let curated = N(0);
+                    listenerRequests.push((async () => {
+                        const listenerComponents = {};
+                        let curated = N(0);
 
-                    //Base rank for each listener (from curators)
-                    let curators = {};
-                    if (!this._userdata[listener] || !this._userdata[listener].curators) { curators[listener] = true; }
-                    else { curators = this._userdata[listener].curators; }
-                    if (!Object.keys(curators).length) { continue; }
+                        //Base rank for each listener (from curators)
+                        let curators = {};
+                        if (!this._userdata[listener] || !this._userdata[listener].curators) { curators[listener] = true; }
+                        else { curators = this._userdata[listener].curators; }
+                        if (!Object.keys(curators).length) { return null; }
 
-                    for (const curator in curators) {
-                        curated = curated.add(N(String(await songrank.computeSongRank(song.hash, [curator])) || 0).mul(curators[curator] ? 1 : -1));
-                    }
-                    curated = curated.div(Object.keys(curators).length);
-                    curated = curated.mul(this.param('pri.listen'));
-                    curated = curated.div(listeners.length);
-
-                    if (trace) { components["listener." + listener] = curated; }
-
-                    //Keyword attenuation
-                    const keywordspos = [];
-                    const keywordsneg = [];
-                    if (this._userdata[listener] && this._userdata[listener].keywords) {
-                        const keywords = this._userdata[listener].keywords;
-                        for (const keyword in keywords) {
-                            if (keywords[keyword] > 0) { keywordspos.push(keyword); }
-                            else { keywordsneg.push(keyword); }
+                        {
+                            const items = Object.keys(curators);
+                            const requests = [];
+                            for (const curator of items) {
+                                requests.push(songrank.computeSongRank(song.hash, [curator]));
+                            }
+                            const values = await Promise.all(requests);
+                            for (const [index, curator] of items.entries()) {
+                                curated = curated.add(N(String(values[index]) || 0).mul(curators[curator] ? 1 : -1));
+                            }
                         }
-                    }
+                        curated = curated.div(Object.keys(curators).length);
+                        curated = curated.mul(this.param('pri.listen'));
+                        curated = curated.div(listeners.length);
 
-                    const posfound = this.findKeywordsInSong(song, keywordspos);
-                    const negfound = this.findKeywordsInSong(song, keywordsneg);
+                        if (trace) { listenerComponents["listener." + listener] = curated; }
 
-                    if (curated.gt(0) && keywordspos.length && !posfound || curated.lt(0) && posfound) {
-                        curated = curated.mul(this.param('pri.listen.nopos'));
-                    }
-                    if (curated.gt(0) && negfound || curated.lt(0) && keywordsneg.length && !negfound) {
-                        curated = curated.mul(this.param('pri.listen.yesneg'));
-                    }
+                        //Keyword attenuation
+                        const keywordspos = [];
+                        const keywordsneg = [];
+                        if (this._userdata[listener] && this._userdata[listener].keywords) {
+                            const keywords = this._userdata[listener].keywords;
+                            for (const keyword in keywords) {
+                                if (keywords[keyword] > 0) { keywordspos.push(keyword); }
+                                else { keywordsneg.push(keyword); }
+                            }
+                        }
 
-                    if (trace) { components["withkeywords." + listener] = curated; }
+                        const posfound = this.findKeywordsInSong(song, keywordspos);
+                        const negfound = this.findKeywordsInSong(song, keywordsneg);
 
-                    //Skip attenuation
-                    if (curated.gt(0)) {
-                        const skipfactor = await this.calculateSkipMitigation(song.hash, listener, skipdata, now);
-                        curated = curated.mul(skipfactor);
-                        if (trace && skipfactor.lt(1)) { components["withskips." + listener] = curated; }
-                    }
+                        if (curated.gt(0) && keywordspos.length && !posfound || curated.lt(0) && posfound) {
+                            curated = curated.mul(this.param('pri.listen.nopos'));
+                        }
+                        if (curated.gt(0) && negfound || curated.lt(0) && keywordsneg.length && !negfound) {
+                            curated = curated.mul(this.param('pri.listen.yesneg'));
+                        }
 
-                    clisten = clisten.add(curated);
+                        if (trace) { listenerComponents["withkeywords." + listener] = curated; }
+
+                        //Skip attenuation
+                        if (curated.gt(0)) {
+                            const skipfactor = await this.calculateSkipMitigation(song.hash, listener, skipdata, now);
+                            curated = curated.mul(skipfactor);
+                            if (trace && skipfactor.lt(1)) { listenerComponents["withskips." + listener] = curated; }
+                        }
+
+                        return {curated, listenerComponents};
+                    })());
+                }
+                const listenerResults = await Promise.all(listenerRequests);
+                for (const result of listenerResults) {
+                    if (!result) { continue; }
+                    Object.assign(components, result.listenerComponents);
+                    clisten = clisten.add(result.curated);
                 }
 
                 //Slide
-                for (const listener of listeners) {
-                    const slide = await this.calculateListenerSlide(listener);
-                    if (trace) { components["slide." + listener] = slide; }
-                    clisten = clisten.mul(slide.gt(1) ? pow(slide, this.param('pri.listen.slide'), DECIMALS) : 1);
+                {
+                    const items = Array.from(listeners);
+                    const requests = [];
+                    for (const listener of items) {
+                        requests.push(this.calculateListenerSlide(listener));
+                    }
+                    const values = await Promise.all(requests);
+                    for (const [index, listener] of items.entries()) {
+                        const slide = values[index];
+                        if (trace) { components["slide." + listener] = slide; }
+                        clisten = clisten.mul(slide.gt(1) ? pow(slide, this.param('pri.listen.slide'), DECIMALS) : 1);
+                    }
                 }
 
                 priority = priority.add(clisten);
