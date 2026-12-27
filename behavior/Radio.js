@@ -15,7 +15,7 @@ const FFMPEG_PCM_ARGUMENTS = ['-analyzeduration', '0', '-loglevel', '0', '-f', '
 
 
 function pow(base, exp, dec) {
-    if (N(base).eq(0)) return N(0);
+    if (N(base).eq(0)) { return N(0); }
     return exactPow(base, exp, dec);
 }
 
@@ -53,7 +53,7 @@ function createAudioResourceAndSeek(input, options) {
     }
 
     const transformerPipeline = [edgeArbitraryToRaw];
-    if (options.inlineVolume) transformerPipeline.push(volumeTransformer);
+    if (options.inlineVolume) { transformerPipeline.push(volumeTransformer); }
     transformerPipeline.push(edgeRawToOpus);
 
     const streams = transformerPipeline.map((edge) => edge.transformer(input));
@@ -284,11 +284,11 @@ export default class Radio extends Behavior {
     }
     
     get listeners() {
-        let me = this.denv.server.members.me;
-        if (me.voice.mute) return [];
-        let dchan = this.dchan;
-        if (!dchan) return [];
-        return [...dchan.members.filter((member) => member.id != me.id && !member.voice.deaf).values()];
+        const me = this.denv.server.members.me;
+        if (me.voice.mute) { return []; }
+        const dchan = this.dchan;
+        if (!dchan) { return []; }
+        return [...dchan.members.filter((member) => member.id !== me.id && !member.voice.deaf).values()];
     }
     
     get playing() {
@@ -309,10 +309,10 @@ export default class Radio extends Behavior {
     
     
     initialize(opt) {
-        if (!super.initialize(opt)) return false;        
+        if (!super.initialize(opt)) { return false; }
         
         this._userdata = this.loadData();
-        if (this._userdata === false) return false;
+        if (this._userdata === false) { return false; }
         
         
         this._channel = this.param('channel');
@@ -341,15 +341,15 @@ export default class Radio extends Behavior {
         //Register Discord callbacks
         
         this.denv.client.on("voiceStateUpdate", async (oldState, state) => {
-            if (state.guild.id != this.denv.server.id) return;
+            if (state.guild.id !== this.denv.server.id) { return; }
             
-            let myid = this.denv.server.members.me.id;
-            let llisteners = this.listeners.length;
+            const myid = this.denv.server.members.me.id;
+            const llisteners = this.listeners.length;
             let dchanid = null;
-            if (this.dchan) dchanid = this.dchan.id;
+            if (this.dchan) { dchanid = this.dchan.id; }
             
-            if (oldState.channelId != dchanid && state.channelId == dchanid) {
-                if (state.id == myid) {
+            if (oldState.channelId !== dchanid && state.channelId === dchanid) {
+                if (state.id === myid) {
                     if (llisteners) {
                         //I joined the channel
                         await this.resumeSong() || await this.playSong();
@@ -382,10 +382,10 @@ export default class Radio extends Behavior {
                 }
             }
             
-            if (oldState.channelId == dchanid && state.channelId != dchanid) {
-                if (state.id == myid) {
+            if (oldState.channelId === dchanid && state.channelId !== dchanid) {
+                if (state.id === myid) {
                     //I left the channel
-                    if (!this._pause) await this.stopSong();
+                    if (!this._pause) { await this.stopSong(); }
                 } else {
 
                     if (this.param('announcejoins')) {
@@ -394,7 +394,7 @@ export default class Radio extends Behavior {
 
                     this.autowithdraw(state.id);
                     this.clearautoend(state.id);
-                    if (this._nopreference[state.id]) delete this._nopreference[state.id];
+                    if (this._nopreference[state.id]) { delete this._nopreference[state.id]; }
                     if (!llisteners) {
                         //Last listener left the channel
                         this.pauseSong();
@@ -403,7 +403,7 @@ export default class Radio extends Behavior {
                 }
             }
             
-            if (state.id == myid) {
+            if (state.id === myid) {
                 if (!oldState.mute && state.mute) {
                     //I was muted
                     this.pauseSong();
@@ -420,10 +420,10 @@ export default class Radio extends Behavior {
                         this.vc.disconnect();
                     }
                 } else if (oldState.deaf && !state.deaf) {
-                    if (this._skipper[state.id] && state.channelId == dchanid) {
+                    if (this._skipper[state.id] && state.channelId === dchanid) {
                         //Skipper tried to undeafen themselves... Nah
                         state.setDeaf(true);
-                    } else if (llisteners == 1) {
+                    } else if (llisteners === 1) {
                         //First listener was undeafened
                         this.joinDchan()
                             .catch((reason) => {
@@ -437,18 +437,18 @@ export default class Radio extends Behavior {
         
         
         this.denv.client.on('presenceUpdate', (oldPresence, presence) => {
-            if (presence.guild.id != this.denv.server.id) return;
+            if (presence.guild.id !== this.denv.server.id) { return; }
             
-            if (!oldPresence) return;
+            if (!oldPresence) { return; }
             
-            if (oldPresence.status != "offline" && presence.status == "offline") {
+            if (oldPresence.status !== "offline" && presence.status === "offline") {
                 this.withdraw(presence.userId);
             }
         });
         
         this.denv.client.on("guildMemberRemove", (member) => {
-            if (!member.presence || member.presence.status == "offline") return;
-            if (member.guild.id != this.denv.server.id) return;
+            if (!member.presence || member.presence.status === "offline") { return; }
+            if (member.guild.id !== this.denv.server.id) { return; }
             this.withdraw(member.user.id);
         });
         
@@ -456,7 +456,7 @@ export default class Radio extends Behavior {
         //Register module integrations
         
         this.grabber.registerParserFilter("$NUMBER", /^[$]([0-9]+)?$/, (str, match, userid) => {
-            if ((!match[1] || match[1] == "0") && this._play) return this._play.hash;
+            if ((!match[1] || match[1] === "0") && this._play) { return this._play.hash; }
             if (match[1] && this._history[match[1] - 1]) {
                 return this._history[match[1] - 1].hash;
             }
@@ -511,15 +511,15 @@ export default class Radio extends Behavior {
             ]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
         
-            if (!this.playing || this._skipper[userid] || !this.islistener(userid)) return true;
+            if (!this.playing || this._skipper[userid] || !this.islistener(userid)) { return true; }
             
-            let listeners = this.listeners;
+            const listeners = this.listeners;
             
-            let cskippers = Object.keys(this._skipper).length;
+            const cskippers = Object.keys(this._skipper).length;
             let clisteners = listeners.length;
             
-            for (let skipperid in this._skipper) {
-                if (!listeners.find(item => item.id == skipperid)) {
+            for (const skipperid in this._skipper) {
+                if (!listeners.find(item => item.id === skipperid)) {
                     clisteners += 1;
                 }
             }
@@ -530,17 +530,17 @@ export default class Radio extends Behavior {
             
             if (cskippers >= clisteners - 1) {
                 let skipdata = await this.grabber.getSongMeta(this._play.hash, this.metaprefix + ".skipped");
-                if (!skipdata) skipdata = {};
+                if (!skipdata) { skipdata = {}; }
                 
-                let now = moment().unix();
+                const now = moment().unix();
                 skipdata[now] = Object.keys(this._skipper);
                 await this.grabber.setSongMeta(this._play.hash, this.metaprefix + ".skipped", skipdata);
 
                 let skips = await this.grabber.getSongMeta(this._play.hash, this.metaprefix + ".skips");
-                if (!skips) skips = 1; else skips += 1;
+                if (!skips) { skips = 1; } else { skips += 1; }
                 await this.grabber.setSongMeta(this._play.hash, this.metaprefix + ".skips", skips);
 
-                let song = this._play;
+                const song = this._play;
 
                 await this.stopSong();
 
@@ -572,21 +572,21 @@ export default class Radio extends Behavior {
                 return true;
             }
             
-            if (!args.counter) args.counter = 1;
+            if (!args.counter) { args.counter = 1; }
             
-            if (args.counter == 'check') {
+            if (args.counter === 'check') {
                 ep.reply(this._userremaining[userid] !== undefined ? 'Remaining songs: ' + this._userremaining[userid] : 'You have not set an end counter.');
                 return true;
             }
             
-            if (args.counter == 'cancel') args.counter = 0;
-            let counter = parseInt(args.counter);
+            if (args.counter === 'cancel') { args.counter = 0; }
+            const counter = parseInt(args.counter);
             if (isNaN(counter)) {
                 ep.reply('The argument must be a number, cancel or check.');
                 return true;
             }
       
-            if (counter == 0 && this._userremaining[userid] !== undefined) {
+            if (counter === 0 && this._userremaining[userid] !== undefined) {
                 delete this._userremaining[userid];
             } else if (counter > 0) {
                 this._userremaining[userid] = counter;
@@ -635,20 +635,20 @@ export default class Radio extends Behavior {
             }
 
             if (args.channelid) {
-                let newchan = this.denv.server.channels.cache.get(args.channelid);
-                if (!newchan || newchan.type != ChannelType.GuildVoice) {
+                const newchan = this.denv.server.channels.cache.get(args.channelid);
+                if (!newchan || newchan.type !== ChannelType.GuildVoice) {
                     ep.reply('There is no voice channel with the specified ID.');
                     return true;
                 }
                 this._channel = args.channelid;
             } else {
-                let me = this.denv.server.members.cache.get(userid);
+                const me = this.denv.server.members.cache.get(userid);
                 if (me && me.voice.channelId) {
                     this._channel = me.voice.channelId;
                 }
             }
             
-            if (!this.dchan || this.dchan.type != ChannelType.GuildVoice) {
+            if (!this.dchan || this.dchan.type !== ChannelType.GuildVoice) {
                 ep.reply("The voice channel could not be found. Please specify the ID of an existing voice channel.");
                 return true;
             }
@@ -677,7 +677,7 @@ export default class Radio extends Behavior {
             permissions: [permAdmin, permMod]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let volume = parseFloat(args.volume);
+            const volume = parseFloat(args.volume);
             if (isNaN(volume) || volume < 0 || volume > 1) {
                 ep.reply('Please specify a number between 0.0 and 1.0 .');
                 return true;
@@ -695,7 +695,7 @@ export default class Radio extends Behavior {
             permissions: [permAdmin, permMod]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            if (this._disabled) return true;
+            if (this._disabled) { return true; }
         
             this.stopSong();
             //By just ending the current song, the next song is played normally
@@ -704,14 +704,14 @@ export default class Radio extends Behavior {
         });
         
         
-        let requestcommand = (demand) => async (env, type, userid, channelid, command, args, handle, ep) => {
+        const requestcommand = (demand) => async (env, type, userid, channelid, command, args, handle, ep) => {
         
             let arg = args.hashoroffset.join(" ");
             if (args.hashoroffset.length > 1 && !arg.match(/^\(.*\)$/)) {
                 arg = '(' + arg + ')';
             }
         
-            let hash = await this.grabber.bestSongForHashArg(arg, userid);
+            const hash = await this.grabber.bestSongForHashArg(arg, userid);
             if (hash === false) {
                 ep.reply('Offset not found in recent history.');
                 return true;
@@ -723,7 +723,7 @@ export default class Radio extends Behavior {
                 return true;
             }
             
-            let song = await this.grabber.hashSong(hash);
+            const song = await this.grabber.hashSong(hash);
             if (!this.enqueue(song, userid, demand)) {
                 ep.reply('The queue is full or the song is already in the queue.');
                 return true;
@@ -754,7 +754,7 @@ export default class Radio extends Behavior {
             description: 'Withdraws all your requests from the queue.'
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let result = this.withdraw(userid);
+            const result = this.withdraw(userid);
             if (result) {
                 ep.reply('Removed your ' + (result > 1 ? result + ' requests' : 'request') + ' from the queue.');
             } else {
@@ -780,9 +780,9 @@ export default class Radio extends Behavior {
             }
         
             for (let i = 0; i < this._queue.length; i++) {
-                let song = this._queue[i].song;
-                let width = String(this.param('queuesize')).length;        //
-                let pos = ('0'.repeat(width) + String(i+1)).slice(-width); //0-padded i
+                const song = this._queue[i].song;
+                const width = String(this.param('queuesize')).length;        //
+                const pos = ('0'.repeat(width) + String(i+1)).slice(-width); //0-padded i
                 ep.reply('`[' + pos + '] #' + song.hash + ' ' + song.name + (song.author ? ' (' + song.author + ')' : '') + '`');
             }
         
@@ -800,10 +800,10 @@ export default class Radio extends Behavior {
             }
 
             for (let i = 0; i < this._history.length; i++) {
-                let song = this._history[i];
-                if (!song) continue;
-                let width = String(this.param('historysize')).length;        //
-                let pos = ('0'.repeat(width) + String(i+1)).slice(-width);   //0-padded i
+                const song = this._history[i];
+                if (!song) { continue; }
+                const width = String(this.param('historysize')).length;        //
+                const pos = ('0'.repeat(width) + String(i+1)).slice(-width);   //0-padded i
                 ep.reply('`[$' + pos + '] #' + song.hash + ' ' + song.name + (song.author ? ' (' + song.author + ')' : '') + '`');
             }
         
@@ -837,9 +837,9 @@ export default class Radio extends Behavior {
             args: ['hashoroffset', true]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let arg = args.hashoroffset.join(" ");
+            const arg = args.hashoroffset.join(" ");
             
-            let hash = await this.grabber.bestSongForHashArg(arg);
+            const hash = await this.grabber.bestSongForHashArg(arg);
             if (hash === false) {
                 ep.reply('Offset not found in recent history.');
                 return true;
@@ -851,13 +851,13 @@ export default class Radio extends Behavior {
                 return true;
             }
             
-            let prioritycomponents = await this.songPriority(await this.grabber.hashSong(hash), this.listeners.map(listener => listener.id), false, false, true);
+            const prioritycomponents = await this.songPriority(await this.grabber.hashSong(hash), this.listeners.map(listener => listener.id), false, false, true);
             
-            for (let cname in prioritycomponents) {
+            for (const cname in prioritycomponents) {
                 ep.reply('`' + cname + ' = ' + prioritycomponents[cname].toString() + '`');
             }
 
-            let queuepos = this._queue.findIndex(item => item.song.hash == hash);
+            const queuepos = this._queue.findIndex(item => item.song.hash === hash);
             if (queuepos > -1) {
                 ep.reply('`Queued in position ' + queuepos + ' .`');
             }
@@ -896,8 +896,8 @@ export default class Radio extends Behavior {
                 curators[userid] = true;
             }
 
-            let curatorsresolved = [];
-            for (let curatorid in curators) {
+            const curatorsresolved = [];
+            for (const curatorid in curators) {
                 curatorsresolved.push([env.idToDisplayName(curatorid), curators[curatorid]]);
             }
 
@@ -925,10 +925,10 @@ export default class Radio extends Behavior {
                 return true;
             }
 
-            let targetuser = args.targetuser.join(" ");
+            const targetuser = args.targetuser.join(" ");
             let targetid = await env.displayNameToId(targetuser);
             if (!targetid) {
-                if (env.idToDisplayName(targetuser) != targetuser) {
+                if (env.idToDisplayName(targetuser) !== targetuser) {
                     targetid = targetuser;
                 } else {
                     ep.reply("User not found.");
@@ -956,10 +956,10 @@ export default class Radio extends Behavior {
                 return true;
             }
 
-            let targetuser = args.targetuser.join(" ");
+            const targetuser = args.targetuser.join(" ");
             let targetid = await env.displayNameToId(targetuser);
             if (!targetid) {
-                if (env.idToDisplayName(targetuser) != targetuser) {
+                if (env.idToDisplayName(targetuser) !== targetuser) {
                     targetid = targetuser;
                 } else {
                     ep.reply("User not found.");
@@ -983,7 +983,7 @@ export default class Radio extends Behavior {
             ]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let targetuser = args.targetuser.join(" ");
+            const targetuser = args.targetuser.join(" ");
             let targetid = await env.displayNameToId(targetuser);
             if (!targetid) {
                 targetid = targetuser;
@@ -1012,27 +1012,27 @@ export default class Radio extends Behavior {
 
             let curatorlist = args.newlist.join(" ").split(/;|\n/);
 
-            if (!curatorlist.length || curatorlist.length == 1 && curatorlist[0] == "") {
+            if (!curatorlist.length || curatorlist.length === 1 && curatorlist[0] === "") {
                 curatorlist.push(userid);
-            } else if (curatorlist.length == 1 && curatorlist[0] == "-") {
+            } else if (curatorlist.length === 1 && curatorlist[0] === "-") {
                 curatorlist = [];
             }
 
-            let resolvedcurators = [];
+            const resolvedcurators = [];
 
             //Validate curators and convert to IDs
             for (let curcandidate of curatorlist) {
                 let mode = true;
                 curcandidate = curcandidate.trimLeft().trimRight();
-                if (!curcandidate) continue;
-                if (curcandidate.substr(0, 1) == '-') mode = false;
-                if (curcandidate.substr(0, 1) == '-' || curcandidate.substr(0, 1) == '+') {
+                if (!curcandidate) { continue; }
+                if (curcandidate.substr(0, 1) === '-') { mode = false; }
+                if (curcandidate.substr(0, 1) === '-' || curcandidate.substr(0, 1) === '+') {
                     curcandidate = curcandidate.substr(1);
                 }
 
                 let targetid = await env.displayNameToId(curcandidate);
                 if (!targetid) {
-                    if (env.idToDisplayName(curcandidate) != curcandidate) {
+                    if (env.idToDisplayName(curcandidate) !== curcandidate) {
                         targetid = curcandidate;
                     } else {
                         ep.reply("User not found: " + curcandidate + ". Operation aborted.");
@@ -1049,18 +1049,18 @@ export default class Radio extends Behavior {
             }
 
             //Clear list of curators
-            this.clearCurators(userid, resolvedcurators.length == 0);
+            this.clearCurators(userid, resolvedcurators.length === 0);
 
             //Add curators
-            for (let curator of resolvedcurators) {
+            for (const curator of resolvedcurators) {
                 this.addCurator(userid, curator[0], curator[1]);
             }
 
-            if (resolvedcurators.length == 0) {
+            if (resolvedcurators.length === 0) {
                 this._userdata.save();
                 ep.reply("Curator list successfully cleared.");
             } else {
-                ep.reply("Curator set to the specified user" + (resolvedcurators.length != 1 ? "s" : "") + ".");
+                ep.reply("Curator set to the specified user" + (resolvedcurators.length !== 1 ? "s" : "") + ".");
             }
 
             return true;
@@ -1079,8 +1079,8 @@ export default class Radio extends Behavior {
                 keywords = this._userdata[userid].keywords;
             }
 
-            let keywordsresolved = [];
-            for (let keyword in keywords) {
+            const keywordsresolved = [];
+            for (const keyword in keywords) {
                 keywordsresolved.push([keyword, keywords[keyword]]);
             }
 
@@ -1164,7 +1164,7 @@ export default class Radio extends Behavior {
                 profiles = this._userdata[userid].saved;
             }
 
-            let profileslist = Object.keys(profiles);
+            const profileslist = Object.keys(profiles);
 
             if (!profileslist.length) {
                 ep.reply("You don't have any saved profiles.");
@@ -1182,7 +1182,7 @@ export default class Radio extends Behavior {
             args: ["name"]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let name = args.name.toLowerCase().trimLeft().trimRight();
+            const name = args.name.toLowerCase().trimLeft().trimRight();
 
             if (this._userdata[userid] && this._userdata[userid].saved && this._userdata[userid].saved[name]) {
                 ep.reply("There already exists a profile with this name. If you want to replace it, erase the old profile first.");
@@ -1237,17 +1237,17 @@ export default class Radio extends Behavior {
     //Discord stuff
 
     announce(msg) {
-        if (!this.param('announcechannel')) return false;
+        if (!this.param('announcechannel')) { return false; }
         this.denv.msg(this.param('announcechannel'), msg);
         return true;
     }
 
     joinDchan() {
-        if (this._disabled) return Promise.reject("Radio is disabled.");
-        if (!this.listeners.length) return Promise.reject("No listeners.");
-        if (!this.dchan || this.dchan.type != ChannelType.GuildVoice) return Promise.reject("Voice channel not found.");
+        if (this._disabled) { return Promise.reject("Radio is disabled."); }
+        if (!this.listeners.length) { return Promise.reject("No listeners."); }
+        if (!this.dchan || this.dchan.type !== ChannelType.GuildVoice) { return Promise.reject("Voice channel not found."); }
         return new Promise((resolve, reject) => {
-            let voiceConnection = joinVoiceChannel({
+            const voiceConnection = joinVoiceChannel({
                 adapterCreator: this.denv.server.voiceAdapterCreator,
                 guildId: this.denv.server.id,
                 channelId: this.dchan.id,
@@ -1295,12 +1295,12 @@ export default class Radio extends Behavior {
         let userid = null;
         if (!song) {
             song = await this.dequeue(true);
-            if (!song) return false;
+            if (!song) { return false; }
             userid = song[1];
             song = song[0];
         }
         
-        if (!song || !song.hash) return false;
+        if (!song || !song.hash) { return false; }
                 
         this.log('Playing song: ' + song.hash);
         
@@ -1312,17 +1312,17 @@ export default class Radio extends Behavior {
 
             //This block is for displaying likes in the announcement channel
             let likespart = '';
-            let songrank = this.songrank;
+            const songrank = this.songrank;
             if (songrank) {
-                let likes = await songrank.getAllSongLikes(song.hash);
+                const likes = await songrank.getAllSongLikes(song.hash);
                 if (Object.keys(likes).length > 0) {
-                    let listeners = this.listeners.map((member) => member.id);
+                    const listeners = this.listeners.map((member) => member.id);
                     let listenerlikes = [];
                     let otherlikes = [];    
-                    let icons = songrank.likeabilityIcons;
-                    for (let userid in likes) {
-                        let icon = icons[likes[userid]];
-                        if (!icon) continue;
+                    const icons = songrank.likeabilityIcons;
+                    for (const userid in likes) {
+                        const icon = icons[likes[userid]];
+                        if (!icon) { continue; }
                         if (listeners.indexOf(userid) > -1) {
                             listenerlikes.push(':' + icon + ':');
                         } else {
@@ -1332,7 +1332,7 @@ export default class Radio extends Behavior {
                     if (listenerlikes.length > 8) {
                         listenerlikes = listenerlikes.reduce((acc, value) => acc[value] = (acc[value] ? acc[value] + 1 : 1), {});
                         likespart += ' **[**';
-                        for (icon in listenerlikes) {
+                        for (const icon in listenerlikes) {
                             likespart += listenerlikes[icon] + 'x' + emoji.shortnameToUnicode(icon) + ' ';
                         }
                         likespart = likespart.trimRight() + '**]** ';
@@ -1341,7 +1341,7 @@ export default class Radio extends Behavior {
                     }
                     if (otherlikes.length > 8) {
                         otherlikes = otherlikes.reduce((acc, value) => acc[value] = (acc[value] ? acc[value] + 1 : 1), {});
-                        for (icon in otherlikes) {
+                        for (const icon in otherlikes) {
                             likespart += otherlikes[icon] + 'x' + emoji.shortnameToUnicode(icon) + ' ';
                         }
                     } else if (otherlikes.length) {
@@ -1360,21 +1360,21 @@ export default class Radio extends Behavior {
         }
         
         let att = 1.0;
-        let ref = this.param('referenceloudness');
+        const ref = this.param('referenceloudness');
         if (!isNaN(ref) && ref < 0) {
             if (song.loudness && song.loudness > ref) {  //Both negative numbers
                 att = Math.min(Math.pow(10, (ref - song.loudness + (song.tweak || 0)) / 20), 1.0);
             }
         }
-        let volume = this._volume * att;
+        const volume = this._volume * att;
 
-        let audioResource = createAudioResourceAndSeek(await this.grabber.songPathByHash(song.hash), {
-            inlineVolume: volume != 1,
+        const audioResource = createAudioResourceAndSeek(await this.grabber.songPathByHash(song.hash), {
+            inlineVolume: volume !== 1,
             metadata: { hash: song.hash },
             seekTo: seek || undefined
         });
 
-        if (volume != 1) audioResource.volume.setVolume(volume);
+        if (volume !== 1) { audioResource.volume.setVolume(volume); }
         
         await this.grabber.setAdditionalStats(this.metaprefix + '.playing', song.hash);
         this._play = song;
@@ -1383,11 +1383,11 @@ export default class Radio extends Behavior {
         
             this.abortskip();
         
-            let ender = () => {
-                let llisteners = this.listeners.length;
-                let decreases = this.decreaseremaining();
+            const ender = () => {
+                const llisteners = this.listeners.length;
+                const decreases = this.decreaseremaining();
                 Promise.all(decreases).then(() => {
-                    if (decreases.length >= llisteners) return; 
+                    if (decreases.length >= llisteners) { return; }
             
                     if (this._play) {
                         this.remember(this._play);
@@ -1445,7 +1445,7 @@ export default class Radio extends Behavior {
             return this.stopSong();
         }
         
-        let pausetime = this._seek + this.playTime;
+        const pausetime = this._seek + this.playTime;
         
         this.log('Pausing song: ' + this._play.hash + ' at ' + pausetime);
         
@@ -1466,12 +1466,12 @@ export default class Radio extends Behavior {
     }
     
     async resumeSong() {
-        if (!this._pause) return false;
+        if (!this._pause) { return false; }
         
         this.log('Preparing to resume song: ' + this._pause[0].hash + ' at ' + this._pause[1]);
         
-        let song = this._pause[0];
-        let seek = this._pause[1];
+        const song = this._pause[0];
+        const seek = this._pause[1];
         
         this._pause = null;
         
@@ -1494,8 +1494,8 @@ export default class Radio extends Behavior {
     //Control the queue of pending/upcoming songs
     
     enqueue(song, userid, demand) {
-        if (!song) return false;
-        if (this._queue.find(item => item.song.hash == song.hash)) return false;
+        if (!song) { return false; }
+        if (this._queue.find(item => item.song.hash === song.hash)) { return false; }
         
         if (demand) {
             this._queue.unshift({
@@ -1506,9 +1506,9 @@ export default class Radio extends Behavior {
             return true;
         }
         
-        let countbyuser = {};
+        const countbyuser = {};
         let max = 0;
-        for (let item of this._queue) {
+        for (const item of this._queue) {
             if (!countbyuser[item.userid]) {
                 countbyuser[item.userid] = 1;
                 max = Math.max(max, 1);
@@ -1518,13 +1518,13 @@ export default class Radio extends Behavior {
             }
         }
         
-        let newitem = {
+        const newitem = {
             song: song,
             userid: userid
         };
         
         if (!max || countbyuser[userid] >= max) {
-            if (this._queue.length >= this.param('queuesize')) return false;
+            if (this._queue.length >= this.param('queuesize')) { return false; }
             this._queue.push(newitem);
         } else {
             this._queue.splice(((countbyuser[userid] || 0) + 1) * Object.keys(countbyuser).length, 0, newitem);
@@ -1537,15 +1537,15 @@ export default class Radio extends Behavior {
     }
     
     async dequeue(getrequester) {
-        let listeners = this.listeners.map((listener) => listener.id);
+        const listeners = this.listeners.map((listener) => listener.id);
     
-        let usequeue = (this._queue.length ? randomInt(MAX_PRECISION_DECIMALS) / MAX_PRECISION_DECIMALS < this.param('pri.queue.chance') : false);
-        let novelties = await this.isThereANovelty(listeners);
-        let usenovelty = (novelties ? randomInt(MAX_PRECISION_DECIMALS) / MAX_PRECISION_DECIMALS < this.param('pri.novelty.chance') : false);
+        const usequeue = (this._queue.length ? randomInt(MAX_PRECISION_DECIMALS) / MAX_PRECISION_DECIMALS < this.param('pri.queue.chance') : false);
+        const novelties = await this.isThereANovelty(listeners);
+        const usenovelty = (novelties ? randomInt(MAX_PRECISION_DECIMALS) / MAX_PRECISION_DECIMALS < this.param('pri.novelty.chance') : false);
 
-        let priorities = {}, tostats = {};
-        for (let hash of await this.grabber.everySong()) {
-            let priority = await this.songPriority(await this.grabber.hashSong(hash), listeners, usequeue, usenovelty);
+        const priorities = {}, tostats = {};
+        for (const hash of await this.grabber.everySong()) {
+            const priority = await this.songPriority(await this.grabber.hashSong(hash), listeners, usequeue, usenovelty);
             priorities[hash] = priority;
             tostats[hash] = priority.toNumber();
         }
@@ -1554,26 +1554,26 @@ export default class Radio extends Behavior {
         await this.grabber.setAdditionalStats(this.metaprefix + '.latestnovelties', novelties || []);
         
         let sum = N(0);
-        let candidates = [];
-        for (let hash in priorities) {
-            if (!priorities[hash]) continue;
+        const candidates = [];
+        for (const hash in priorities) {
+            if (!priorities[hash]) { continue; }
             sum = sum.add(priorities[hash]);
             candidates.push([hash, sum]);
         }
         
-        if (!candidates.length) return null;
+        if (!candidates.length) { return null; }
         
-        let pick = N(randomInt(sum.mul(MAX_PRECISION_DECIMALS).floor().toNumber())).div(MAX_PRECISION_DECIMALS);
+        const pick = N(randomInt(sum.mul(MAX_PRECISION_DECIMALS).floor().toNumber())).div(MAX_PRECISION_DECIMALS);
         let selection = null;
-        for (let item of candidates) {
+        for (const item of candidates) {
             selection = item;
-            if (pick.lt(item[1])) break;
+            if (pick.lt(item[1])) { break; }
         }
-        if (!selection) selection = candidates[candidates.length - 1];
+        if (!selection) { selection = candidates[candidates.length - 1]; }
         
-        let hash = selection[0];
+        const hash = selection[0];
         
-        let index = this._queue.findIndex(item => item.song.hash == hash);
+        const index = this._queue.findIndex(item => item.song.hash === hash);
         let userid = null;
         if (index > -1) {
             userid = this._queue[index].userid;
@@ -1590,9 +1590,9 @@ export default class Radio extends Behavior {
     }
     
     withdraw(userid, fromauto) {
-        let newqueue = this._queue.filter((item) => item.userid != userid);
+        const newqueue = this._queue.filter((item) => item.userid !== userid);
         let result = 0;
-        if (newqueue.length != this._queue.length) {
+        if (newqueue.length !== this._queue.length) {
             result = this._queue.length - newqueue.length;
             this.log('User ' + userid + ' withdrew from the queue. Removed ' + result + ' song(s).');
             this._queue = newqueue;
@@ -1606,7 +1606,7 @@ export default class Radio extends Behavior {
     }
     
     autowithdraw(userid) {
-        if (this._pendingwithdraw[userid]) return;
+        if (this._pendingwithdraw[userid]) { return; }
         this._pendingwithdraw[userid] = setTimeout(() => {
             this.withdraw(userid, true);
             this._pendingwithdraw[userid] = null;
@@ -1614,7 +1614,7 @@ export default class Radio extends Behavior {
     }
     
     stayafterall(userid) {
-        if (!this._pendingwithdraw[userid]) return;
+        if (!this._pendingwithdraw[userid]) { return; }
         clearTimeout(this._pendingwithdraw[userid]);
         this._pendingwithdraw[userid] = null;
     }
@@ -1630,15 +1630,15 @@ export default class Radio extends Behavior {
     
     abortskip() {
         if (this.dchan) {
-            let members = this.dchan.members;
-            for (let userid in this._skipper) {
+            const members = this.dchan.members;
+            for (const userid in this._skipper) {
                 if (members.get(userid) && members.get(userid).voice.deaf) {
                     members.get(userid).voice.setDeaf(false);
                     delete this._skipper[userid];
                 }
             }
         }
-        for (let userid in this._skipper) {
+        for (const userid in this._skipper) {
             this._undeafen[userid] = true;
         }
         this._skipper = {};
@@ -1647,17 +1647,17 @@ export default class Radio extends Behavior {
     //Decrease counters for automatically ending listening sessions
     
     decreaseremaining(ignoredeafs) {
-        let removals = [];
+        const removals = [];
         if (this.dchan) {
-            let members = this.dchan.members;
-            for (let userid in this._userremaining) {
+            const members = this.dchan.members;
+            for (const userid in this._userremaining) {
                 if (members.get(userid) && (ignoredeafs || !members.get(userid).voice.deaf)) {
                     
                     //Request removal
                     this._userremaining[userid] -= 1;
                     if (this._userremaining[userid] < 1) {
                         delete this._userremaining[userid];
-                        let promiseremoval = members.get(userid).voice.setChannel(null);
+                        const promiseremoval = members.get(userid).voice.setChannel(null);
                         removals.push(promiseremoval);
                     }
                     
@@ -1675,15 +1675,15 @@ export default class Radio extends Behavior {
             this._history = this._history.slice(0, this.param('historysize'));
         }
         
-        let plays = (await this.grabber.getSongMeta(song.hash, this.metaprefix + ".plays") || 0) + 1;
-        let now = moment().unix();
+        const plays = (await this.grabber.getSongMeta(song.hash, this.metaprefix + ".plays") || 0) + 1;
+        const now = moment().unix();
 
         await this.grabber.setSongMeta(song.hash, this.metaprefix + ".lastplayed", now);
         await this.grabber.setSongMeta(song.hash, this.metaprefix + ".plays", plays);
 
         let skipdata = await this.grabber.getSongMeta(song.hash, this.metaprefix + ".skipped");
         if (skipdata) {
-            for (let ts in skipdata) {
+            for (const ts in skipdata) {
                 if (now - ts > this.param('pri.listen.skiprange')) {
                     delete skipdata[ts];
                 }
@@ -1696,7 +1696,7 @@ export default class Radio extends Behavior {
 
         this._playscache[song.hash] = plays;
 
-        for (let listenerid of this.listeners.map((listener) => listener.id)) {
+        for (const listenerid of this.listeners.map((listener) => listener.id)) {
             if (!this._userlistened[listenerid]) {
                 this._userlistened[listenerid] = 1;
             } else {
@@ -1709,28 +1709,28 @@ export default class Radio extends Behavior {
     //Auxiliary
     
     islistener(userid) {
-        if (!this.dchan) return false;
-        let member = this.dchan.members.get(userid);
+        if (!this.dchan) { return false; }
+        const member = this.dchan.members.get(userid);
         return member && !member.voice.deaf;
     }
     
     
     secondsToHms(seconds) {
-        let h = Math.floor(seconds / 3600.0);
+        const h = Math.floor(seconds / 3600.0);
         seconds = seconds % 3600;
-        let m = Math.floor(seconds / 60.0);
+        const m = Math.floor(seconds / 60.0);
         seconds = seconds % 60;
         let result = ('0' + seconds).slice(-2);
         result = ('0' + m).slice(-2) + ':' + result;
-        if (h) result = ('0' + h).slice(-2) + ':' + result;
+        if (h) { result = ('0' + h).slice(-2) + ':' + result; }
         return result;
     }
     
     
     async unanimousOpinion(hash, listeners, likeability) {
-        if (!this.songrank) return false;
-        for (let listener of listeners) {
-            let listenerlik = await this.songrank.getSongLikeability(hash, listener);
+        if (!this.songrank) { return false; }
+        for (const listener of listeners) {
+            const listenerlik = await this.songrank.getSongLikeability(hash, listener);
             if (listenerlik === null || listenerlik === undefined || likeability > 0 && listenerlik < likeability || likeability < 0 && listenerlik > likeability) {
                 return false;
             }
@@ -1739,26 +1739,26 @@ export default class Radio extends Behavior {
     }
 
     async calculateListenerSlide(listener) {  //:N
-        if (!this.songrank) return N(0);
-        let userhistory = this._history.slice(0, this._userlistened[listener] || 0);
+        if (!this.songrank) { return N(0); }
+        const userhistory = this._history.slice(0, this._userlistened[listener] || 0);
 
         let curators = {};
-        if (!this._userdata[listener] || !this._userdata[listener].curators) curators[listener] = true;
-        else curators = this._userdata[listener].curators;
+        if (!this._userdata[listener] || !this._userdata[listener].curators) { curators[listener] = true; }
+        else { curators = this._userdata[listener].curators; }
 
         let slide = N(0);
         for (let i = 0; i < userhistory.length; i++) {
-            let song = userhistory[i];
+            const song = userhistory[i];
 
             let comp = N(0);
             if (Object.keys(curators).length) {
-                for (let curator in curators) {
+                for (const curator in curators) {
                     comp = comp.add(N(await this.songrank.computeSongRank(song.hash, [curator]) || 0).mul(curators[curator] ? 1 : -1));
                 }
                 comp = comp.div(Object.keys(curators).length);
             }
 
-            if (comp.lte(0)) comp = comp.sub("0.5");
+            if (comp.lte(0)) { comp = comp.sub("0.5"); }
             comp = comp.mul(-1).mul(pow(N(userhistory.length - i).mul(this.param('pri.listen.historysc')), this.param('pri.listen.history'), DECIMALS));
             slide = slide.add(comp);
         }
@@ -1766,17 +1766,17 @@ export default class Radio extends Behavior {
     }
 
     async playsRank(hash) {
-        let songs = await this.grabber.everySong();
-        if (Object.keys(this._playscache).length != songs.length) {
-            for (let songhash of songs) {
+        const songs = await this.grabber.everySong();
+        if (Object.keys(this._playscache).length !== songs.length) {
+            for (const songhash of songs) {
                 if (!this._playscache[songhash]) {
                     this._playscache[songhash] = (await this.grabber.getSongMeta(songhash, this.metaprefix + ".plays") || 0);
                 }
             }
         }
         let rank = 0;
-        let plays = this._playscache[hash];
-        for (let songhash in this._playscache) {
+        const plays = this._playscache[hash];
+        for (const songhash in this._playscache) {
             if (this._playscache[songhash] > plays) {
                 rank += 1;
             }
@@ -1785,39 +1785,39 @@ export default class Radio extends Behavior {
     }
 
     async calculateSkipMitigation(hash, listener, skipdata, now) {  //:N
-        if (!skipdata) skipdata = await this.grabber.getSongMeta(hash, this.metaprefix + ".skipped") || {};
-        if (!now) now = moment().unix();
+        if (!skipdata) { skipdata = await this.grabber.getSongMeta(hash, this.metaprefix + ".skipped") || {}; }
+        if (!now) { now = moment().unix(); }
         
         let mostrecent = 0;
-        for (let ts in skipdata) {
-            if (ts > mostrecent && now - ts < this.param('pri.listen.skiprange') && skipdata[ts].findIndex(skipper => skipper == listener) > -1) {
+        for (const ts in skipdata) {
+            if (ts > mostrecent && now - ts < this.param('pri.listen.skiprange') && skipdata[ts].findIndex(skipper => skipper === listener) > -1) {
                 mostrecent = ts;
             }
         }
 
-        if (!mostrecent) return N(1);
+        if (!mostrecent) { return N(1); }
 
         return pow(N(now - mostrecent).div(this.param('pri.listen.skiprange')), this.param('pri.listen.skipbias'), DECIMALS).mul(N(1).sub(this.param('pri.listen.skipfact'))).add(this.param('pri.listen.skipfact'));
     }
 
     async isNovelty(hash, songcount) {
-        if (!songcount) songcount = (await this.grabber.everySong()).length;
-        let seen = await this.grabber.getSongMeta(hash, "seen");
-        if (!seen || moment().unix() - seen[0] > this.param('pri.novelty.duration')) return false;
-        if ((await this.grabber.getSongMeta(hash, this.metaprefix + ".plays") || 0) > this.param("pri.novelty.breaker")) return false;
+        if (!songcount) { songcount = (await this.grabber.everySong()).length; }
+        const seen = await this.grabber.getSongMeta(hash, "seen");
+        if (!seen || moment().unix() - seen[0] > this.param('pri.novelty.duration')) { return false; }
+        if ((await this.grabber.getSongMeta(hash, this.metaprefix + ".plays") || 0) > this.param("pri.novelty.breaker")) { return false; }
         return true;
     }
 
     async isThereANovelty(listeners) {
-        let everysong = await this.grabber.everySong();
-        let songrank = this.songrank;
-        let novelties = [];
-        for (let hash of everysong) {
+        const everysong = await this.grabber.everySong();
+        const songrank = this.songrank;
+        const novelties = [];
+        for (const hash of everysong) {
             if (await this.isNovelty(hash, everysong.length)) {
 
                 let voted = 0;
                 if (songrank && listeners) {
-                    for (let listenerid of listeners) {
+                    for (const listenerid of listeners) {
                         if (await songrank.getSongLikeability(hash, listenerid)) {
                             voted += 1;
                         }
@@ -1829,12 +1829,12 @@ export default class Radio extends Behavior {
                 }
             }
         }
-        if (novelties.length) return novelties;
+        if (novelties.length) { return novelties; }
         return false;
     }
 
     findKeywordsInSong(song, keywords) {
-        for (let keyword of keywords) {
+        for (const keyword of keywords) {
             if (song.name && song.name.toLowerCase().indexOf(keyword) > -1
                     || song.author && song.author.toLowerCase().indexOf(keyword) > -1
                     || song.album && song.album.toLowerCase().indexOf(keyword) > -1
@@ -1848,68 +1848,68 @@ export default class Radio extends Behavior {
     
     async songPriority(song, listeners, usequeue, usenovelty, trace) {  //:N
         let priority = N(this.param('pri.base'));
-        let components = {base: priority};
-        let songcount = (await this.grabber.everySong()).length;
-        let now = moment().unix();
+        const components = {base: priority};
+        const songcount = (await this.grabber.everySong()).length;
+        const now = moment().unix();
         
-        let prelisteners = (listeners || []);
+        const prelisteners = (listeners || []);
         listeners = [];
-        for (let userid of prelisteners) {
-            if (this._nopreference[userid]) continue;
+        for (const userid of prelisteners) {
+            if (this._nopreference[userid]) { continue; }
             listeners.push(userid);
         }
 
-        let skipdata = await this.grabber.getSongMeta(song.hash, this.metaprefix + ".skipped") || {};
+        const skipdata = await this.grabber.getSongMeta(song.hash, this.metaprefix + ".skipped") || {};
         
         
         //Rank-based components
         
-        let songrank = this.songrank;
+        const songrank = this.songrank;
         
         if (songrank) {
             //Global rank
-            let calcrank = await songrank.computeSongRank(song.hash, null, true);
+            const calcrank = await songrank.computeSongRank(song.hash, null, true);
             let crank = N(String(calcrank.rank) || 0);
-            if (calcrank.users.length) crank = crank.div(calcrank.users.length);
+            if (calcrank.users.length) { crank = crank.div(calcrank.users.length); }
             crank = crank.mul(this.param('pri.rank'));
             priority = priority.add(crank);
-            if (trace) components.rank = crank;
+            if (trace) { components.rank = crank; }
             
             //Listener components
             if (listeners.length) {
                 let clisten = N(0);
 
-                for (let listener of listeners) {
+                for (const listener of listeners) {
                     let curated = N(0);
 
                     //Base rank for each listener (from curators)
                     let curators = {};
-                    if (!this._userdata[listener] || !this._userdata[listener].curators) curators[listener] = true;
-                    else curators = this._userdata[listener].curators;
-                    if (!Object.keys(curators).length) continue;
+                    if (!this._userdata[listener] || !this._userdata[listener].curators) { curators[listener] = true; }
+                    else { curators = this._userdata[listener].curators; }
+                    if (!Object.keys(curators).length) { continue; }
 
-                    for (let curator in curators) {
+                    for (const curator in curators) {
                         curated = curated.add(N(String(await songrank.computeSongRank(song.hash, [curator])) || 0).mul(curators[curator] ? 1 : -1));
                     }
                     curated = curated.div(Object.keys(curators).length);
                     curated = curated.mul(this.param('pri.listen'));
                     curated = curated.div(listeners.length);
 
-                    if (trace) components["listener." + listener] = curated;
+                    if (trace) { components["listener." + listener] = curated; }
 
                     //Keyword attenuation
-                    let keywordspos = [];
-                    let keywordsneg = [];
+                    const keywordspos = [];
+                    const keywordsneg = [];
                     if (this._userdata[listener] && this._userdata[listener].keywords) {
-                        let keywords = this._userdata[listener].keywords;
-                        for (let keyword in keywords) {
-                            if (keywords[keyword] > 0) keywordspos.push(keyword);
-                            else keywordsneg.push(keyword);
+                        const keywords = this._userdata[listener].keywords;
+                        for (const keyword in keywords) {
+                            if (keywords[keyword] > 0) { keywordspos.push(keyword); }
+                            else { keywordsneg.push(keyword); }
                         }
                     }
 
-                    let posfound = this.findKeywordsInSong(song, keywordspos);
-                    let negfound = this.findKeywordsInSong(song, keywordsneg);
+                    const posfound = this.findKeywordsInSong(song, keywordspos);
+                    const negfound = this.findKeywordsInSong(song, keywordsneg);
 
                     if (curated.gt(0) && keywordspos.length && !posfound || curated.lt(0) && posfound) {
                         curated = curated.mul(this.param('pri.listen.nopos'));
@@ -1918,27 +1918,27 @@ export default class Radio extends Behavior {
                         curated = curated.mul(this.param('pri.listen.yesneg'));
                     }
 
-                    if (trace) components["withkeywords." + listener] = curated;
+                    if (trace) { components["withkeywords." + listener] = curated; }
 
                     //Skip attenuation
                     if (curated.gt(0)) {
-                        let skipfactor = await this.calculateSkipMitigation(song.hash, listener, skipdata, now);
+                        const skipfactor = await this.calculateSkipMitigation(song.hash, listener, skipdata, now);
                         curated = curated.mul(skipfactor);
-                        if (trace && skipfactor.lt(1)) components["withskips." + listener] = curated;
+                        if (trace && skipfactor.lt(1)) { components["withskips." + listener] = curated; }
                     }
 
                     clisten = clisten.add(curated);
                 }
 
                 //Slide
-                for (let listener of listeners) {
-                    let slide = await this.calculateListenerSlide(listener);
-                    if (trace) components["slide." + listener] = slide;
+                for (const listener of listeners) {
+                    const slide = await this.calculateListenerSlide(listener);
+                    if (trace) { components["slide." + listener] = slide; }
                     clisten = clisten.mul(slide.gt(1) ? pow(slide, this.param('pri.listen.slide'), DECIMALS) : 1);
                 }
 
                 priority = priority.add(clisten);
-                if (trace) components.listen = clisten;
+                if (trace) { components.listen = clisten; }
             }
         }
                 
@@ -1954,33 +1954,33 @@ export default class Radio extends Behavior {
             clength = N(this.param('pri.length')).mul(N(song.length).div(this.param('pri.length.minlen')));
         }
         priority = priority.add(clength);
-        if (trace) components.length = clength;
+        if (trace) { components.length = clength; }
 
 
         //Low plays
         
-        let plays = song[this.metaprefix + ".plays"] || 0;
-        let clowplays = N(N(1).sub(N(Math.min(this.param('pri.lowplays.max'), plays)).div(this.param('pri.lowplays.max')))).mul(this.param('pri.lowplays'));
+        const plays = song[this.metaprefix + ".plays"] || 0;
+        const clowplays = N(N(1).sub(N(Math.min(this.param('pri.lowplays.max'), plays)).div(this.param('pri.lowplays.max')))).mul(this.param('pri.lowplays'));
         priority = priority.add(clowplays);
-        if (trace) components.lowplays = clowplays;
+        if (trace) { components.lowplays = clowplays; }
 
 
         //Comparative plays
 
-        if (priority.lt(0)) priority = N(0);
-        if (trace) components.baseabsolute = priority;
-        let playsrank = await this.playsRank(song.hash);
-        let playsfactor = log(playsrank + 1, DECIMALS).div(log(N(1).add(N(songcount).mul(this.param('pri.mitigatedslice'))), DECIMALS));
-        if (trace) components.playsfactor = playsfactor;
+        if (priority.lt(0)) { priority = N(0); }
+        if (trace) { components.baseabsolute = priority; }
+        const playsrank = await this.playsRank(song.hash);
+        const playsfactor = log(playsrank + 1, DECIMALS).div(log(N(1).add(N(songcount).mul(this.param('pri.mitigatedslice'))), DECIMALS));
+        if (trace) { components.playsfactor = playsfactor; }
         priority = pow(priority, playsfactor, DECIMALS);
-        if (trace) components.withplays = priority;
+        if (trace) { components.withplays = priority; }
 
 
         //Recently played song mitigation
         
-        let recentgradient = N(Math.min(now - (song[this.metaprefix + ".lastplayed"] || 0), this.param('pri.recent'))).div(this.param('pri.recent'));
+        const recentgradient = N(Math.min(now - (song[this.metaprefix + ".lastplayed"] || 0), this.param('pri.recent'))).div(this.param('pri.recent'));
         priority = priority.mul(recentgradient);
-        if (trace) components.withrecent = priority;
+        if (trace) { components.withrecent = priority; }
 
 
         //Unanimous dislike penalties
@@ -1990,11 +1990,11 @@ export default class Radio extends Behavior {
             if (await this.unanimousOpinion(song.hash, listeners, -2)) {
                 upenalty = priority.mul(N(1).sub(this.param('pri.unanimous.hate')));
                 priority = priority.sub(upenalty);
-                if (trace) components.unanimoushate = upenalty;
+                if (trace) { components.unanimoushate = upenalty; }
             } else if (await this.unanimousOpinion(song.hash, listeners, -1)) {
                 upenalty = priority.mul(N(1).sub(this.param('pri.unanimous.meh')));
                 priority = priority.sub(upenalty);
-                if (trace) components.unanimousdislike = upenalty;
+                if (trace) { components.unanimousdislike = upenalty; }
             }
         }
 
@@ -2002,13 +2002,13 @@ export default class Radio extends Behavior {
         //Queue
 
         if (usequeue && this._queue.length) {
-            let queuepos = this._queue.findIndex(item => item.song.hash == song.hash);
+            const queuepos = this._queue.findIndex(item => item.song.hash === song.hash);
             if (queuepos > -1) {
                 priority = N(this.param('queuesize') - queuepos).div(this.param('queuesize'));
-                if (trace) components.queuereset = priority;
+                if (trace) { components.queuereset = priority; }
             } else {
                 priority = N(0);
-                if (trace) components.queuereset = priority;
+                if (trace) { components.queuereset = priority; }
             }
 
         }
@@ -2018,7 +2018,7 @@ export default class Radio extends Behavior {
 
         if (usenovelty && !await this.isNovelty(song.hash, songcount)) {
             priority = N(0);
-            if (trace) components.noveltyreset = priority;
+            if (trace) { components.noveltyreset = priority; }
         }
 
 
@@ -2034,7 +2034,7 @@ export default class Radio extends Behavior {
     //Preferences
 
     addCurator(userid, targetid, mode) {
-        if (!this._userdata[userid]) this._userdata[userid] = {};
+        if (!this._userdata[userid]) { this._userdata[userid] = {}; }
         if (!this._userdata[userid].curators) {
             this._userdata[userid].curators = {};
             this._userdata[userid].curators[userid] = true;
@@ -2063,15 +2063,15 @@ export default class Radio extends Behavior {
         }
 
         this._userdata[userid].curators = {};
-        if (save) this._userdata.save();
+        if (save) { this._userdata.save(); }
         return true;
     }
 
     addKeyword(userid, keyword, rating) {
         keyword = keyword.toLowerCase().trimLeft().trimRight();
 
-        if (!this._userdata[userid]) this._userdata[userid] = {};
-        if (!this._userdata[userid].keywords) this._userdata[userid].keywords = {};
+        if (!this._userdata[userid]) { this._userdata[userid] = {}; }
+        if (!this._userdata[userid].keywords) { this._userdata[userid].keywords = {}; }
         
         this._userdata[userid].keywords[keyword] = parseFloat(rating);
 
@@ -2098,17 +2098,17 @@ export default class Radio extends Behavior {
         }
 
         this._userdata[userid].keywords = {};
-        if (save) this._userdata.save();
+        if (save) { this._userdata.save(); }
         return true;
     }
 
     preferenceSave(userid, savename) {
         savename = savename.toLowerCase().trimLeft().trimRight();
 
-        if (!this._userdata[userid]) this._userdata[userid] = {};
-        if (!this._userdata[userid].saved) this._userdata[userid].saved = {};
+        if (!this._userdata[userid]) { this._userdata[userid] = {}; }
+        if (!this._userdata[userid].saved) { this._userdata[userid].saved = {}; }
         
-        let defcurators = {};
+        const defcurators = {};
         defcurators[userid] = true;
 
         this._userdata[userid].saved[savename] = {

@@ -9,7 +9,7 @@ import Behavior from '../src/Behavior.js';
 const FAVV_PATH = 'extra/vrchatfavorites/favv.html';
 
 const FILTER_TAGS = /^\[(.*)\]$/i;
-const FILTER_PLATFORMS = /^\<(.*)\>$/i;
+const FILTER_PLATFORMS = /^<(.*)>$/i;
 
 const OTHERS_OPERATION = /^\{([+&-][A-Za-z0-9_-]+)\}(.*)/;
 const OTHERS_UNION = '+';
@@ -71,36 +71,36 @@ export default class VRChatFavorites extends Behavior {
     
 
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
-        let {beExists, beProxy} = opt;
+        const {beExists, beProxy} = opt;
 
-        if (this.param("listname")) this._listName = this.param("listname");
+        if (this.param("listname")) { this._listName = this.param("listname"); }
 
         //# Setup integration with other instances
 
-        for (let other of this.param("otherfavorites") || []) {
+        for (const other of this.param("otherfavorites") || []) {
             if (!beExists(other, this.constructor.name)) {
                 this.log("error", "Instance for filter operations not found or wrong type:", other);
                 return false;
             }
-            let otherProxy = beProxy(other);
+            const otherProxy = beProxy(other);
             otherProxy.listName().then(otherListName => this._others[otherListName.toLowerCase()] = otherProxy);  //Will only resolve when initialized
         }
 
         //# Register Discord callbacks
 
-        let messageReactionAddHandler = async (messageReaction, user) => {
-            if (user.id == this.denv.server.members.me.id) return;
+        const messageReactionAddHandler = async (messageReaction, user) => {
+            if (user.id === this.denv.server.members.me.id) { return; }
 
             //Delete favorites
-            if (this.pinnedchan && messageReaction.message.channel.id == this.pinnedchan.id) {
+            if (this.pinnedchan && messageReaction.message.channel.id === this.pinnedchan.id) {
 
-                if (messageReaction.message.partial) await messageReaction.message.fetch();
+                if (messageReaction.message.partial) { await messageReaction.message.fetch(); }
 
-                if (messageReaction.emoji.name == this.param("deleteemoji")) {
-                    let owners = await this.extractOwnersFromPin(messageReaction.message);
-                    if (owners && owners.find(owner => owner == user.id)) {
+                if (messageReaction.emoji.name === this.param("deleteemoji")) {
+                    const owners = await this.extractOwnersFromPin(messageReaction.message);
+                    if (owners && owners.find(owner => owner === user.id)) {
                         messageReaction.message.delete();
                     } else {
                         messageReaction.users.remove(user.id);
@@ -111,22 +111,22 @@ export default class VRChatFavorites extends Behavior {
 
         };
 
-        let messageDeleteHandler = (message) => {
+        const messageDeleteHandler = (message) => {
         
-            for (let worldid in this._pins) {
-                if (this._pins[worldid].id == message.id) {
+            for (const worldid in this._pins) {
+                if (this._pins[worldid].id === message.id) {
                     delete this._pins[worldid];
                 }
             }
 
         };
 
-        let messageHandler = async (env, type, message, authorid, channelid, messageObject) => {
-            if (type != "regular" || messageObject.webhookId) return;
+        const messageHandler = async (env, type, message, authorid, channelid, messageObject) => {
+            if (type !== "regular" || messageObject.webhookId) { return; }
 
-            if (channelid == this.pinnedchan?.id) {
+            if (channelid === this.pinnedchan?.id) {
                 //Direct sharing to pinnedchan
-                let worldids = this.extractWorldsFromText(message);
+                const worldids = this.extractWorldsFromText(message);
                 messageObject.delete();
 
                 if (!worldids.length) {
@@ -134,9 +134,9 @@ export default class VRChatFavorites extends Behavior {
                     return true;
                 }
 
-                for (let worldid of worldids) {
+                for (const worldid of worldids) {
                     if (this._pins[worldid]) {
-                        let worldname = await this.getCachedWorld(worldid)?.name || worldid;
+                        const worldname = await this.getCachedWorld(worldid)?.name || worldid;
                         this.announce("<@" + authorid + "> The world " + worldname + " is already in " + this._listName + ".");
                         continue;
                     }
@@ -145,7 +145,7 @@ export default class VRChatFavorites extends Behavior {
                         this.potentialWorldPin(worldid, true, authorid)
                             .then(async result => {
                                 if (!result) {
-                                    let worldname = await this.getCachedWorld(worldid)?.name || worldid;
+                                    const worldname = await this.getCachedWorld(worldid)?.name || worldid;
                                     this.announce("<@" + authorid + "> Failed to add the world " + worldname + " to " + this._listName + " - does it still exist?");
                                 }
                             });
@@ -163,8 +163,8 @@ export default class VRChatFavorites extends Behavior {
             //Prefetch and index favorites
 
             this.denv.scanEveryMessage(this.pinnedchan, async (message) => {
-                let worldid = await this.extractWorldFromMessage(message);
-                if (!worldid) return;
+                const worldid = await this.extractWorldFromMessage(message);
+                if (!worldid) { return; }
                 this._pins[worldid] = message;
             });
 
@@ -192,7 +192,7 @@ export default class VRChatFavorites extends Behavior {
             }
 
             let pins = this._pins;
-            while (!!(operationmatch = filterstring.match(OTHERS_OPERATION))) {
+            while ((operationmatch = filterstring.match(OTHERS_OPERATION))) {
                 pins = await this.combinePins(pins, operationmatch[1]);
                 if (!pins) {
                     ep.reply("No reference to a list named " + operationmatch[1] + ".");
@@ -206,14 +206,14 @@ export default class VRChatFavorites extends Behavior {
                 filter = this.pinFilterFromString(filterstring);
             }
 
-            let message = await this.randomPin(pins, filter);
+            const message = await this.randomPin(pins, filter);
             if (!message) {
                 ep.reply("There are no worlds in " + this._listName + (args.filter.length ? " matching your search" : "") + "!");
                 return true;
             }
 
-            let data = await this.extractWorldFromMessage(message, true);
-            if (!data) return true;
+            const data = await this.extractWorldFromMessage(message, true);
+            if (!data) { return true; }
 
             ep.reply("**" + data.title + "** - " + this.getPinnedMsgURL(message.id));
 
@@ -235,7 +235,7 @@ export default class VRChatFavorites extends Behavior {
             }
 
             let pins = this._pins;
-            while (!!(operationmatch = filterstring.match(OTHERS_OPERATION))) {
+            while ((operationmatch = filterstring.match(OTHERS_OPERATION))) {
                 pins = await this.combinePins(pins, operationmatch[1]);
                 if (!pins) {
                     ep.reply("No reference to a list named " + operationmatch[1] + ".");
@@ -249,7 +249,7 @@ export default class VRChatFavorites extends Behavior {
                 filter = this.pinFilterFromString(filterstring);
             }
 
-            let count = await this.countPins(pins, filter);
+            const count = await this.countPins(pins, filter);
             ep.reply(count);
 
             return true;
@@ -273,25 +273,25 @@ export default class VRChatFavorites extends Behavior {
 
             let mode = args.mode || "embedded";
             mode = mode.toLowerCase();
-            if (mode === "" || mode == "-" || mode == "html") mode = "embedded";
+            if (mode === "" || mode === "-" || mode === "html") { mode = "embedded"; }
             if (["embedded", "json", "favv", "zip"].indexOf(mode) < 0) {
                 ep.reply("Invalid mode. Please use: json, favv, zip or embedded");
                 return true;
             }
 
-            if (mode == "favv") {
+            if (mode === "favv") {
                 this.deliverFavv(ep);
                 return true;
             }
 
-            let channel = this.pinnedchan;
+            const channel = this.pinnedchan;
 
             let filterstring = "", operationmatch, originalfilter;
             if (args.filter.length) {
                 originalfilter = filterstring = args.filter.join(" ").trim();
             }
 
-            let result = {
+            const result = {
                 name: this._listName,
                 filter: originalfilter,
                 requestStart: moment().unix(),
@@ -301,8 +301,8 @@ export default class VRChatFavorites extends Behavior {
                 favorites: []
             }
 
-            let pins = this._pins, usedlists = [];
-            while (!!(operationmatch = filterstring.match(OTHERS_OPERATION))) {
+            let pins = this._pins;
+            while ((operationmatch = filterstring.match(OTHERS_OPERATION))) {
                 pins = await this.combinePins(pins, operationmatch[1]);
                 if (!pins) {
                     ep.reply("No reference to a list named " + operationmatch[1] + ".");
@@ -317,8 +317,8 @@ export default class VRChatFavorites extends Behavior {
             }
 
             pins = await this.filterAllPins(pins, filter);
-            for (let pin of pins) {
-                let data = await this.extractWorldFromMessage(pin, true);
+            for (const pin of pins) {
+                const data = await this.extractWorldFromMessage(pin, true);
                 result.favorites.push({
                     wi: data.worldid,
                     wn: data.title,
@@ -333,10 +333,10 @@ export default class VRChatFavorites extends Behavior {
                 });
             }
 
-            let fndt = moment.unix(result.requestStart).format("YYYYMMDD_HHmm");
-            if (mode == "embedded") {
+            const fndt = moment.unix(result.requestStart).format("YYYYMMDD_HHmm");
+            if (mode === "embedded") {
                 this.deliverEmbed(ep, channel.name + "." + fndt + ".html", result);
-            } else if (mode == "zip") {
+            } else if (mode === "zip") {
                 this.deliverZip(ep, channel.name + "." + fndt, result);
             } else {
                 this.deliverDownload(ep, channel.name + "." + fndt + ".json", result);
@@ -354,11 +354,11 @@ export default class VRChatFavorites extends Behavior {
             type: ["private"]
         },  (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let json = {};
+            const json = {};
 
             this.denv.scanEveryMessage(this.pinnedchan, async (message) => {
-                let data = await this.extractWorldFromMessage(message, true);
-                if (!data) return;
+                const data = await this.extractWorldFromMessage(message, true);
+                if (!data) { return; }
                 json[data.worldid] = data;
             }, async () => {
                 ep.reply(new AttachmentBuilder(Buffer.from(JSON.stringify(json, undefined, 4)), {name: this._listName + ".json"}));
@@ -372,40 +372,40 @@ export default class VRChatFavorites extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let updateQueue = [];
-            let promises = [];
-            let myid = this.denv.server.members.me.id;
+            const updateQueue = [];
+            const promises = [];
+            const myid = this.denv.server.members.me.id;
 
             this.denv.scanEveryMessage(this.pinnedchan, async (message) => {
                 updateQueue.push(async () => {
-                    let data = await this.extractWorldFromMessage(message, true);
-                    if (!data) return;
+                    const data = await this.extractWorldFromMessage(message, true);
+                    if (!data) { return; }
 
-                    let worldid = data.worldid;
+                    const worldid = data.worldid;
                 
-                    let world = await this.getWorld(worldid);
-                    if (!world) return;
+                    const world = await this.getWorld(worldid);
+                    if (!world) { return; }
 
                     let emb = null;
-                    for (let checkembed of message.embeds) {
+                    for (const checkembed of message.embeds) {
                         if (checkembed.image) {
                             emb = EmbedBuilder.from(checkembed);
                             break;
                         }
                     }
-                    if (!emb) return;
+                    if (!emb) { return; }
 
-                    let addedBy = this.embedFieldByName(emb, "Added by") || this.embedFieldByName(emb, "Pinned by") || this.embedFieldByName(emb, "Shared by");
+                    const addedBy = this.embedFieldByName(emb, "Added by") || this.embedFieldByName(emb, "Pinned by") || this.embedFieldByName(emb, "Shared by");
 
                     let changed = false;
 
                     //Fix basic
-                    if (emb.data.title != world.name) {
+                    if (emb.data.title !== world.name) {
                         emb.setTitle(world.name.substring(0, 254));
                         changed = true;
                     }
 
-                    if (emb.data.image?.url != world.imageUrl) {
+                    if (emb.data.image?.url !== world.imageUrl) {
                         emb.setImage(world.imageUrl);
                         changed = true;
                     }
@@ -414,7 +414,7 @@ export default class VRChatFavorites extends Behavior {
                     let body = [];
                     body.push(world.description);
                     body = body.join("\n\n");
-                    if (emb.data.description != body) {
+                    if (emb.data.description !== body) {
                         emb.setDescription(body || null);
                         changed = true;
                     }
@@ -425,32 +425,32 @@ export default class VRChatFavorites extends Behavior {
                     tags = tags.length ? tags.join(", ") : "-";
                     
                     let willchange = true;
-                    if (!emb.data.fields[0]) emb.addFields({name: "Tags", value: tags, inline: true});
-                    else if (emb.data.fields[0].name != "Tags" || emb.data.fields[0].value != tags) emb.spliceFields(0, 1, {name: "Tags", value: tags, inline: true});
-                    else willchange = false;
-                    if (willchange) changed = true;
+                    if (!emb.data.fields[0]) { emb.addFields({name: "Tags", value: tags, inline: true}); }
+                    else if (emb.data.fields[0].name !== "Tags" || emb.data.fields[0].value !== tags) { emb.spliceFields(0, 1, {name: "Tags", value: tags, inline: true}); }
+                    else { willchange = false; }
+                    if (willchange) { changed = true; }
 
                     //Fix platforms
-                    let platforms = await this.vrchat.worldPlatformsAsEmojiField(world);
+                    const platforms = await this.vrchat.worldPlatformsAsEmojiField(world);
                     
                     willchange = true;
-                    if (!emb.data.fields[1]) emb.addFields({name: "Platforms", value: platforms, inline: true});
-                    else if (emb.data.fields[1].name != "Platforms" || emb.data.fields[1].value != platforms) emb.spliceFields(1, 1, {name: "Platforms", value: platforms, inline: true});
-                    else willchange = false;
-                    if (willchange) changed = true;
+                    if (!emb.data.fields[1]) { emb.addFields({name: "Platforms", value: platforms, inline: true}); }
+                    else if (emb.data.fields[1].name !== "Platforms" || emb.data.fields[1].value !== platforms) { emb.spliceFields(1, 1, {name: "Platforms", value: platforms, inline: true}); }
+                    else { willchange = false; }
+                    if (willchange) { changed = true; }
 
                     //Fix added by
                     if (addedBy) {
                         willchange = true;
-                        if (!emb.data.fields[2]) emb.addFields({name: "Added by", value: addedBy.value, inline: true});
-                        else if (emb.data.fields[2].name != "Added by" || emb.data.fields[2].value != addedBy.value) emb.spliceFields(2, 1, {name: "Added by", value: addedBy.value, inline: true});
-                        else willchange = false;
-                        if (willchange) changed = true;
+                        if (!emb.data.fields[2]) { emb.addFields({name: "Added by", value: addedBy.value, inline: true}); }
+                        else if (emb.data.fields[2].name !== "Added by" || emb.data.fields[2].value !== addedBy.value) { emb.spliceFields(2, 1, {name: "Added by", value: addedBy.value, inline: true}); }
+                        else { willchange = false; }
+                        if (willchange) { changed = true; }
                     }
 
                     if (changed) {
                         this.vrchat.dqueue(async function() {
-                            if (message.author?.id == myid) {
+                            if (message.author?.id === myid) {
                                 promises.push(message.edit({embeds: [emb], components: [await this.vrchat.worldInviteButtons()]}));
                             } else {
                                 promises.push(this.potentialWorldPin(worldid, true, data.sharedById, true)
@@ -458,7 +458,7 @@ export default class VRChatFavorites extends Behavior {
                                         if (result) {
                                             message.delete()
                                         } else {
-                                            let worldname = await this.getCachedWorld(worldid)?.name || worldid;
+                                            const worldname = await this.getCachedWorld(worldid)?.name || worldid;
                                             this.announce("Failed to add the world " + worldname + " to " + this._listName + " - does it still exist?");
                                         }
                                     })
@@ -470,8 +470,8 @@ export default class VRChatFavorites extends Behavior {
 
             }, async () => {
 
-                let oneMoreUpdate = async () => {
-                    let update = updateQueue.pop();
+                const oneMoreUpdate = async () => {
+                    const update = updateQueue.pop();
                     await update();
                     if (updateQueue.length) {
                         setTimeout(() => oneMoreUpdate(), 2000);  //Slow queue for the sake of the VRChat API.
@@ -505,18 +505,18 @@ export default class VRChatFavorites extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let worldids = [];
+            const worldids = [];
             let deleted = 0;
             let pinned = 0;
 
             this.denv.scanEveryMessage(this.pinnedchan, async (message) => {
 
-                let data = await this.extractWorldFromMessage(message, true);
+                const data = await this.extractWorldFromMessage(message, true);
                 if (data) {
                     worldids.push([data.worldid, data.sharedById]);
-                    if (this._pins[data.worldid]) delete this._pins[data.worldid];
+                    if (this._pins[data.worldid]) { delete this._pins[data.worldid]; }
                 }
-                for (worldid of this.extractWorldsFromText(message.content)) {
+                for (const worldid of this.extractWorldsFromText(message.content)) {
                     worldids.push([worldid, message.author?.id]);
                 }
 
@@ -528,12 +528,12 @@ export default class VRChatFavorites extends Behavior {
             }, async () => {
                 
                 worldids.reverse();
-                let promises = [];
+                const promises = [];
 
-                for (let desc of worldids) {
-                    let worldid = desc[0], userid = desc[1];
+                for (const desc of worldids) {
+                    const worldid = desc[0], userid = desc[1];
                     if (this._pins[worldid]) {
-                        let worldname = await this.getCachedWorld(worldid)?.name || worldid;
+                        const worldname = await this.getCachedWorld(worldid)?.name || worldid;
                         this.announce("The world " + worldname + " is already pinned.");
                         continue;
                     }
@@ -542,7 +542,7 @@ export default class VRChatFavorites extends Behavior {
                         promises.push(this.potentialWorldPin(worldid, true, userid)
                             .then(async result => {
                                 if (!result) {
-                                    let worldname = await this.getCachedWorld(worldid)?.name || worldid;
+                                    const worldname = await this.getCachedWorld(worldid)?.name || worldid;
                                     this.announce("Failed to add the world " + worldname + " to " + this._listName + " - does it still exist?");
                                 } else {
                                     pinned += 1;
@@ -553,7 +553,7 @@ export default class VRChatFavorites extends Behavior {
 
                 this.vrchat.dqueue(function() {
                     Promise.all(promises).then(() => {
-                        ep.reply("Done! Pinned " + pinned + "/" + worldids.length + "; Deleted " + deleted + " message" + (deleted != 1 ? "s" : ""));
+                        ep.reply("Done! Pinned " + pinned + "/" + worldids.length + "; Deleted " + deleted + " message" + (deleted !== 1 ? "s" : ""));
                     });
                 }.bind(this));
 
@@ -630,8 +630,8 @@ export default class VRChatFavorites extends Behavior {
         } else {
             worldid = await this.extractWorldFromMessage(message);
         }
-        if (!worldid) return false;
-        if (this._pins[worldid] && !replacing) return false;
+        if (!worldid) { return false; }
+        if (this._pins[worldid] && !replacing) { return false; }
 
         let sharedBy = await this.denv.idToDisplayName(userid);
 
@@ -639,13 +639,13 @@ export default class VRChatFavorites extends Behavior {
         if (!world) {
             if (byid) {
                 world = await this.getWorld(worldid, false, true);
-                if (!world) return false;
+                if (!world) { return false; }
             } else {
                 return false;
             }
         }
 
-        let emb = new EmbedBuilder();
+        const emb = new EmbedBuilder();
 
         emb.setTitle(world.name.substring(0, 254));
         emb.setImage(world.imageUrl);
@@ -653,19 +653,19 @@ export default class VRChatFavorites extends Behavior {
 
         emb.data.fields = [];
         
-        let tags = this.formatWorldTags(world.tags);
+        const tags = this.formatWorldTags(world.tags);
         emb.addFields({name: "Tags", value: tags.length ? tags.join(", ") : "-", inline: true});
 
-        let platforms = await this.vrchat.worldPlatformsAsEmojiField(world);
+        const platforms = await this.vrchat.worldPlatformsAsEmojiField(world);
         emb.addFields({name: "Platforms", value: platforms, inline: true});
 
         if (sharedBy) {
-            let msgurl = await this.vrchat.getPersonMsgURL(userid);
-            if (msgurl) sharedBy = "[" + sharedBy + "](" + msgurl + ")";
+            const msgurl = await this.vrchat.getPersonMsgURL(userid);
+            if (msgurl) { sharedBy = "[" + sharedBy + "](" + msgurl + ")"; }
             emb.addFields({name: "Added by", value: sharedBy, inline: true});
         }
 
-        let body = [];
+        const body = [];
 
         body.push(world.description);
 
@@ -677,10 +677,10 @@ export default class VRChatFavorites extends Behavior {
 
         if (this.param("usewebhook")) {
             try {
-                let member = await this.denv.server.members.fetch(userid);
-                let webhook = await this.denv.getWebhook(this.pinnedchan, member);
+                const member = await this.denv.server.members.fetch(userid);
+                const webhook = await this.denv.getWebhook(this.pinnedchan, member);
                 post = webhook.send({embeds: [emb], components: [await this.vrchat.worldInviteButtons()]});
-            } catch (e) {}
+            } catch (e) { /* Intentionally ignored. */ }
         }
         if (!post) {
             post = this.pinnedchan.send({embeds: [emb], components: [await this.vrchat.worldInviteButtons()]});
@@ -700,20 +700,20 @@ export default class VRChatFavorites extends Behavior {
     //Messages with favorites
 
     async extractOwnersFromPin(message) {
-        if (!message) return null;
+        if (!message) { return null; }
 
         let emb = null;
         if (message.embeds?.length) {
             emb = message.embeds[0];
         }
-        if (!emb) return null;
-        let results = [];
-        for (let field of emb.fields) {
+        if (!emb) { return null; }
+        const results = [];
+        for (const field of emb.fields) {
             if (field.name.match(/^added by$/i)) {
-                let extrs = field.value.match(/\[[^\]]+\]\(https:\/\/discord\.com\/channels\/[0-9]+\/[0-9]+\/([0-9]+)\)/);
+                const extrs = field.value.match(/\[[^\]]+\]\(https:\/\/discord\.com\/channels\/[0-9]+\/[0-9]+\/([0-9]+)\)/);
                 if (extrs) {
-                    let person = await this.vrchat.findPersonByMsg(extrs[1]);
-                    if (person) results.push(person);
+                    const person = await this.vrchat.findPersonByMsg(extrs[1]);
+                    if (person) { results.push(person); }
                 }
             }
         }
@@ -721,7 +721,7 @@ export default class VRChatFavorites extends Behavior {
     }
 
     getPinnedMsgURL(msgid) {
-        if (!msgid || !this.pinnedchan) return "";
+        if (!msgid || !this.pinnedchan) { return ""; }
         return "https://discord.com/channels/" + this.denv.server.id + "/" + this.pinnedchan.id + "/" + msgid;
     }
 
@@ -738,33 +738,33 @@ export default class VRChatFavorites extends Behavior {
     }
 
     async combinePins(pins, commandstr) {
-        if (!pins || typeof(pins) != "object") return null;
+        if (!pins || typeof(pins) !== "object") { return null; }
         let mode = null;
-        if (commandstr.substring(0, 1) == OTHERS_UNION) mode = 1;
-        if (commandstr.substring(0, 1) == OTHERS_INTERSECTION) mode = 2;
-        if (commandstr.substring(0, 1) == OTHERS_SUBTRACTION) mode = 3;
-        if (!mode) return null;
-        let listname = commandstr.substring(1).toLowerCase();
-        if (!this._others[listname]) return null;
+        if (commandstr.substring(0, 1) === OTHERS_UNION) { mode = 1; }
+        if (commandstr.substring(0, 1) === OTHERS_INTERSECTION) { mode = 2; }
+        if (commandstr.substring(0, 1) === OTHERS_SUBTRACTION) { mode = 3; }
+        if (!mode) { return null; }
+        const listname = commandstr.substring(1).toLowerCase();
+        if (!this._others[listname]) { return null; }
         let result = {};
-        let otherpins = await this._others[listname].pins();
-        if (mode == 1) {
+        const otherpins = await this._others[listname].pins();
+        if (mode === 1) {
             result = Object.assign({}, pins);
-            for (let worldid in otherpins) {
+            for (const worldid in otherpins) {
                 if (!result[worldid]) {
                     result[worldid] = otherpins[worldid];
                 }
             }
         }
-        if (mode == 2) {
-            for (let worldid in pins) {
+        if (mode === 2) {
+            for (const worldid in pins) {
                 if (otherpins[worldid]) {
                     result[worldid] = pins[worldid];
                 }
             }
         }
-        if (mode == 3) {
-            for (let worldid in pins) {
+        if (mode === 3) {
+            for (const worldid in pins) {
                 if (!otherpins[worldid]) {
                     result[worldid] = pins[worldid];
                 }
@@ -774,32 +774,32 @@ export default class VRChatFavorites extends Behavior {
     }
 
     isFilterExpr(str, regexes) {
-        if (!Array.isArray(regexes)) regexes = [regexes];
+        if (!Array.isArray(regexes)) { regexes = [regexes]; }
         return regexes.reduce((acc, regex) => acc || str.match(regex), false);
     }
 
     removeFilterExpr(str, regexes) {
-        if (!Array.isArray(regexes)) regexes = [regexes];
-        for (let regex of regexes) {
-            let check = str.match(regex);
-            if (check) return check[1];
+        if (!Array.isArray(regexes)) { regexes = [regexes]; }
+        for (const regex of regexes) {
+            const check = str.match(regex);
+            if (check) { return check[1]; }
         }
         return str;
     }
 
     pinFilterFromString(filterarg) {
         return pins => async worldid => {
-            let data = await this.extractWorldFromMessage(pins[worldid], true);
-            let filters = [];
+            const data = await this.extractWorldFromMessage(pins[worldid], true);
+            const filters = [];
             filters.push((data, filter) => {
-                if (this.isFilterExpr(filter, FILTER_PLATFORMS)) return false;
+                if (this.isFilterExpr(filter, FILTER_PLATFORMS)) { return false; }
                 filter = this.removeFilterExpr(filter, FILTER_TAGS);
-                if (data.tags) return !!data.tags.find(tag => tag == filter);
+                if (data.tags) { return !!data.tags.find(tag => tag === filter); }
             });
             filters.push((data, filter) => {
-                if (this.isFilterExpr(filter, FILTER_TAGS)) return false;
+                if (this.isFilterExpr(filter, FILTER_TAGS)) { return false; }
                 filter = this.removeFilterExpr(filter, FILTER_PLATFORMS);
-                if (data.platforms) return !!data.platforms.find(plat => plat == filter);
+                if (data.platforms) { return !!data.platforms.find(plat => plat === filter); }
             });
             filters.push((data, filter) => !this.isFilterExpr(filter, [FILTER_TAGS, FILTER_PLATFORMS]) && data.title?.toLowerCase().indexOf(filter) > -1);
             filters.push((data, filter) => !this.isFilterExpr(filter, [FILTER_TAGS, FILTER_PLATFORMS]) && data.description?.toLowerCase().indexOf(filter) > -1);
@@ -842,7 +842,7 @@ export default class VRChatFavorites extends Behavior {
     }
 
     deliverZip(ep, filename, json) {
-        let zip = new jszip();
+        const zip = new jszip();
         this.getFavv().then((favv) => {
             zip.file("favv.html", favv);
             zip.file(filename + ".json", JSON.stringify(json));
@@ -859,13 +859,13 @@ export default class VRChatFavorites extends Behavior {
     //Helpers
 
     async asyncFilter(list, filter) {
-        let tests = [], results = {};
-        for (let item of list) {
+        const tests = [], results = {};
+        for (const item of list) {
             tests.push(filter(item).then(result => results[item] = result));
         }
         await Promise.all(tests);
-        let filtered = [];
-        for (let item of list) {
+        const filtered = [];
+        for (const item of list) {
             if (results[item]) {
                 filtered.push(item);
             }
@@ -875,23 +875,23 @@ export default class VRChatFavorites extends Behavior {
 
     async randomEntry(map, filter) {
         let keys = Object.keys(map);
-        if (filter) keys = await this.asyncFilter(keys, filter);
-        if (!keys.length) return null;
-        let key = keys[randomInt(keys.length)];
+        if (filter) { keys = await this.asyncFilter(keys, filter); }
+        if (!keys.length) { return null; }
+        const key = keys[randomInt(keys.length)];
         return Object.assign({key: key}, map[key]);
     }
 
     async countEntries(map, filter) {
         let keys = Object.keys(map);
-        if (filter) keys = await this.asyncFilter(keys, filter);
+        if (filter) { keys = await this.asyncFilter(keys, filter); }
         return keys.length;
     }
 
     async filterEntries(map, filter) {
         let keys = Object.keys(map);
-        if (filter) keys = await this.asyncFilter(keys, filter);
-        let result = [];
-        for (let key of keys) {
+        if (filter) { keys = await this.asyncFilter(keys, filter); }
+        const result = [];
+        for (const key of keys) {
             result.push(Object.assign({key: key}, map[key]));
         }
         return result;
@@ -903,9 +903,9 @@ export default class VRChatFavorites extends Behavior {
     }
 
     embedFieldByName(emb, name) {
-        if (!emb || !emb.data.fields || !name) return null;
-        for (let field of emb.data.fields) {
-            if (field.name.toLowerCase() == name.toLowerCase()) {
+        if (!emb || !emb.data.fields || !name) { return null; }
+        for (const field of emb.data.fields) {
+            if (field.name.toLowerCase() === name.toLowerCase()) {
                 return field;
             }
         }
@@ -914,29 +914,29 @@ export default class VRChatFavorites extends Behavior {
 
     matchAgainstFilters(thing, filterstr, tests) {
         //tests = [(thing, filter) => true|false, ...]
-        if (!thing || !filterstr || !tests || !tests.length) return false;
-        let orfilters = filterstr.toLowerCase().split("|").map(filter => filter.trim());
-        for (let orfilter of orfilters) {
+        if (!thing || !filterstr || !tests || !tests.length) { return false; }
+        const orfilters = filterstr.toLowerCase().split("|").map(filter => filter.trim());
+        for (const orfilter of orfilters) {
             let ofresult = true;
-            let andfilters = orfilter.split("&").map(filter => filter.trim());
+            const andfilters = orfilter.split("&").map(filter => filter.trim());
             for (let andfilter of andfilters) {
                 let not = false, matchnot;
-                if (!!(matchnot = andfilter.match(/-(.*)/))) {
+                if ((matchnot = andfilter.match(/-(.*)/))) {
                     not = true; andfilter = matchnot[1];
                 }
                 let afresult = not;
-                for (let test of tests) {
+                for (const test of tests) {
                     if (test(thing, andfilter)) { afresult = !not; break; }  //one valid test validates filter
                 }
                 if (!afresult) { ofresult = false; break; }  //one failed filter invalidates and section
             }
-            if (ofresult) return true;  //one successful and section validates or section
+            if (ofresult) { return true; }  //one successful and section validates or section
         }
         return false;
     }
 
     extractWorldsFromText(txt) {
-        if (!txt) return [];
+        if (!txt) { return []; }
         return txt.match(/wrld_[0-9a-f-]+/g) || [];
     }
 

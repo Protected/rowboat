@@ -43,36 +43,36 @@ export default class DiscordTempVoice extends Behavior {
     }
     
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
         //# Load data
         
         this._settings = this.loadData(this.param('settingsfile') || this.name.toLowerCase() + ".settings.json", {
             modvoiceperms: DEFAULT_MOD_PERMS_IN_VOICE_CHAN,
         }, {pretty: true});
-        if (this._settings === false) return false;
+        if (this._settings === false) { return false; }
 
         this._voices = this.loadData(undefined, undefined, {quiet: true});
-        if (this._voices === false) return false;
+        if (this._voices === false) { return false; }
 
         //Build reverse index for loaded metadata
-        for (let textchanid in this._voices) {
+        for (const textchanid in this._voices) {
             this._revindex[this._voices[textchanid].voice] = textchanid;
         }
 
 
         //# Register callbacks
 
-        let voiceStateUpdateHandler = async (oldState, state) => {
-            if (state.guild.id != this.denv.server.id) return;
-            if (state.id == this.denv.client.realClient.user.id) return;
+        const voiceStateUpdateHandler = async (oldState, state) => {
+            if (state.guild.id !== this.denv.server.id) { return; }
+            if (state.id === this.denv.client.realClient.user.id) { return; }
             
-            if (oldState.channelId != state.channelId) {
+            if (oldState.channelId !== state.channelId) {
 
                 //Delete unpinned voice channel if the last user disconnects
-                let textchanid = this._revindex[oldState.channelId];
+                const textchanid = this._revindex[oldState.channelId];
                 if (textchanid && !this._voices[textchanid].pin) {
-                    let voicechan = await oldState.channel.fetch();
+                    const voicechan = await oldState.channel.fetch();
                     if (!voicechan.members.size) {
                         this.removeVoiceChannelByVoiceId(oldState.channelId);
                     }
@@ -82,40 +82,40 @@ export default class DiscordTempVoice extends Behavior {
 
         }
 
-        let channelDeleteHandler = (channel) => {
+        const channelDeleteHandler = (channel) => {
 
-            if (channel.type == ChannelType.GuildText && this._voices[channel.id]) {
+            if (channel.type === ChannelType.GuildText && this._voices[channel.id]) {
                 //Delete voice channel if its text channel is deleted
                 this.removeVoiceChannel(channel.id);
-            } else if (channel.type == ChannelType.GuildVoice && this._revindex[channel.id]) {
+            } else if (channel.type === ChannelType.GuildVoice && this._revindex[channel.id]) {
                 //Unregister voice channel if it's manually deleted
                 this.unregisterVoiceChannel(this._revindex[channel.id])
             }
 
         }
 
-        let channelUpdateHandler = (oldChannel, channel) => {
+        const channelUpdateHandler = (oldChannel, channel) => {
 
-            if (channel.type == ChannelType.GuildText && this._voices[channel.id]) {
+            if (channel.type === ChannelType.GuildText && this._voices[channel.id]) {
                 
-                let voicechan = this.getVoiceChannel(channel.id);
+                const voicechan = this.getVoiceChannel(channel.id);
 
-                if (oldChannel.name != channel.name) {
+                if (oldChannel.name !== channel.name) {
                     //Rename voice channel if its text channel is renamed    
                     voicechan.setName(channel.name);
                 }
 
-                if (oldChannel.parentId != channel.parentId) {
+                if (oldChannel.parentId !== channel.parentId) {
                     //Keep voice channel in same category as text channel
                     voicechan.setParent(channel.parentId);
                 }
 
             }
 
-            if (channel.type == ChannelType.GuildVoice && this._revindex[channel.id] && oldChannel.parentId != channel.parentId) {
+            if (channel.type === ChannelType.GuildVoice && this._revindex[channel.id] && oldChannel.parentId !== channel.parentId) {
                 //Keep voice channel in same category as text channel
-                let textchan = this.getTextChannel(channel.id);
-                if (textchan && textchan.parentId != channel.parentId) {
+                const textchan = this.getTextChannel(channel.id);
+                if (textchan && textchan.parentId !== channel.parentId) {
                     channel.setParent(textchan.parentId);
                 }
             }
@@ -126,9 +126,9 @@ export default class DiscordTempVoice extends Behavior {
         this.denv.on("connected", async () => {
 
             //Check channels in metadata and clean up as needed
-            for (let textchanid in this._voices) {
+            for (const textchanid in this._voices) {
 
-                let voicechan = await this.denv.server.channels.fetch(this._voices[textchanid].voice);
+                const voicechan = await this.denv.server.channels.fetch(this._voices[textchanid].voice);
 
                 if (!voicechan) {
                     //Unregister voice channel if it no longer exists
@@ -166,12 +166,12 @@ export default class DiscordTempVoice extends Behavior {
             types: ["regular"]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
         
-            if (!this.testEnv(env)) return true;
+            if (!this.testEnv(env)) { return true; }
 
-            let voicechannel = this.getVoiceChannel(channelid);
-            if (voicechannel) return true;
+            const voicechannel = this.getVoiceChannel(channelid);
+            if (voicechannel) { return true; }
 
-            let textchannel = await this.denv.server.channels.fetch(channelid);
+            const textchannel = await this.denv.server.channels.fetch(channelid);
 
             if (this.ownerCheck() && !await this.be('Users').testPermissions(env.name, userid, channelid, this.ownershipPermissions(channelid, textchannel.parentId))) {
                 ep.reply("You don't have permission to do that here.");
@@ -188,15 +188,15 @@ export default class DiscordTempVoice extends Behavior {
             types: ["regular"]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
         
-            if (!this.testEnv(env)) return true;
+            if (!this.testEnv(env)) { return true; }
 
-            let meta = this.getVoiceChannelInfo(channelid);
+            const meta = this.getVoiceChannelInfo(channelid);
             if (!meta) {
                 ep.reply("There is no voice channel for this text channel.");
                 return true;
             }
 
-            let textchannel = await this.denv.server.channels.fetch(channelid);
+            const textchannel = await this.denv.server.channels.fetch(channelid);
 
             if (this.ownerCheck() && !await this.be('Users').testPermissions(env.name, userid, channelid, this.ownershipPermissions(channelid, textchannel.parentId))) {
                 ep.reply("You don't have permission to do that here.");
@@ -216,9 +216,9 @@ export default class DiscordTempVoice extends Behavior {
             permissions: [permAdmin, permMod]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            if (!this.testEnv(env)) return true;
+            if (!this.testEnv(env)) { return true; }
 
-            let meta = this.getVoiceChannelInfo(channelid);
+            const meta = this.getVoiceChannelInfo(channelid);
             if (!meta) {
                 ep.reply("There is no voice channel for this text channel.");
                 return true;
@@ -242,9 +242,9 @@ export default class DiscordTempVoice extends Behavior {
             permissions: [permAdmin, permMod]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            if (!this.testEnv(env)) return true;
+            if (!this.testEnv(env)) { return true; }
 
-            let meta = this.getVoiceChannelInfo(channelid);
+            const meta = this.getVoiceChannelInfo(channelid);
             if (!meta) {
                 ep.reply("There is no voice channel for this text channel.");
                 return true;
@@ -269,28 +269,28 @@ export default class DiscordTempVoice extends Behavior {
             types: ["regular"]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            if (!this.testEnv(env)) return true;
+            if (!this.testEnv(env)) { return true; }
         
-            let meta = this.getVoiceChannelInfo(channelid);
+            const meta = this.getVoiceChannelInfo(channelid);
             if (!meta) {
                 ep.reply("There is no voice channel for this text channel.");
                 return true;
             }
 
-            let newmodname = args.newmod.join(" ");
+            const newmodname = args.newmod.join(" ");
             if (!newmodname) {
                 ep.reply("Moderator: " + env.idToDisplayName(meta.mod));
                 return true;
             }
 
-            let textchannel = await this.denv.server.channels.fetch(channelid);
+            const textchannel = await this.denv.server.channels.fetch(channelid);
 
             if (this.ownerCheck() && !await this.be('Users').testPermissions(env.name, userid, channelid, this.ownershipPermissions(channelid, textchannel.parentId))) {
                 ep.reply("You don't have permission to do that here.");
                 return true;
             }
 
-            let newmoduserid = await env.displayNameToId(newmodname);
+            const newmoduserid = await env.displayNameToId(newmodname);
             if (!newmoduserid) {
                 ep.reply("There is no such user.");
                 return true;
@@ -313,7 +313,7 @@ export default class DiscordTempVoice extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
  
-            if (!this.testEnv(env)) return true;
+            if (!this.testEnv(env)) { return true; }
         
             if (!args.permissions.length) {
                 if (!this._settings.modvoiceperms.length) {
@@ -324,18 +324,18 @@ export default class DiscordTempVoice extends Behavior {
                 return true;
             }
             
-            if (args.permissions[0] == "-") {
+            if (args.permissions[0] === "-") {
                 this._settings.modvoiceperms = [];
                 this._settings.save();
                 ep.reply("Temporary voice channel moderators will no longer receive any permissions.");
                 return true;
             }
             
-            let wrong = [];
-            let right = [];
+            const wrong = [];
+            const right = [];
             for (let permission of args.permissions) {
                 permission = permission.toUpperCase();
-                if (PermissionsBitField.Flags[permission] == undefined) {
+                if (((PermissionsBitField.Flags[permission] ?? null) === null)) {
                     wrong.push(permission);
                 } else {
                     right.push(permission);
@@ -361,7 +361,7 @@ export default class DiscordTempVoice extends Behavior {
     // # Module code below this line #
 
     testEnv(env) {
-        return env.name == this.denv.name;
+        return env.name === this.denv.name;
     }
 
     ownerCheck() {
@@ -380,22 +380,22 @@ export default class DiscordTempVoice extends Behavior {
     }
 
     getVoiceChannel(textchanid) {
-        let meta = this.getVoiceChannelInfo(textchanid);
-        if (!meta) return;
+        const meta = this.getVoiceChannelInfo(textchanid);
+        if (!meta) { return; }
         return this.denv.server.channels.cache.get(meta.voice);
     }
 
     getTextChannel(voicechanid) {
-        let textchanid = this._revindex[voicechanid];
-        if (!textchanid) return;
+        const textchanid = this._revindex[voicechanid];
+        if (!textchanid) { return; }
         return this.denv.server.channels.cache.get(textchanid);
     }
     
     async createVoiceChannel(textchanid, userid) {
-        let textchan = this.denv.server.channels.cache.get(textchanid);
-        if (!textchan) return;
+        const textchan = this.denv.server.channels.cache.get(textchanid);
+        if (!textchan) { return; }
 
-        let voicechan = await this.denv.server.channels.create({
+        const voicechan = await this.denv.server.channels.create({
             name: textchan.name,
             type: ChannelType.GuildVoice,
             parent: textchan.parent,
@@ -415,21 +415,21 @@ export default class DiscordTempVoice extends Behavior {
     }
 
     async removeVoiceChannel(textchanid) {
-        let voicechan = this.getVoiceChannel(textchanid);
-        if (!voicechan) return;
+        const voicechan = this.getVoiceChannel(textchanid);
+        if (!voicechan) { return; }
         await voicechan.delete("Removing temporary voice channel.");
         return this.unregisterVoiceChannel(textchanid);
     }
 
     async removeVoiceChannelByVoiceId(voicechanid) {
-        let textchanid = this._revindex[voicechanid];
-        if (!textchanid) return;
+        const textchanid = this._revindex[voicechanid];
+        if (!textchanid) { return; }
         return this.removeVoiceChannel(textchanid);
     }
 
     unregisterVoiceChannel(textchanid) {
-        let meta = this._voices[textchanid];
-        if (!meta) return true;
+        const meta = this._voices[textchanid];
+        if (!meta) { return true; }
         if (this._revindex[meta.voice]) {
             delete this._revindex[meta.voice];
         }
@@ -439,17 +439,17 @@ export default class DiscordTempVoice extends Behavior {
     }
 
     async transferModeratorship(textchanid, newmoduserid) {
-        let meta = this.getVoiceChannelInfo(textchanid);
-        if (!meta) return false;
-        let voicechan = this.getVoiceChannel(textchanid);
+        const meta = this.getVoiceChannelInfo(textchanid);
+        if (!meta) { return false; }
+        const voicechan = this.getVoiceChannel(textchanid);
         
-        let oldmod = voicechan.permissionOverwrites.cache.get(meta.mod);
+        const oldmod = voicechan.permissionOverwrites.cache.get(meta.mod);
         if (oldmod) {
             await oldmod.delete("Transfer moderatorship to " + newmoduserid);
         }
 
-        let permmap = {};
-        for (let perm of this._settings.modvoiceperms) {
+        const permmap = {};
+        for (const perm of this._settings.modvoiceperms) {
             permmap[perm] = true;
         }
         await voicechan.permissionOverwrites.edit(newmoduserid, permmap, {reason: "Transfer moderatorship from " + meta.mod});

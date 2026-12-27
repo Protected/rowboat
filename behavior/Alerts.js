@@ -24,17 +24,17 @@ export default class Alerts extends Behavior {
 
 
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
         this._data = this.loadData();
-        if (this._data === false) return false;
+        if (this._data === false) { return false; }
 
         
-        let replyEmptyList = (reply) => {
+        const replyEmptyList = (reply) => {
             reply("You have no alerts.");
         }
 
-        let replyPatternNotFound = (reply) => {
+        const replyPatternNotFound = (reply) => {
             reply("You don't have that pattern.");
         }
 
@@ -55,20 +55,20 @@ export default class Alerts extends Behavior {
                 return true;
             }
             
-            let userblocks = this._data[env.name];
+            const userblocks = this._data[env.name];
             if (!userblocks[userid]) {
                 replyEmptyList(ep.reply);
                 return true;
             }
             
-            let rules = userblocks[userid];
-            if (Object.keys(rules).length == 0) {
+            const rules = userblocks[userid];
+            if (Object.keys(rules).length === 0) {
                 replyEmptyList(ep.reply);
                 return true;
             }
 
-            for (let pattern in rules) {
-                if (!rules.hasOwnProperty(pattern)) continue;
+            for (const pattern in rules) {
+                if (!Object.prototype.hasOwnProperty.call(rules, pattern)) { continue; }
                 ep.reply("`" + pattern + "` -> " + rules[pattern].message + (rules[pattern].ttl > 0 ? " (" + rules[pattern].ttl + ")" : ""));
             }
 
@@ -86,12 +86,12 @@ export default class Alerts extends Behavior {
                 this._data[env.name] = {};
             }
             
-            let userblocks = this._data[env.name];
+            const userblocks = this._data[env.name];
             if (!userblocks[userid]) {
                 userblocks[userid] = {};
             }
 
-            let rules = userblocks[userid];
+            const rules = userblocks[userid];
 
             try { new RegExp(args.pattern); } catch (e) {
                 ep.reply("This pattern is not valid regex.");
@@ -127,13 +127,13 @@ export default class Alerts extends Behavior {
                 return true;
             }
             
-            let userblocks = this._data[env.name];
+            const userblocks = this._data[env.name];
             if (!userblocks[userid]) {
                 replyPatternNotFound(ep.reply);
                 return true;
             }
             
-            let rules = userblocks[userid];
+            const rules = userblocks[userid];
             if (!rules[args.pattern]) {
                 replyPatternNotFound(ep.reply);
                 return true;
@@ -156,16 +156,16 @@ export default class Alerts extends Behavior {
         
 
     onMessageSent(env, type, targetid, message) {
-        if (!message) return;
+        if (!message) { return; }
 
         let dirty = false;
 
-        for (let userid in this._data[env.name]) {
-            if (type != "regular" && userid != targetid) continue;
-            for (let pattern in this._data[env.name][userid]) {
-                let alertData = this._data[env.name][userid][pattern];
+        for (const userid in this._data[env.name]) {
+            if (type !== "regular" && userid !== targetid) { continue; }
+            for (const pattern in this._data[env.name][userid]) {
+                const alertData = this._data[env.name][userid][pattern];
 
-                if (message.indexOf('`' + pattern + '`') > -1) continue;
+                if (message.indexOf('`' + pattern + '`') > -1) { continue; }
                 
                 if (message.match(pattern)) {
 
@@ -175,7 +175,7 @@ export default class Alerts extends Behavior {
                         alertData.ttl -= 1;
                         dirty = true;
                     }
-                    if (alertData.ttl == 0) {
+                    if (alertData.ttl === 0) {
                         delete this._data[env.name][userid][pattern];
                         dirty = true;
                     }

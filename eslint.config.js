@@ -29,4 +29,11 @@ export default defineConfig([
             "valid-typeof": ["error"],
         }
     },
+    {
+        files: ["**/*.{js,mjs,cjs}"],
+        ignores: ["extra/radio/js/jquery.js"],
+        rules: {
+            "block-spacing": ["error", "always"],
+        }
+    },
 ]);

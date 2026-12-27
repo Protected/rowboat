@@ -33,7 +33,7 @@ async function replaceAsync(str, regex, callback) {
     str.replace(regex, (match, ...args) => {
         promises.push(callback(match, ...args));
     });
-    let data = await Promise.all(promises);
+    const data = await Promise.all(promises);
     return str.replace(regex, () => data.shift());
 }
 
@@ -68,7 +68,7 @@ export default class BridgeDiscordIRC extends Behavior {
         super('BridgeDiscordIRC', name);
 
         this._convertedColorMap = [];
-        for (let color of colormap) {
+        for (const color of colormap) {
             this._convertedColorMap.push(this.hexToObjectRGB(color || {R: 0, G: 0, B: 0}));
         }
     }
@@ -83,7 +83,7 @@ export default class BridgeDiscordIRC extends Behavior {
 
 
     initialize(opt) {
-        if (!super.initialize(opt)) return false;    
+        if (!super.initialize(opt)) { return false; }
         
         //Register callbacks
         
@@ -92,12 +92,12 @@ export default class BridgeDiscordIRC extends Behavior {
         
         this.discord.on('connected', (env) => {
             env.client.on('messageUpdate', (oldMessage, newMessage) => {
-                if (oldMessage.channel.type == ChannelType.DM) return;
-                if (oldMessage.channel.guild.id != env.server.id) return;
-                if (this.param('discordBlacklist').indexOf(oldMessage.channel.id) > -1) return;
-                if (oldMessage.content == newMessage.content) return;
+                if (oldMessage.channel.type === ChannelType.DM) { return; }
+                if (oldMessage.channel.guild.id !== env.server.id) { return; }
+                if (this.param('discordBlacklist').indexOf(oldMessage.channel.id) > -1) { return; }
+                if (oldMessage.content === newMessage.content) { return; }
                 
-                let changes = diff.diffChars(oldMessage.content, newMessage.content);
+                const changes = diff.diffChars(oldMessage.content, newMessage.content);
                 this.onDiscordEdit(env, changes, oldMessage.author.id, oldMessage.channel.id, oldMessage, newMessage);
             });
         }, this);
@@ -113,29 +113,29 @@ export default class BridgeDiscordIRC extends Behavior {
 
 
     async onIrcMessage(env, type, message, authorid, channelid, rawobject) {
-        if (type != "action" && type != "regular") return;
+        if (type !== "action" && type !== "regular") { return; }
 
         let target = this.param('defaultdiscordchannel') || null;
 
-        let directedmessage = /^\[#([a-zA-Z0-9]+)\] (.+)/.exec(message);
+        const directedmessage = /^\[#([a-zA-Z0-9]+)\] (.+)/.exec(message);
         if (directedmessage) {
             target = directedmessage[1];
             message = directedmessage[2];
             
-            let targetchan = await this.discord.server.channels.cache.find(c => c.name == target);
+            const targetchan = await this.discord.server.channels.cache.find(c => c.name === target);
             if (targetchan && (
                 this.param('discordBlacklist').indexOf(targetchan.id) > -1
-                || this.param('discordOneWay').indexOf(targetchan.id) > -1)) return;
+                || this.param('discordOneWay').indexOf(targetchan.id) > -1)) { return; }
         }
 
         let finalmsg = this.discord.applyFormatting(this.irc.normalizeFormatting(message));
 
-        let resolveMentions = async (match, userornick) => {
+        const resolveMentions = async (match, userornick) => {
             let refid = await this.irc.displayNameToId(userornick);
-            let discordid = await this.translateAccountMentions(this.irc, refid, this.discord, target);
-            if (discordid) return "<@" + discordid + ">";
+            const discordid = await this.translateAccountMentions(this.irc, refid, this.discord, target);
+            if (discordid) { return "<@" + discordid + ">"; }
             refid = await this.discord.displayNameToId(userornick);
-            if (refid) return "<@" + refid + ">";
+            if (refid) { return "<@" + refid + ">"; }
             return match;
         }
         
@@ -144,17 +144,17 @@ export default class BridgeDiscordIRC extends Behavior {
         
         finalmsg = emoji.shortnameToUnicode(finalmsg);
         
-        if (type == "action") {
+        if (type === "action") {
             this.discord.msg(target, "_* `" + env.idToDisplayName(authorid) + "` " + finalmsg + "_");
-        } else if (type == "regular") {
+        } else if (type === "regular") {
             this.discord.msg(target, "`<" + env.idToDisplayName(authorid) + ">` " + finalmsg);
         }
     }
 
 
     async onDiscordMessage(env, type, message, authorid, channelid, rawobject) {
-        if (type != "regular") return;
-        if (this.param('discordBlacklist').indexOf(channelid) > -1) return;
+        if (type !== "regular") { return; }
+        if (this.param('discordBlacklist').indexOf(channelid) > -1) { return; }
         
         let finalmsg = message;
 
@@ -162,8 +162,8 @@ export default class BridgeDiscordIRC extends Behavior {
         
         let authorname = env.idToDisplayName(authorid);
         
-        let roles = [...env.server.roles.cache.values()].sort((a, b) => (b.position - a.position));
-        for (let role of roles) {
+        const roles = [...env.server.roles.cache.values()].sort((a, b) => (b.position - a.position));
+        for (const role of roles) {
             if (rawobject.member.roles.cache.get(role.id)) {
                 authorname = "" + this.closestTtyColor(role.hexColor) + authorname + "";
                 break;
@@ -171,9 +171,9 @@ export default class BridgeDiscordIRC extends Behavior {
         }
         
         finalmsg = await replaceAsync(finalmsg, /<@!?([0-9]+)>/g, async (match, id) => {
-            let ircid = await this.translateAccountMentions(this.discord, id, this.irc, this.param('ircchannel'));
+            const ircid = await this.translateAccountMentions(this.discord, id, this.irc, this.param('ircchannel'));
             if (ircid) {
-                let dn = await this.irc.idToDisplayName(ircid);
+                const dn = await this.irc.idToDisplayName(ircid);
                 return "@" + dn;
             }
             return match;
@@ -184,7 +184,7 @@ export default class BridgeDiscordIRC extends Behavior {
         
         action = !!/^_[^_](.*[^_])?_$/.exec(finalmsg);
         
-        let lines = finalmsg.split("\n");
+        const lines = finalmsg.split("\n");
         
         for (let line of lines) {
             if (action) {
@@ -193,11 +193,11 @@ export default class BridgeDiscordIRC extends Behavior {
                 line = '(' + authorname + ") " + line;
             }
             
-            if (rawobject.channel.id != this.param('defaultdiscordchannel')) {
+            if (rawobject.channel.id !== this.param('defaultdiscordchannel')) {
                 line = "[#" + rawobject.channel.name + "] " + line;
             }
             
-            if (type == "regular") {
+            if (type === "regular") {
                 this.irc.msg(this.param('ircchannel'), line);
             }
         }
@@ -209,8 +209,8 @@ export default class BridgeDiscordIRC extends Behavior {
         
         let authorname = env.idToDisplayName(authorid);
         
-        let roles = [...env.server.roles.cache.values()].sort((a, b) => (b.position - a.position));
-        for (let role of roles) {
+        const roles = [...env.server.roles.cache.values()].sort((a, b) => (b.position - a.position));
+        for (const role of roles) {
             if (oldMessage.member.roles.cache.get(role.id)) {
                 authorname = "" + this.closestTtyColor(role.hexColor) + authorname + "";
                 break;
@@ -218,7 +218,7 @@ export default class BridgeDiscordIRC extends Behavior {
         }
         
         let finalmsg = '';
-        for (let change of changes) {
+        for (const change of changes) {
             if (change.added) {
                 finalmsg += "03" + change.value + "";
             } else if (change.removed) {
@@ -229,20 +229,22 @@ export default class BridgeDiscordIRC extends Behavior {
         }
 
         finalmsg = await replaceAsync(finalmsg, /<@!?([0-9]+)>/g, async (match, id) => {
-            let ircid = await this.translateAccountMentions(this.discord, id, this.irc, this.param('ircchannel'));
-            if (ircid) return "@" + this.irc.idToDisplayName(ircid);
+            const ircid = await this.translateAccountMentions(this.discord, id, this.irc, this.param('ircchannel'));
+            if (ircid) {
+                return "@" + this.irc.idToDisplayName(ircid);
+            }
             return match;
         });
         
         finalmsg = this.irc.applyFormatting(this.discord.normalizeFormatting(finalmsg));
         finalmsg = emoji.shortnameToAscii(emoji.toShort(finalmsg));
         
-        let lines = finalmsg.split("\n");
+        const lines = finalmsg.split("\n");
         
         for (let line of lines) {
             line = 'Edit by ' + authorname + ": " + line;
             
-            if (oldMessage.channel.id != this.param('defaultdiscordchannel')) {
+            if (oldMessage.channel.id !== this.param('defaultdiscordchannel')) {
                 line = "[#" + oldMessage.channel.name + "] " + line;
             }
             
@@ -255,17 +257,17 @@ export default class BridgeDiscordIRC extends Behavior {
     
     
     async translateAccountMentions(fromenv, fromid, toenv, tochan) { 
-        if (!fromenv || !fromid || !toenv) return null;
+        if (!fromenv || !fromid || !toenv) { return null; }
 
-        let handles = await this.be("Users").getHandlesById(fromenv.name, fromid);
-        if (!handles.length) return null;
+        const handles = await this.be("Users").getHandlesById(fromenv.name, fromid);
+        if (!handles.length) { return null; }
 
-        let toids = await toenv.listUserIds(tochan);
-        if (!toids.length) return null;
+        const toids = await toenv.listUserIds(tochan);
+        if (!toids.length) { return null; }
 
-        for (let handle of handles) {  //Accounts of users in the channel where the message was written
-            for (let possibleid of await this.be("Users").getIds(handle, toenv.name)) {  //ID patterns of those accounts
-                for (let toid of toids) {  //Cross check against IDs of users in the channel where the message will be sent
+        for (const handle of handles) {  //Accounts of users in the channel where the message was written
+            for (const possibleid of await this.be("Users").getIds(handle, toenv.name)) {  //ID patterns of those accounts
+                for (const toid of toids) {  //Cross check against IDs of users in the channel where the message will be sent
                     if (RegExp(possibleid).exec(toid)) {
                         return toid;
                     }
@@ -277,8 +279,8 @@ export default class BridgeDiscordIRC extends Behavior {
     }
 
     hexToObjectRGB(hexrgb) {
-        let ext = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hexrgb);
-        if (!ext) return null;
+        const ext = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hexrgb);
+        if (!ext) { return null; }
         return {
             R: parseInt(ext[1], 16),
             G: parseInt(ext[2], 16),
@@ -291,10 +293,10 @@ export default class BridgeDiscordIRC extends Behavior {
     }
 
     closestTtyColor(hexrgb) {
-        let pick = closest(this.hexToObjectRGB(hexrgb), this._convertedColorMap);
+        const pick = closest(this.hexToObjectRGB(hexrgb), this._convertedColorMap);
         let color = this._convertedColorMap.findIndex(color => this.sameObjectRGB(pick, color));
         color = color.toString();
-        if (color.length < 2) color = "0" + color;
+        if (color.length < 2) { color = "0" + color; }
         return color;
     }
     

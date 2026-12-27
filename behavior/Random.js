@@ -18,7 +18,7 @@ export default class Random extends Behavior {
     }
     
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
       
         //Register callbacks
@@ -87,8 +87,8 @@ export default class Random extends Behavior {
             minArgs: 1
         }, (env, type, userid, channelid, command, args, handle, ep) => {
             
-            let items = this.cleanupItems(args.items);
-            let pick = items[randomInt(items.length)];
+            const items = this.cleanupItems(args.items);
+            const pick = items[randomInt(items.length)];
             ep.reply(env.idToDisplayName(userid) + ": " + pick);
             
             return true;
@@ -113,9 +113,9 @@ export default class Random extends Behavior {
         
             //Normalize expression
         
-            let expr = args.expr.join(" ").replace(/(\+ *-|- *\+)/g, '-').replace(/([0-9])([+-])/g, '$1 $2').replace(/([+-])([0-9])/g, '$1 $2').replace(/ +/g, " ").split(" ");
+            const expr = args.expr.join(" ").replace(/(\+ *-|- *\+)/g, '-').replace(/([0-9])([+-])/g, '$1 $2').replace(/([+-])([0-9])/g, '$1 $2').replace(/ +/g, " ").split(" ");
             for (let i = 1; i < expr.length; i += 2) {
-                if (expr[i] != "-" && expr[i] != "+") {
+                if (expr[i] !== "-" && expr[i] !== "+") {
                     ep.reply("Invalid token '" + expr[i] + "' on position " + i + ".");
                     return true;
                 }
@@ -123,15 +123,15 @@ export default class Random extends Behavior {
         
             //Roll all dice in expression (store expansion if needed)
         
-            let dicepos = {};
-            let resolved = expr.slice();
+            const dicepos = {};
+            const resolved = expr.slice();
             for (let i = 0; i < resolved.length; i++) {
-                let facets = resolved[i].match(/^(\*?)([1-9][0-9]?)?d([1-9][0-9]?)(\\([1-9]))?(\/([1-9]))?$/);
+                const facets = resolved[i].match(/^(\*?)([1-9][0-9]?)?d([1-9][0-9]?)(\\([1-9]))?(\/([1-9]))?$/);
                 if (facets) {
                     //Dice
-                    let dice = [];
+                    const dice = [];
                     for (let j = 0; j < (facets[2] || 1); j++) {
-                        let die = randomInt(parseInt(facets[3])) + 1;
+                        const die = randomInt(parseInt(facets[3])) + 1;
                         dice.push(die);
                     }
                     let val;
@@ -143,8 +143,8 @@ export default class Random extends Behavior {
                         }
                         dice.sort();
                         val = dice.reduce((sum, die, j) => (j >= (facets[5] || 0) && j < (dice.length - (facets[7] || 0)) ? sum + die : sum), 0);
-                        if (facets[5]) dice.splice(facets[5], 0, "\\");
-                        if (facets[7]) dice.splice(dice.length - facets[7], 0, "/");
+                        if (facets[5]) { dice.splice(facets[5], 0, "\\"); }
+                        if (facets[7]) { dice.splice(dice.length - facets[7], 0, "/"); }
                     } else {
                         val = dice.reduce((sum, die) => sum + die, 0);
                     }
@@ -178,9 +178,9 @@ export default class Random extends Behavior {
             if (resolved.length > 1) {
                 let result = resolved[0];
                 for (let i = 2; i < resolved.length; i++) {
-                    if (resolved[i-1] == "+") {
+                    if (resolved[i-1] === "+") {
                         result += resolved[i];
-                    } else if (resolved[i-1] == "-") {
+                    } else if (resolved[i-1] === "-") {
                         result -= resolved[i];
                     }
                 }
@@ -201,12 +201,12 @@ export default class Random extends Behavior {
     
     
     standardDeck(ranks) {
-        if (!ranks) ranks = "A234567890JQK";
-        if (typeof ranks == "string") ranks = ranks.split("");
-        let suits = ['♠', '♥', '♦', '♣'];
-        let deck = [];
-        for (let suit of suits) {
-            for (let rank of ranks) {
+        if (!ranks) { ranks = "A234567890JQK"; }
+        if (typeof ranks === "string") { ranks = ranks.split(""); }
+        const suits = ['♠', '♥', '♦', '♣'];
+        const deck = [];
+        for (const suit of suits) {
+            for (const rank of ranks) {
                 deck.push(rank + suit);
             }
         }
@@ -216,7 +216,7 @@ export default class Random extends Behavior {
     
     shuffle(list) {
         for (let i = list.length; i; i--) {
-            let j = randomInt(i);
+            const j = randomInt(i);
             [list[i - 1], list[j]] = [list[j], list[i - 1]];
         }
         return list;
@@ -229,11 +229,11 @@ export default class Random extends Behavior {
         //Expand decks
         
         for (let i = 0; i < items.length; i++) {
-            let matchdeck = items[i].match(/\#deck\#(([A234567890JQK]+)#)?/i);
-            if (!matchdeck) continue;
+            const matchdeck = items[i].match(/#deck#(([A234567890JQK]+)#)?/i);
+            if (!matchdeck) { continue; }
             let ranks = matchdeck[2];
-            if (ranks) ranks = ranks.toUpperCase();
-            let deck = this.standardDeck(ranks);
+            if (ranks) { ranks = ranks.toUpperCase(); }
+            const deck = this.standardDeck(ranks);
             items = items.slice(0, i).concat(deck, items.slice(i + 1));
             i += deck.length - 1;
         }

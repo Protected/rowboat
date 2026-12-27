@@ -9,14 +9,14 @@ export default class PermissionStoatRoleID extends PermissionProvider {
     }
     
     async permissionProvider({env, userid, permissions}) {
-        if (env.type != "Stoat") return [];
+        if (env.type !== "Stoat") { return []; }
 
-        let member = env.server.getMember(userid);
-        if (!member) return [];
+        const member = env.server.getMember(userid);
+        if (!member) { return []; }
         
-        let result = [];
+        const result = [];
     
-        for (let permission of permissions) {
+        for (const permission of permissions) {
             if (member.roles.find(roleid => roleid === permission)) {
                 result.push(permission);
             } 

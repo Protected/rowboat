@@ -9,11 +9,11 @@ export default class PermissionGenericRole extends PermissionProvider {
     }
     
     async permissionProvider({env, userid, channelid, permissions}) {
-        let roles = await env.listUserRoles(userid, channelid);
+        const roles = await env.listUserRoles(userid, channelid);
     
-        let result = [];
+        const result = [];
     
-        for (let permission of permissions) {
+        for (const permission of permissions) {
             if (roles.indexOf(permission) > -1) {
                 result.push(permission);
             }

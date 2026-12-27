@@ -119,7 +119,7 @@ export default class Grabber extends Behavior {
     
     
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
         const permAdmin = this.be('Users').defaultPermAdmin;
         const permMod =  this.be('Users').defaultPermMod;
@@ -141,15 +141,15 @@ export default class Grabber extends Behavior {
             return false;
         }
         
-        for (let hash in this._index) {
-            let info = this._index[hash];
+        for (const hash in this._index) {
+            const info = this._index[hash];
             if (!this._indexSourceTypeAndId[info.sourceType]) {
                 this._indexSourceTypeAndId[info.sourceType] = {};
             }
             this._indexSourceTypeAndId[info.sourceType][info.sourceSpecificId] = info;
 
             if (info.album && info.track) {
-                let albumCompacted = info.album.replace(/ /g, "").toLowerCase();
+                const albumCompacted = info.album.replace(/ /g, "").toLowerCase();
                 if (!this._indexAlbumAndTrack[albumCompacted]) {
                     this._indexAlbumAndTrack[albumCompacted] = {};
                 }
@@ -196,24 +196,24 @@ export default class Grabber extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let channel = env.server.channels.cache.get(args.channelid);
-            if (!channel) return false;
+            const channel = env.server.channels.cache.get(args.channelid);
+            if (!channel) { return false; }
             
             let endNow = false;
-            let cutoff = (moment().unix() - args.interval * 86400) * 1000;
+            const cutoff = (moment().unix() - args.interval * 86400) * 1000;
             
             ep.reply("Scanning...");
             
             let scanning = null;
-            let scanner = () => {
+            const scanner = () => {
                 channel.messages.fetch({
                     limit: 100,
                     before: scanning
                 }).then((messages) => {
-                    let messagesarr = [...messages.values()];
-                    if (messagesarr.length < 100) endNow = true;
-                    for (let message of messagesarr) {
-                        if (message.createdTimestamp <= cutoff) endNow = true;
+                    const messagesarr = [...messages.values()];
+                    if (messagesarr.length < 100) { endNow = true; }
+                    for (const message of messagesarr) {
+                        if (message.createdTimestamp <= cutoff) { endNow = true; }
                         this.queueScanMessage(message, {
                             exists: (messageObj, messageAuthor, reply, hash) => {
                                 this.emit("songExistsOnScan", messageObj, messageAuthor, reply, hash);
@@ -243,7 +243,7 @@ export default class Grabber extends Behavior {
         
             if (args.hashoroffset) {
             
-                let hash = this.parseHashArg(args.hashoroffset);
+                const hash = this.parseHashArg(args.hashoroffset);
                 if (hash === false) {
                     ep.reply('Offset not found in recent history.');
                     return true;
@@ -269,13 +269,13 @@ export default class Grabber extends Behavior {
         
             let i = 0;
         
-            for (let hash in this._index) {
-                let curformat = this._index[hash].format || this.param('defaultFormat');
-                if (args.format && args.onlyreformat && curformat == args.format) continue;
+            for (const hash in this._index) {
+                const curformat = this._index[hash].format || this.param('defaultFormat');
+                if (args.format && args.onlyreformat && curformat === args.format) { continue; }
                 this.queueRegrab(this._index[hash], args.format, {
                     accepted: (messageObj, a, b, hash) => {
                         i += 1;
-                        if (!(i % 100)) ep.reply(i + " accepted so far.");
+                        if (!(i % 100)) { ep.reply(i + " accepted so far."); }
                     },
                     errorDuration: (messageObj) => ep.reply(messageObj.hash + ": I only index songs with a duration between " + this.param('minDuration') + " and " + this.param('maxDuration') + " seconds."),
                     errorNotFound: (messageObj) => ep.reply(messageObj.hash + ": the song you tried to replace could not be found."),
@@ -296,7 +296,7 @@ export default class Grabber extends Behavior {
 
             if (args.hashoroffset) {
 
-                let hash = this.parseHashArg(args.hashoroffset);
+                const hash = this.parseHashArg(args.hashoroffset);
                 if (hash === false) {
                     ep.reply('Offset not found in recent history.');
                     return true;
@@ -321,11 +321,11 @@ export default class Grabber extends Behavior {
 
             let i = 0;
 
-            for (let hash in this._index) {
+            for (const hash in this._index) {
                 this.queueAnalyze(this._index[hash], {
                     success: () => {
                         i += 1;
-                        if (!(i % 100)) ep.reply(i + " accepted so far.");
+                        if (!(i % 100)) { ep.reply(i + " accepted so far."); }
                     },
                     error: (err) => ep.reply(hash + ": Failed to analyze song.")
                 });
@@ -341,7 +341,7 @@ export default class Grabber extends Behavior {
             minArgs: 0
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
         
-            if (!args.offset || args.offset > -1) args.offset = -1;
+            if (!args.offset || args.offset > -1) { args.offset = -1; }
         
             if (args.offset < -20) {
                 ep.reply('Offset too high. Use grabdelete instead.');
@@ -353,22 +353,22 @@ export default class Grabber extends Behavior {
                 return true;
             }
 
-            let info = this._index[this._sessionGrabs[-args.offset - 1][0]];
+            const info = this._index[this._sessionGrabs[-args.offset - 1][0]];
             if (info) {
 
-                let candeleteall = this.param('permissionsDeleteAll') === true || await this.be('Users').testPermissions(this.denv.name, userid, channelid, this.param('permissionsDeleteAll'));
+                const candeleteall = this.param('permissionsDeleteAll') === true || await this.be('Users').testPermissions(this.denv.name, userid, channelid, this.param('permissionsDeleteAll'));
                 let partial = false;
 
                 if (info.seen.length > 1) {
-                    info.seen = info.seen.filter((ts) => ts != this._sessionGrabs[-args.offset - 1][1]);
+                    info.seen = info.seen.filter((ts) => ts !== this._sessionGrabs[-args.offset - 1][1]);
                     partial = true;
                 }
 
                 if (!candeleteall) {
                     if (info.sharedBy.length > 1) {
-                        info.sharedBy = info.sharedBy.filter((shareid) => shareid != userid);
+                        info.sharedBy = info.sharedBy.filter((shareid) => shareid !== userid);
                         partial = true;
-                    } else if (info.sharedBy[0] != userid) {
+                    } else if (info.sharedBy[0] !== userid) {
                         ep.reply("You can only delete your own songs.");
                         return true;
                     }
@@ -402,7 +402,7 @@ export default class Grabber extends Behavior {
             args: ['hashoroffset']
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
                     
-            let hash = this.parseHashArg(args.hashoroffset);
+            const hash = this.parseHashArg(args.hashoroffset);
             if (hash === false) {
                 ep.reply('Offset not found in recent history.');
                 return true;
@@ -414,15 +414,15 @@ export default class Grabber extends Behavior {
                 return true;
             }
 
-            let candeleteall = this.param('permissionsDeleteAll') === true || await this.be('Users').testPermissions(this.denv.name, userid, channelid, this.param('permissionsDeleteAll'));
+            const candeleteall = this.param('permissionsDeleteAll') === true || await this.be('Users').testPermissions(this.denv.name, userid, channelid, this.param('permissionsDeleteAll'));
 
             if (!candeleteall) {
-                let info = this._index[hash];
+                const info = this._index[hash];
                 if (info.sharedBy.length > 1) {
-                    info.sharedBy = info.sharedBy.filter((shareid) => shareid != userid);
+                    info.sharedBy = info.sharedBy.filter((shareid) => shareid !== userid);
                     ep.ok();
                     return true;
-                } else if (info.sharedBy[0] != userid) {
+                } else if (info.sharedBy[0] !== userid) {
                     ep.reply("You can only delete your own songs.");
                     return true;
                 } else if (moment().unix() - info.seen[0] < this.param('selfDeleteExpiration')) {
@@ -432,7 +432,7 @@ export default class Grabber extends Behavior {
             }
                     
             if (await this.removeByHash(hash, candeleteall, userid)) {
-                this._sessionGrabs = this._sessionGrabs.filter((item) => item[0] != hash);
+                this._sessionGrabs = this._sessionGrabs.filter((item) => item[0] !== hash);
                 ep.ok();
             } else {
                 ep.reply('Hash not found or not removable.');
@@ -448,7 +448,7 @@ export default class Grabber extends Behavior {
             minArgs: 0
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let hash = this.parseHashArg(args.hashoroffset, userid);
+            const hash = this.parseHashArg(args.hashoroffset, userid);
             if (hash === false) {
                 ep.reply('Offset not found in recent history.');
                 return true;
@@ -475,15 +475,15 @@ export default class Grabber extends Behavior {
             } else {
                 ep.reply("```");
                 for (let i = 0; i < this._scanQueue.length; i++) {
-                    let width = String(this._scanQueue.length).length;
-                    let pos = ('0'.repeat(width) + String(i+1)).slice(-width);
+                    const width = String(this._scanQueue.length).length;
+                    const pos = ('0'.repeat(width) + String(i+1)).slice(-width);
                     ep.reply('[' + pos + '] ' + this._scanQueue[i][0]);
                 }
                 ep.reply("```");
             }
 
             if (this._downloads) {
-                ep.reply(this._downloads + " ongoing download" + (this._downloads != 1 ? "s" : "") + ".");
+                ep.reply(this._downloads + " ongoing download" + (this._downloads !== 1 ? "s" : "") + ".");
             }
             
             return true;
@@ -499,7 +499,7 @@ export default class Grabber extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
             
-            let hash = this.parseHashArg(args.hashoroffset);
+            const hash = this.parseHashArg(args.hashoroffset);
             if (hash === false) {
                 ep.reply('Offset not found in recent history.');
                 return true;
@@ -533,7 +533,7 @@ export default class Grabber extends Behavior {
             ep.reply("  `#HASH` : References the song uniquely identified by HASH.")
             ep.reply("  `-NUMBER` : References latest learned song or a recently learned song (NUMBER songs ago).");
 
-            for (let item of this._hashhelp) {
+            for (const item of this._hashhelp) {
                 ep.reply("  `" + item[0] + "` : " + item[1]);
             }
 
@@ -555,7 +555,7 @@ export default class Grabber extends Behavior {
             let page = 0;
             let searchstr = args.searchstr;
             
-            if (searchstr[0] == '-p' && !isNaN(parseInt(searchstr[1]))) {
+            if (searchstr[0] === '-p' && !isNaN(parseInt(searchstr[1]))) {
                 if (parseInt(searchstr[1]) >= 0) {
                     page = parseInt(searchstr[1]);
                     searchstr.shift();
@@ -570,14 +570,14 @@ export default class Grabber extends Behavior {
                 ep.reply("No results.");
             }
             
-            let ltotal = results.length;
+            const ltotal = results.length;
             results = results.slice(page * 10, page * 10 + 10);
             
             if (!results.length) {
-                ep.reply('Found ' + ltotal + ' result' + (ltotal != 1 ? 's' : '') + '.');
+                ep.reply('Found ' + ltotal + ' result' + (ltotal !== 1 ? 's' : '') + '.');
             } else {
-                ep.reply('Result' + (results.length != 1 ? 's' : '') + ' ' + (page * 10 + 1) + ' to ' + (page * 10 + results.length) + ' of ' + ltotal + '.');
-                for (let info of results) {
+                ep.reply('Result' + (results.length !== 1 ? 's' : '') + ' ' + (page * 10 + 1) + ' to ' + (page * 10 + results.length) + ' of ' + ltotal + '.');
+                for (const info of results) {
                     ep.reply('`#' + info.hash + ' ' + info.name + (info.author ? ' (' + info.author + ')' : '') + '`');
                 }
             }
@@ -595,7 +595,7 @@ export default class Grabber extends Behavior {
             permissions: [permAdmin, permMod]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let hash = this.parseHashArg(args.hashoroffset, userid);
+            const hash = this.parseHashArg(args.hashoroffset, userid);
             if (hash === false) {
                 ep.reply('Offset not found in recent history.');
                 return true;
@@ -628,10 +628,10 @@ export default class Grabber extends Behavior {
             }
 
             //-----Logic for indexAlbumAndTrack
-            let entry = this._index[hash];
+            const entry = this._index[hash];
 
-            if (entry.album && args.field == "track") {
-                let albumCompacted = entry.album.replace(/ /g, "").toLowerCase();
+            if (entry.album && args.field === "track") {
+                const albumCompacted = entry.album.replace(/ /g, "").toLowerCase();
                 if (!this._indexAlbumAndTrack[albumCompacted]) {
                     this._indexAlbumAndTrack[albumCompacted] = {};
                 }
@@ -641,13 +641,13 @@ export default class Grabber extends Behavior {
                 this._indexAlbumAndTrack[albumCompacted][newvalue] = entry;
             }
 
-            if (entry.track !== undefined && args.field == "album") {
-                let albumCompacted = entry.album.replace(/ /g, "").toLowerCase();
+            if (entry.track !== undefined && args.field === "album") {
+                const albumCompacted = entry.album.replace(/ /g, "").toLowerCase();
                 if (this._indexAlbumAndTrack[albumCompacted] && this._indexAlbumAndTrack[albumCompacted][entry.track]) {
                     delete this._indexAlbumAndTrack[albumCompacted][entry.track];
                 }
                 if (newvalue) {
-                    let newAlbumCompacted = newvalue.replace(/ /g, "").toLowerCase();
+                    const newAlbumCompacted = newvalue.replace(/ /g, "").toLowerCase();
                     if (!this._indexAlbumAndTrack[newAlbumCompacted]) {
                         this._indexAlbumAndTrack[newAlbumCompacted] = {};
                     }
@@ -673,7 +673,7 @@ export default class Grabber extends Behavior {
             args: ['hashoroffset', 'field']
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let hash = this.parseHashArg(args.hashoroffset, userid);
+            const hash = this.parseHashArg(args.hashoroffset, userid);
             if (hash === false) {
                 ep.reply('Offset not found in recent history.');
                 return true;
@@ -696,9 +696,9 @@ export default class Grabber extends Behavior {
             }
             
             let result = this._index[hash][args.field];
-            if (typeof result == "object") {
-                if (result.join) result = result.join(", ");
-                else result = "";
+            if (typeof result === "object") {
+                if (result.join) { result = result.join(", "); }
+                else { result = ""; }
             }
             
             ep.reply(result);
@@ -712,14 +712,14 @@ export default class Grabber extends Behavior {
             args: ['album', true]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let albumCompacted = args.album.join("").toLowerCase();
-            if (!this._indexAlbumAndTrack[albumCompacted] || Object.keys(this._indexAlbumAndTrack[albumCompacted]).length == 0) {
+            const albumCompacted = args.album.join("").toLowerCase();
+            if (!this._indexAlbumAndTrack[albumCompacted] || Object.keys(this._indexAlbumAndTrack[albumCompacted]).length === 0) {
                 ep.reply("Album not found or not indexed.");
                 return true;
             }
 
-            for (let track in this._indexAlbumAndTrack[albumCompacted]) {
-                let entry = this._indexAlbumAndTrack[albumCompacted][track];
+            for (const track in this._indexAlbumAndTrack[albumCompacted]) {
+                const entry = this._indexAlbumAndTrack[albumCompacted][track];
                 ep.reply("`#" + entry.hash + " " + track + ": " + entry.name + (entry.author ? ' (' + entry.author + ')' : '') + "`");
             }
             
@@ -733,7 +733,7 @@ export default class Grabber extends Behavior {
             permissions: [permAdmin, permMod]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let hash = this.parseHashArg(args.hashoroffset, userid);
+            const hash = this.parseHashArg(args.hashoroffset, userid);
             if (hash === false) {
                 ep.reply('Offset not found in recent history.');
                 return true;
@@ -764,7 +764,7 @@ export default class Grabber extends Behavior {
         
             args.keyword = args.keyword.join(" ");
         
-            let hash = this.parseHashArg(args.hashoroffset, userid);
+            const hash = this.parseHashArg(args.hashoroffset, userid);
             if (hash === false) {
                 ep.reply('Offset not found in recent history.');
                 return true;
@@ -781,7 +781,7 @@ export default class Grabber extends Behavior {
                 return true;
             }
             
-            if (!this._index[hash].keywords || typeof this._index[hash].keywords != "object") {
+            if (!this._index[hash].keywords || typeof this._index[hash].keywords !== "object") {
                 this._index[hash].keywords = [];
             }
         
@@ -805,7 +805,7 @@ export default class Grabber extends Behavior {
         
             args.keyword = args.keyword.join(" ");
         
-            let hash = this.parseHashArg(args.hashoroffset);
+            const hash = this.parseHashArg(args.hashoroffset);
             if (hash === false) {
                 ep.reply('Offset not found in recent history.');
                 return true;
@@ -822,11 +822,11 @@ export default class Grabber extends Behavior {
                 return true;
             }
             
-            if (!this._index[hash].keywords || typeof this._index[hash].keywords != "object") {
+            if (!this._index[hash].keywords || typeof this._index[hash].keywords !== "object") {
                 this._index[hash].keywords = [];
             }
         
-            let ind = this._index[hash].keywords.indexOf(args.keyword);
+            const ind = this._index[hash].keywords.indexOf(args.keyword);
             if (ind > -1) {
                 this._index[hash].keywords.splice(ind, 1);
                 this._index.save();
@@ -849,28 +849,28 @@ export default class Grabber extends Behavior {
     //Stats file manipulation
     
     async loadStats() {
-        if (this._stats) return true;
+        if (this._stats) { return true; }
         
         //This file is rebuilt every time we start the module.
         
         this._stats = {users: {}};
 
-        let shareavglength = {};
-        let sharemaxlength = {};
-        let shareminlength = {};
+        const shareavglength = {};
+        const sharemaxlength = {};
+        const shareminlength = {};
         
-        for (let hash in this._index) {
-            let info = this._index[hash];
-            for (let sharer of info.sharedBy) {
+        for (const hash in this._index) {
+            const info = this._index[hash];
+            for (const sharer of info.sharedBy) {
                 await this.incrUserStat(sharer, "shares", 1, true);
-                if (!shareavglength[sharer]) shareavglength[sharer] = 0;
+                if (!shareavglength[sharer]) { shareavglength[sharer] = 0; }
                 shareavglength[sharer] += info.length;
-                if (!sharemaxlength[sharer]) sharemaxlength[sharer] = info.length; else sharemaxlength[sharer] = Math.max(sharemaxlength[sharer], info.length);
-                if (!shareminlength[sharer]) shareminlength[sharer] = info.length; else shareminlength[sharer] = Math.min(shareminlength[sharer], info.length);
+                if (!sharemaxlength[sharer]) { sharemaxlength[sharer] = info.length; } else { sharemaxlength[sharer] = Math.max(sharemaxlength[sharer], info.length); }
+                if (!shareminlength[sharer]) { shareminlength[sharer] = info.length; } else { shareminlength[sharer] = Math.min(shareminlength[sharer], info.length); }
             }
         }
         
-        for (let sharer in shareavglength) {
+        for (const sharer in shareavglength) {
             await this.setUserStat(sharer, "shareavglength", shareavglength[sharer] / this.getUserStat(sharer, "shares"), true);
             await this.setUserStat(sharer, "shareminlength", shareminlength[sharer], true);
             await this.setUserStat(sharer, "sharemaxlength", sharemaxlength[sharer], true);
@@ -889,33 +889,33 @@ export default class Grabber extends Behavior {
     //Message processing
     
     onMessage(env, type, message, authorid, channelid, rawobj) {
-        if (this.param('channels').indexOf(channelid) < 0) return false;
+        if (this.param('channels').indexOf(channelid) < 0) { return false; }
         this.queueScanMessage(rawobj, {
             accepted: (messageObj, messageAuthor, reply, hash) => {
-                if (reply) reply("Got it, " + messageAuthor + " (`#" + hash + "`).");
+                if (reply) { reply("Got it, " + messageAuthor + " (`#" + hash + "`)."); }
             },
             exists: (messageObj, messageAuthor, reply, hash) => {
-                if (reply) reply(messageAuthor + ", the song was already known (`#" + hash + "`).");
+                if (reply) { reply(messageAuthor + ", the song was already known (`#" + hash + "`)."); }
             },
             errorDuration: (messageObj, messageAuthor, reply, label) => {
-                if (reply) reply(messageAuthor + ", I only index songs with a duration between " + this.param('minDuration') + " and " + this.param('maxDuration') + " seconds" + (label ? " (" + label + ")" : "") + ".");
+                if (reply) { reply(messageAuthor + ", I only index songs with a duration between " + this.param('minDuration') + " and " + this.param('maxDuration') + " seconds" + (label ? " (" + label + ")" : "") + "."); }
             },
             errorPermission: (messageObj, messageAuthor, reply) => {
-                if (reply) reply(messageAuthor + ", you don't have permission to do that!");
+                if (reply) { reply(messageAuthor + ", you don't have permission to do that!"); }
             },
             errorNotFound: (messageObj, messageAuthor, reply) => {
-                if (reply) reply(messageAuthor + ", the song you tried to replace could not be found.");
+                if (reply) { reply(messageAuthor + ", the song you tried to replace could not be found."); }
             },
             errorEncoding: (messageObj, messageAuthor, reply) => {
-                if (reply) reply(messageAuthor + ", the song could not be obtained or converted.");
+                if (reply) { reply(messageAuthor + ", the song could not be obtained or converted."); }
             }
         });
     }
     
     
     extractMessageInfo(message, meta) {
-        let warnauthor = this.param('defaultBehavior') == 'feedback';
-        let noextract =  this.param('defaultBehavior') == 'ignore';
+        let warnauthor = this.param('defaultBehavior') === 'feedback';
+        let noextract =  this.param('defaultBehavior') === 'ignore';
 
         if (message.match(new RegExp(this.param('tagQuiet')))) {
             noextract = false;
@@ -930,25 +930,25 @@ export default class Grabber extends Behavior {
             warnauthor = false;
         }
     
-        let dkeywords = message.match(/\[[A-Za-z0-9\u{3040}-\u{D7AF}\(\)' _-]+\]/gu);
-        if (!dkeywords) dkeywords = [];
+        let dkeywords = message.match(/\[[A-Za-z0-9\u{3040}-\u{D7AF}()' _-]+\]/gu);
+        if (!dkeywords) { dkeywords = []; }
         dkeywords = dkeywords.map((item) => {
-            let ikeyword = item.match(/^\[([^\]]+)\]$/u);
-            if (!ikeyword) return null;
+            const ikeyword = item.match(/^\[([^\]]+)\]$/u);
+            if (!ikeyword) { return null; }
             return ikeyword[1];
         }).filter((item) => item);
         
-        let title = message.match(/\{(title|name|song|n)(=|:) ?([A-Za-z0-9\u{3040}-\u{D7AF}\(\)' .!?:;,_-]+)\}/iu);
-        if (title) title = title[3];
-        let artist = message.match(/\{(author|artist|band|creator|c)(=|:) ?([A-Za-z0-9\u{3040}-\u{D7AF}\(\)' .!?:;,_-]+)\}/iu);
-        if (artist) artist = artist[3];
-        let album = message.match(/\{(album|a)(=|:) ?([A-Za-z0-9\u{3040}-\u{D7AF}\(\)' .!?:;,_-]+)\}/iu);
-        if (album) album = album[3];
+        let title = message.match(/\{(title|name|song|n)(=|:) ?([A-Za-z0-9\u{3040}-\u{D7AF}()' .!?:;,_-]+)\}/iu);
+        if (title) { title = title[3]; }
+        let artist = message.match(/\{(author|artist|band|creator|c)(=|:) ?([A-Za-z0-9\u{3040}-\u{D7AF}()' .!?:;,_-]+)\}/iu);
+        if (artist) { artist = artist[3]; }
+        let album = message.match(/\{(album|a)(=|:) ?([A-Za-z0-9\u{3040}-\u{D7AF}()' .!?:;,_-]+)\}/iu);
+        if (album) { album = album[3]; }
         let track = message.match(/\{(track|t)(=|:) ?([0-9]{1,3})\}/iu);
-        if (track) track = parseInt(track[3]);
+        if (track) { track = parseInt(track[3]); }
         
         let replace = message.match(/\{replace(=|:) ?#?([0-9A-Fa-f]+)\}/iu);
-        if (replace) replace = replace[2];
+        if (replace) { replace = replace[2]; }
         
         let interval = null;
         if (title || replace) {
@@ -959,19 +959,19 @@ export default class Grabber extends Behavior {
         }
         if (!interval) {
             let chapter = null;
-            let chapterno = message.match(/<C([0-9]+)>/);
+            const chapterno = message.match(/<C([0-9]+)>/);
             if (chapterno && chapterno[1] <= meta.chapters.length) {
                 chapter = meta.chapters[chapterno[1] - 1];
-                if (!track) track = parseInt(chapterno[1]);
+                if (!track) { track = parseInt(chapterno[1]); }
             } else {
                 let chaptername = message.match(/<([^>]{3,})>/);
-                if (chaptername && chaptername[1] != "ALL" && chaptername[1] != "FILL") {
+                if (chaptername && chaptername[1] !== "ALL" && chaptername[1] !== "FILL") {
                     chaptername = chaptername[1].toLowerCase().trim();
                     let i = 1;
-                    for (let checkchapter of meta.chapters) {
+                    for (const checkchapter of meta.chapters) {
                         if (checkchapter.title.toLowerCase().trim().indexOf(chaptername) > -1) {
                             chapter = checkchapter;
-                            if (!track) track = i;
+                            if (!track) { track = i; }
                             break;
                         }
                         i += 1;
@@ -980,28 +980,28 @@ export default class Grabber extends Behavior {
             }
             if (chapter) {
                 interval = [chapter.start_time, chapter.end_time];
-                if (!title) title = chapter.title;
+                if (!title) { title = chapter.title; }
             }
         }
         
-        let all = !interval && meta.chapters.length && message.match(/<ALL>/);
-        let fill = !interval && meta.chapters.length && message.match(/<FILL>/);
+        const all = !interval && meta.chapters.length && message.match(/<ALL>/);
+        const fill = !interval && meta.chapters.length && message.match(/<FILL>/);
         if ((all || fill) && replace) {
             replace = null;
         }
         
         let format = this.param('defaultFormat');
-        let getformat = message.match(new RegExp("\\{format(=|:) ?(" + this.param("allowedFormats").join("|") + ")\\}", "iu"));
+        const getformat = message.match(new RegExp("\\{format(=|:) ?(" + this.param("allowedFormats").join("|") + ")\\}", "iu"));
         if (getformat) {
             if (AUDIO_FORMATS.indexOf(getformat[2]) > -1 && this.param("allowedFormats").find(getformat[2])) {
                 format = getformat[2];
             }
         }
-        if (AUDIO_FORMATS.indexOf(format) < 0) format = 'mp3';
+        if (AUDIO_FORMATS.indexOf(format) < 0) { format = 'mp3'; }
 
         let tweak = 0;
-        let gettweak = message.match(/\{tweak(=|:) ?(-?[0-9]{1,2})\}/iu);
-        if (gettweak) tweak = parseInt(gettweak[2]);
+        const gettweak = message.match(/\{tweak(=|:) ?(-?[0-9]{1,2})\}/iu);
+        if (gettweak) { tweak = parseInt(gettweak[2]); }
         
         return {
             warnauthor: warnauthor,
@@ -1047,7 +1047,7 @@ export default class Grabber extends Behavior {
         }
     
         let chapters = [];
-        if (from == 'youtube') {
+        if (from === 'youtube') {
             try {
                 chapters = await this.youtubeChapters(url);
             } catch (e) {
@@ -1055,7 +1055,7 @@ export default class Grabber extends Behavior {
             }
         }
     
-        let messageInfo = this.extractMessageInfo(fragment, {authorid: messageObj.author.id, chapters: chapters});
+        const messageInfo = this.extractMessageInfo(fragment, {authorid: messageObj.author.id, chapters: chapters});
 
         if (messageInfo.replace) {
             if (!(this.param('permissionsReplace') === true || await this.be('Users').testPermissions(this.denv.name, messageObj.author.id, messageObj.channel.id, this.param('permissionsReplace')))) {
@@ -1068,13 +1068,13 @@ export default class Grabber extends Behavior {
             authorName: await this.denv.idToDisplayName(messageObj.author.id),
             info: messageInfo,
             interval: messageInfo.interval,
-            reply: (messageInfo.warnauthor ? (out) => { this.denv.msg(messageObj.channel.id, out)} : null),
+            reply: (messageInfo.warnauthor ? (out) => { this.denv.msg(messageObj.channel.id, out) } : null),
             chapters: chapters
         };
     }
 
     duplicateMessageParams(mp) {
-        let copy = Object.assign({}, mp);
+        const copy = Object.assign({}, mp);
         copy.info = Object.assign({}, copy.info);
         return copy;
     }
@@ -1088,11 +1088,11 @@ export default class Grabber extends Behavior {
         reply is either a function for replying to the environment (if the message is tagged for feedback) or null
     */
     grabInMessage(messageObj, callbacks, readOnly) {
-        let fragments = messageObj.content.split(/\{\+\}/iu);
-        if (fragments.length == 1) {
+        const fragments = messageObj.content.split(/\{\+\}/iu);
+        if (fragments.length === 1) {
             this.grabInFragment(messageObj, fragments[0], callbacks, readOnly, true);
         } else {
-            for (let fragment of fragments) {
+            for (const fragment of fragments) {
                 this._scanQueue.push(["Scan fragment", function() {
                     this.grabInFragment(messageObj, fragment, callbacks, readOnly, false);
                 }.bind(this)]);
@@ -1101,29 +1101,29 @@ export default class Grabber extends Behavior {
     }
 
     async grabInFragment(messageObj, fragment, callbacks, readOnly, single) {
-        if (this.isDownloadPathFull() || !messageObj) return false;
+        if (this.isDownloadPathFull() || !messageObj) { return false; }
 
         //Youtube
-        let yturls = fragment.match(/(?:https?:\/\/|\/\/)?(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11}|[\w_-]{12})(?![\w_-])/g);
+        const yturls = fragment.match(/(?:https?:\/\/|\/\/)?(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11}|[\w_-]{12})(?![\w_-])/g);
         if (yturls) {
-            for (let url of yturls) {
-                let mp = await this.obtainMessageParams(messageObj, fragment, 'youtube', url);
+            for (const url of yturls) {
+                const mp = await this.obtainMessageParams(messageObj, fragment, 'youtube', url);
                 if (mp.info.all || mp.info.fill) {
                     //All chapters
                     for (let i = 0; i < mp.chapters.length; i++) {
-                        let chapter = mp.chapters[i];
+                        const chapter = mp.chapters[i];
                         
-                        let cmp = this.duplicateMessageParams(mp);
+                        const cmp = this.duplicateMessageParams(mp);
                         cmp.info.title = chapter.title;
-                        let fixtitle = cmp.info.title.match(/^[0-9]+[:.-] ?(.+)/);
-                        if (fixtitle) cmp.info.title = fixtitle[1];
+                        const fixtitle = cmp.info.title.match(/^[0-9]+[:.-] ?(.+)/);
+                        if (fixtitle) { cmp.info.title = fixtitle[1]; }
                         cmp.info.track = i + 1;
                         cmp.info.interval = [chapter.start_time, chapter.end_time];
                         cmp.interval = cmp.info.interval;
                         delete cmp.chapters;
 
                         if (cmp.info.album) {
-                            let albumCompacted = cmp.info.album.replace(/ /g, "").toLowerCase();
+                            const albumCompacted = cmp.info.album.replace(/ /g, "").toLowerCase();
                             if (this._indexAlbumAndTrack[albumCompacted] && this._indexAlbumAndTrack[albumCompacted][cmp.info.track]) {
                                 if (cmp.info.fill) {
                                     continue;
@@ -1156,9 +1156,9 @@ export default class Grabber extends Behavior {
         
         //Attachment
         if (single && messageObj.attachments && messageObj.attachments.size) {
-            for (let ma of messageObj.attachments.values()) {
-                if (!ma.name || !ma.name.match(/\.(mp3|ogg|flac|wav|pcm|wma|aac|m4a)$/) || ma.size < 20480) continue;
-                let mp = await this.obtainMessageParams(messageObj, fragment);
+            for (const ma of messageObj.attachments.values()) {
+                if (!ma.name || !ma.name.match(/\.(mp3|ogg|flac|wav|pcm|wma|aac|m4a)$/) || ma.size < 20480) { continue; }
+                const mp = await this.obtainMessageParams(messageObj, fragment);
                 this._scanQueue.push(["Grab from Attachment", function() {
                     this.grabFromAttachment(mp, ma, messageObj, callbacks, readOnly)
                         .catch((e) => this.log('warn', 'Grab from attachment: ' + e));
@@ -1169,7 +1169,7 @@ export default class Grabber extends Behavior {
         //Google Drive
         let gdurl = fragment.match(/(?:https?:\/\/|\/\/)?(?:drive|docs)\.google\.com\/(?:(?:open|uc)\?id=|file\/d\/)([\w_-]{28,})(?![\w_])/);
         if (gdurl) {
-            let mp = await this.obtainMessageParams(messageObj, fragment);
+            const mp = await this.obtainMessageParams(messageObj, fragment);
             gdurl = 'https://docs.google.com/uc?id=' + gdurl[1];
             this._scanQueue.push(["Grab from URL", function() {
                 this.grabFromURL(mp, gdurl, 'gdrive', gdurl[1], messageObj, callbacks, readOnly)
@@ -1180,7 +1180,7 @@ export default class Grabber extends Behavior {
         //Dropbox
         let dburl = fragment.match(/(?:https?:\/\/|\/\/)?(?:www\.)?dropbox\.com\/s\/([\w_]{15,})(?![\w_])/);
         if (dburl) {
-            let mp = await this.obtainMessageParams(messageObj, fragment);
+            const mp = await this.obtainMessageParams(messageObj, fragment);
             dburl = 'https://www.dropbox.com/s/' + dburl[1] + '/?dl=1';
             this._scanQueue.push(["Grab from URL", function() {
                 this.grabFromURL(mp, dburl, 'dropbox', dburl[1], messageObj, callbacks, readOnly)
@@ -1192,16 +1192,16 @@ export default class Grabber extends Behavior {
     }
     
     reGrab(info, format, callbacks, readOnly) {
-        if (this.isDownloadPathFull() || !info) return false;
+        if (this.isDownloadPathFull() || !info) { return false; }
         
         info = Object.assign({}, info);
         info.regrab = true;
-        if (format) info.format = format;
+        if (format) { info.format = format; }
         
-        if (info.sourceType == 'youtube') {
+        if (info.sourceType === 'youtube') {
             this.grabFromYoutube(info.source, info, callbacks, readOnly)
                 .catch((e) => this.log('warn', 'Regrab from YouTube: ' + e));
-        } else if (info.sourceType == 'discord') {
+        } else if (info.sourceType === 'discord') {
             this.grabFromAttachment({name: info.name, id: info.sourceSpecificId, url: info.source}, info, callbacks, readOnly)
                 .catch((e) => this.log('warn', 'Regrab from attachment: ' + e));
         } else if (info.source) {
@@ -1244,8 +1244,8 @@ export default class Grabber extends Behavior {
     }
 
     async youtubeChapters(url) {
-        let info = await this.youtubeInfo(url);
-        let chapters = info.videoDetails?.chapters || [];
+        const info = await this.youtubeInfo(url);
+        const chapters = info.videoDetails?.chapters || [];
         for (let i = 0; i < chapters.length - 1; i++) {
             chapters[i].end_time = chapters[i + 1].start_time;
         }
@@ -1265,14 +1265,14 @@ export default class Grabber extends Behavior {
             };
         }
         if (this._cache[url].data) {
-            let stream = new Readable({});
+            const stream = new Readable({});
             stream.push(this._cache[url].data);
             stream.push(null);
             return stream;
         } else if (!this._cache[url].ongoing) {
             this._cache[url].ongoing = true;
             this._cache[url].data = [];
-            let stream = ytdl(url, {filter: 'audioonly'});
+            const stream = ytdl(url, {filter: 'audioonly'});
             stream.on("data", (data) => {
                 this._cache[url].data.push(data);
             });
@@ -1290,7 +1290,7 @@ export default class Grabber extends Behavior {
     }
     
     async grabFromYoutube(mp, url, messageObj, callbacks, readOnly) {
-        if (mp.info.noextract) return;
+        if (mp.info.noextract) { return; }
 
         let downloading = false;
 
@@ -1298,8 +1298,8 @@ export default class Grabber extends Behavior {
         this.youtubeInfo(url)
             .then((info) => {
             
-                let videoId = info.videoDetails.videoId || info.player_response.videoDetails.videoId;
-                let length = info.videoDetails.lengthSeconds || info.player_response.videoDetails.lengthSeconds || 0;
+                const videoId = info.videoDetails.videoId || info.player_response.videoDetails.videoId;
+                const length = info.videoDetails.lengthSeconds || info.player_response.videoDetails.lengthSeconds || 0;
                 
                 if (mp.interval && mp.interval[1] > length) {
                     mp.interval[1] = length;
@@ -1307,23 +1307,23 @@ export default class Grabber extends Behavior {
                 
                 if (!mp.interval && length < this.param('minDuration') || mp.interval && mp.interval[1] - mp.interval[0] < this.param('minDuration')
                         || length > this.param('maxDuration') && (!mp.interval || mp.interval[1] - mp.interval[0] > this.param('maxDuration'))) {
-                    if (callbacks.errorDuration) callbacks.errorDuration(messageObj, mp.authorName, mp.reply, info.videoDetails.title);
+                    if (callbacks.errorDuration) { callbacks.errorDuration(messageObj, mp.authorName, mp.reply, info.videoDetails.title); }
                     return;
                 }
                         
                 if (!mp.regrab && this._indexSourceTypeAndId['youtube'] && this._indexSourceTypeAndId['youtube'][videoId]
                         && !this._indexSourceTypeAndId['youtube'][videoId].sourcePartial && !mp.interval) {
-                    if (callbacks.exists) callbacks.exists(messageObj, mp.authorName, mp.reply, this._indexSourceTypeAndId['youtube'][videoId].hash);
+                    if (callbacks.exists) { callbacks.exists(messageObj, mp.authorName, mp.reply, this._indexSourceTypeAndId['youtube'][videoId].hash); }
                     return;
                 }
                 
-                let keywords = [];
+                const keywords = [];
                 if (typeof info.videoDetails?.keywords === "object") {
-                    for (let keyword of info.videoDetails.keywords) {
+                    for (const keyword of info.videoDetails.keywords) {
                         keywords.push(keyword);
                     }
                 }
-                for (let dkeyword of mp.info.keywords) {
+                for (const dkeyword of mp.info.keywords) {
                     keywords.push(dkeyword);
                 }
                 
@@ -1338,22 +1338,22 @@ export default class Grabber extends Behavior {
             
                 //Youtube -> FFmpeg -> Hard drive
                 
-                let video = this.youtubeDownload(url);
+                const video = this.youtubeDownload(url);
                 
-                let ffmpeg = new FFmpeg(video);
-                if (mp.interval) ffmpeg.seekInput(mp.interval[0]).duration(mp.interval[1] - mp.interval[0]);
+                const ffmpeg = new FFmpeg(video);
+                if (mp.interval) { ffmpeg.seekInput(mp.interval[0]).duration(mp.interval[1] - mp.interval[0]); }
                 
-                let temppath = this.param('downloadPath') + '/' + 'dl_' + (this._preparing++) + '.tmp';
-                let stream = fs.createWriteStream(temppath);
+                const temppath = this.param('downloadPath') + '/' + 'dl_' + (this._preparing++) + '.tmp';
+                const stream = fs.createWriteStream(temppath);
 
-                if (mp.info.format == 'pcm') {
+                if (mp.info.format === 'pcm') {
                     ffmpeg.format('s16le').audioBitrate('48k').audioChannels(2);
-                } else if (mp.info.format == 'flac') {
+                } else if (mp.info.format === 'flac') {
                     ffmpeg.format('flac');
                 } else {
                     ffmpeg.format('mp3');
                 }
-                let audio = ffmpeg.pipe(stream);
+                const audio = ffmpeg.pipe(stream);
                 
                 ffmpeg.on('error', (error) => {
                     this.log('error', '[Youtube, FFmpeg] ' + error);
@@ -1387,24 +1387,24 @@ export default class Grabber extends Behavior {
             })
             .catch((err) => {
                 this.log('warn', err);
-                if (downloading) this._downloads -= 1;
+                if (downloading) { this._downloads -= 1; }
             });
     }
         
     
     async grabFromAttachment(mp, ma, messageObj, callbacks, readOnly) {
-        if (mp.info.noextract) return;
+        if (mp.info.noextract) { return; }
 
         this.log('Grabbing from attachment: ' + ma.name + ' (' + ma.id + ')');
         this._downloads += 1;
         
-        let prepnum = this._preparing++;
+        const prepnum = this._preparing++;
         
         //Attachment -> Hard drive
         
-        let attfiledl = this.streamget(ma.url);
-        let prepath = this.param('downloadPath') + '/' + 'dl_' + prepnum + '_a.tmp';
-        let prestream = fs.createWriteStream(prepath);
+        const attfiledl = this.streamget(ma.url);
+        const prepath = this.param('downloadPath') + '/' + 'dl_' + prepnum + '_a.tmp';
+        const prestream = fs.createWriteStream(prepath);
         
         attfiledl.on('error', (error) => {
             this.log('error', '[Attachment, Download] ' + error);
@@ -1435,20 +1435,20 @@ export default class Grabber extends Behavior {
         
                 //Hard drive -> FFmpeg -> Hard drive
         
-                let ffmpeg = new FFmpeg(prepath);
-                if (mp.interval) ffmpeg.seekInput(mp.interval[0]).duration(mp.interval[1] - mp.interval[0]);
+                const ffmpeg = new FFmpeg(prepath);
+                if (mp.interval) { ffmpeg.seekInput(mp.interval[0]).duration(mp.interval[1] - mp.interval[0]); }
                 
-                let temppath = this.param('downloadPath') + '/' + 'dl_' + prepnum + '.tmp';
-                let stream = fs.createWriteStream(temppath);
+                const temppath = this.param('downloadPath') + '/' + 'dl_' + prepnum + '.tmp';
+                const stream = fs.createWriteStream(temppath);
                 
-                if (mp.info.format == 'pcm') {
+                if (mp.info.format === 'pcm') {
                     ffmpeg.format('s16le').audioBitrate('48k').audioChannels(2);
-                } else if (mp.info.format == 'flac') {
+                } else if (mp.info.format === 'flac') {
                     ffmpeg.format('flac');
                 } else {
                     ffmpeg.format('mp3');
                 }
-                let audio = ffmpeg.pipe(stream);
+                const audio = ffmpeg.pipe(stream);
                 
                 ffmpeg.on('error', (error) => {
                     this.log('error', '[Attachment, FFmpeg] ' + error);
@@ -1467,9 +1467,9 @@ export default class Grabber extends Behavior {
                     
                     fs.unlink(prepath, (err) => {});
     
-                    let duration = parseFloat(info.format.duration || info.streams[0].duration);
+                    const duration = parseFloat(info.format.duration || info.streams[0].duration);
                     if (duration < this.param('minDuration') || duration > this.param('maxDuration')) {
-                        if (callbacks.errorDuration) callbacks.errorDuration(messageObj, mp.authorName, mp.reply, info.title);
+                        if (callbacks.errorDuration) { callbacks.errorDuration(messageObj, mp.authorName, mp.reply, info.title); }
                         return;
                     }
                     
@@ -1478,13 +1478,13 @@ export default class Grabber extends Behavior {
                     let album = '';
                     let track = null;
                     if (info.format && info.format.tags) {
-                        if (info.format.tags.title) title = info.format.tags.title;
-                        if (info.format.tags.artist) artist = info.format.tags.artist;
-                        if (info.format.tags.album) album = info.format.tags.album;
-                        if (info.format.tags.track) track = parseInt(info.format.tags.track);
+                        if (info.format.tags.title) { title = info.format.tags.title; }
+                        if (info.format.tags.artist) { artist = info.format.tags.artist; }
+                        if (info.format.tags.album) { album = info.format.tags.album; }
+                        if (info.format.tags.track) { track = parseInt(info.format.tags.track); }
                     }
                     
-                    let keywords = (mp.info.dkeywords || []);
+                    const keywords = (mp.info.dkeywords || []);
                     
                     this.persistTempDownload(temppath, ma.name, mp, {
                         length: Math.floor(duration),
@@ -1507,20 +1507,20 @@ export default class Grabber extends Behavior {
     
     
     async grabFromURL(mp, url, sourceType, sourceSpecificId, messageObj, callbacks, readOnly) {
-        if (mp.info.noextract) return;
+        if (mp.info.noextract) { return; }
 
         let filename = sourceSpecificId;
     
         this.log('Grabbing from ' + sourceType + ' URL: ' + url + ' (' + sourceSpecificId + ')');
         this._downloads += 1;
         
-        let prepnum = this._preparing++;
+        const prepnum = this._preparing++;
         
         //URL -> Hard drive
         
-        let filedl = this.streamget(url);
-        let prepath = this.param('downloadPath') + '/' + 'dl_' + prepnum + '_a.tmp';
-        let prestream = fs.createWriteStream(prepath);
+        const filedl = this.streamget(url);
+        const prepath = this.param('downloadPath') + '/' + 'dl_' + prepnum + '_a.tmp';
+        const prestream = fs.createWriteStream(prepath);
         
         filedl.on('error', (error) => {
             this.log('error', '[URL, Download] ' + error);
@@ -1539,8 +1539,8 @@ export default class Grabber extends Behavior {
         filedl.on('response', (response) => {
         
             if (response.headers['content-disposition']) {
-                let getfilename = response.headers['content-disposition'].match(/filename="([^"]+)"/);
-                if (getfilename) filename = getfilename[1];
+                const getfilename = response.headers['content-disposition'].match(/filename="([^"]+)"/);
+                if (getfilename) { filename = getfilename[1]; }
             }
         
             prestream.on('finish', () => {
@@ -1558,20 +1558,20 @@ export default class Grabber extends Behavior {
                     
                     //Hard drive -> FFmpeg -> Hard drive
                     
-                    let ffmpeg = new FFmpeg(prepath);
-                    if (mp.interval) ffmpeg.seekInput(mp.interval[0]).duration(mp.interval[1] - mp.interval[0]);
+                    const ffmpeg = new FFmpeg(prepath);
+                    if (mp.interval) { ffmpeg.seekInput(mp.interval[0]).duration(mp.interval[1] - mp.interval[0]); }
                     
-                    let temppath = this.param('downloadPath') + '/' + 'dl_' + prepnum + '.tmp';
-                    let stream = fs.createWriteStream(temppath);
+                    const temppath = this.param('downloadPath') + '/' + 'dl_' + prepnum + '.tmp';
+                    const stream = fs.createWriteStream(temppath);
                     
-                    if (mp.info.format == 'pcm') {
+                    if (mp.info.format === 'pcm') {
                         ffmpeg.format('s16le').audioBitrate('48k').audioChannels(2);
-                    } else if (mp.info.format == 'flac') {
+                    } else if (mp.info.format === 'flac') {
                         ffmpeg.format('flac');
                     } else {
                         ffmpeg.format('mp3');
                     }
-                    let audio = ffmpeg.pipe(stream);
+                    const audio = ffmpeg.pipe(stream);
                     
                     ffmpeg.on('error', (error) => {
                         this.log('error', '[URL, FFmpeg] ' + error);
@@ -1590,9 +1590,9 @@ export default class Grabber extends Behavior {
                         
                         fs.unlink(prepath, (err) => {});
 
-                        let duration = parseFloat(info.format.duration || info.streams[0].duration);
+                        const duration = parseFloat(info.format.duration || info.streams[0].duration);
                         if (duration < this.param('minDuration') || duration > this.param('maxDuration')) {
-                            if (callbacks.errorDuration) callbacks.errorDuration(messageObj, mp.authorName, mp.reply, info.title);
+                            if (callbacks.errorDuration) { callbacks.errorDuration(messageObj, mp.authorName, mp.reply, info.title); }
                             return;
                         }
                         
@@ -1601,13 +1601,13 @@ export default class Grabber extends Behavior {
                         let album = '';
                         let track = null;
                         if (info.format && info.format.tags) {
-                            if (info.format.tags.title) title = info.format.tags.title;
-                            if (info.format.tags.artist) artist = info.format.tags.artist;
-                            if (info.format.tags.album) album = info.format.tags.album;
-                            if (info.format.tags.track) track = parseInt(info.format.tags.track);
+                            if (info.format.tags.title) { title = info.format.tags.title; }
+                            if (info.format.tags.artist) { artist = info.format.tags.artist; }
+                            if (info.format.tags.album) { album = info.format.tags.album; }
+                            if (info.format.tags.track) { track = parseInt(info.format.tags.track); }
                         }
                         
-                        let keywords = (mp.info.dkeywords || []);
+                        const keywords = (mp.info.dkeywords || []);
                         
                         this.persistTempDownload(temppath, url, mp, {
                             length: Math.floor(duration),
@@ -1642,12 +1642,12 @@ export default class Grabber extends Behavior {
     async persistTempDownload(temppath, originalname, mp, info, messageObj, callbacks, readOnly) {
         
         //Compute hash
-        let data = await promisify(fs.readFile)(temppath);
+        const data = await promisify(fs.readFile)(temppath);
             
-        let hash = crypto.createHash('md5').update(data).digest('hex');
-        let realpath = this.param('downloadPath') + '/' + hash + '.' + mp.info.format;
+        const hash = crypto.createHash('md5').update(data).digest('hex');
+        const realpath = this.param('downloadPath') + '/' + hash + '.' + mp.info.format;
         
-        let now = moment().unix();
+        const now = moment().unix();
         
         //Bunch of failure conditions
         if (fs.existsSync(realpath)) {
@@ -1658,7 +1658,7 @@ export default class Grabber extends Behavior {
                 if (this._index[hash].sharedBy.indexOf(mp.author) < 0) {
                     this._index[hash].sharedBy.push(mp.author);
                     
-                    let shares = this.getUserStat(mp.author, "shares");
+                    const shares = this.getUserStat(mp.author, "shares");
                     await this.setUserStat(mp.author, "shareavglength", (this.getUserStat(mp.author, "shareavglength") * shares + info.length) / (shares + 1));
                     await this.setUserStat(mp.author, "shareminlength", Math.min(this.getUserStat(mp.author, "shareminlength") || 0, info.length));
                     await this.setUserStat(mp.author, "sharemaxlength", Math.max(this.getUserStat(mp.author, "sharemaxlength") || Number.MAX_VALUE, info.length));
@@ -1666,21 +1666,21 @@ export default class Grabber extends Behavior {
                 }
                 this._index.save();
             }
-            if (callbacks.exists) callbacks.exists(messageObj, mp.authorName, mp.reply, hash);
+            if (callbacks.exists) { callbacks.exists(messageObj, mp.authorName, mp.reply, hash); }
             return;
-        } else if (data.toString().trim() == "") {
+        } else if (data.toString().trim() === "") {
             this.log('  Temp file is empty: ' + hash);
-            if (callbacks.errorEncoding) callbacks.errorEncoding(messageObj, mp.authorName, mp.reply);
+            if (callbacks.errorEncoding) { callbacks.errorEncoding(messageObj, mp.authorName, mp.reply); }
             fs.unlink(temppath, (err) => {});
             return;
         } else if (mp.info.replace === false) {
             this.log('  No permission to commit replacement: ' + hash);
-            if (callbacks.errorPermission) callbacks.errorPermission(messageObj, mp.authorName, mp.reply);
+            if (callbacks.errorPermission) { callbacks.errorPermission(messageObj, mp.authorName, mp.reply); }
             fs.unlink(temppath, (err) => {});
             return;
         } else if (mp.info.replace && !this._index[mp.info.replace]) {
             this.log('  Target of replacement (' + mp.info.replace + ') not found for: ' + hash);
-            if (callbacks.errorNotFound) callbacks.errorNotFound(messageObj, mp.authorName, mp.reply);
+            if (callbacks.errorNotFound) { callbacks.errorNotFound(messageObj, mp.authorName, mp.reply); }
             fs.unlink(temppath, (err) => {});
             return;
         }
@@ -1699,7 +1699,7 @@ export default class Grabber extends Behavior {
         if (mp.info.replace) {
             //Replacement
             entry = this._index[mp.info.replace];
-            if (!entry.replaced) entry.replaced = [];
+            if (!entry.replaced) { entry.replaced = []; }
             entry.replaced.push([mp.info.replace, mp.author, now]);
             await this.removeByHash(mp.info.replace, true);
         }
@@ -1714,15 +1714,15 @@ export default class Grabber extends Behavior {
         
         await promisify(fs.rename)(temppath, realpath);
 
-        let { mean_volume } = await analyzeVolume(realpath);
+        const { mean_volume } = await analyzeVolume(realpath);
         entry.loudness = mean_volume;
         
         //If this was a regrab, recover previous metadata, otherwise...
         if (!mp.regrab) {
-            if (typeof info == "object") {
-                let kw = entry.keywords;
+            if (typeof info === "object") {
+                const kw = entry.keywords;
                 
-                for (let key in info) {
+                for (const key in info) {
                     if (info[key] || entry[key] === undefined) {
                         entry[key] = info[key];
                     }
@@ -1730,8 +1730,8 @@ export default class Grabber extends Behavior {
                 
                 //Recover keywords if entry already contained them (from mp.info.replace)
                 if (kw && info.keywords) {
-                    for (let keyword of kw) {
-                        if (entry.keywords.findIndex(x => x.toLowerCase() == keyword.toLowerCase()) < 0) {
+                    for (const keyword of kw) {
+                        if (entry.keywords.findIndex(x => x.toLowerCase() === keyword.toLowerCase()) < 0) {
                             entry.keywords.push(keyword);
                         }
                     }
@@ -1740,13 +1740,13 @@ export default class Grabber extends Behavior {
             
             entry.seen = [now];
             entry.sharedBy = [mp.author];
-            if (mp.interval) entry.length = mp.interval[1] - mp.interval[0];
+            if (mp.interval) { entry.length = mp.interval[1] - mp.interval[0]; }
             entry.sourcePartial = mp.interval;
             entry.name = mp.info.title || (entry.name ?? info.name);
             entry.author = mp.info.artist || (entry.author ?? (info.author || ""));
             entry.album = mp.info.album || (entry.album ?? (info.album || ""));
             entry.track = mp.info.track || (entry.track ?? (info.track || null));
-            if (!entry.keywords) entry.keywords = [];
+            if (!entry.keywords) { entry.keywords = []; }
         }
 
         //Save indices and update stats
@@ -1760,7 +1760,7 @@ export default class Grabber extends Behavior {
         this._indexSourceTypeAndId[entry.sourceType][entry.sourceSpecificId] = this._index[hash];
 
         if (entry.album && entry.track) {
-            let albumCompacted = entry.album.replace(/ /g, "").toLowerCase();
+            const albumCompacted = entry.album.replace(/ /g, "").toLowerCase();
             if (!this._indexAlbumAndTrack[albumCompacted]) {
                 this._indexAlbumAndTrack[albumCompacted] = {};
             }
@@ -1768,7 +1768,7 @@ export default class Grabber extends Behavior {
         }
         
         if (!mp.regrab) {
-            let shares = this.getUserStat(mp.author, "shares");
+            const shares = this.getUserStat(mp.author, "shares");
             await this.setUserStat(mp.author, "shareavglength", (this.getUserStat(mp.author, "shareavglength") * shares + entry.length) / (shares + 1));
             await this.setUserStat(mp.author, "shareminlength", Math.min(this.getUserStat(mp.author, "shareminlength") || 0, entry.length));
             await this.setUserStat(mp.author, "sharemaxlength", Math.max(this.getUserStat(mp.author, "sharemaxlength") || Number.MAX_VALUE, entry.length));
@@ -1778,7 +1778,7 @@ export default class Grabber extends Behavior {
         }
         
         this.log('  Successfully grabbed from ' + entry.sourceType + ': ' + originalname + '  (as `#' + hash + '`)');
-        if (callbacks.accepted) callbacks.accepted(messageObj, mp.authorName, mp.reply, hash);
+        if (callbacks.accepted) { callbacks.accepted(messageObj, mp.authorName, mp.reply, hash); }
         
         if (!mp.regrab) {
             this.emit("newSong", messageObj, mp.authorName, mp.reply, hash);
@@ -1791,15 +1791,15 @@ export default class Grabber extends Behavior {
     
     calculateDownloadPathUsage() {
         let total = 0;
-        for (let file of fs.readdirSync(this.param('downloadPath'))) {
-            if (!file.match(/\.(mp3|flac|pcm)$/)) continue;
+        for (const file of fs.readdirSync(this.param('downloadPath'))) {
+            if (!file.match(/\.(mp3|flac|pcm)$/)) { continue; }
             total += fs.statSync(this.param('downloadPath') + '/' + file).size;
         }
         this._usage = total;
     }
     
     isDownloadPathFull() {
-        if (!this.param('maxDiskUsage')) return false;
+        if (!this.param('maxDiskUsage')) { return false; }
         return this._usage > this.param('maxDiskUsage');
     }
     
@@ -1807,9 +1807,9 @@ export default class Grabber extends Behavior {
     //Other auxiliary methods
 
     extractHashes(text) {
-        if (!text) return [];
-        let results = [...text.matchAll(/#([0-9a-f]{32})/ig)].map(result => result[1]);
-        if (!results) return [];
+        if (!text) { return []; }
+        const results = [...text.matchAll(/#([0-9a-f]{32})/ig)].map(result => result[1]);
+        if (!results) { return []; }
         return results;
     }
     
@@ -1820,21 +1820,20 @@ export default class Grabber extends Behavior {
         null - Parameter matches nothing (song not found)
     */
     parseHashArg(hashoroffset, userid) {
-        if (!hashoroffset) hashoroffset = "";
-        if (typeof hashoroffset != "string") return null;
+        if (!hashoroffset) { hashoroffset = ""; }
+        if (typeof hashoroffset !== "string") { return null; }
         
         hashoroffset = hashoroffset.trim();
         
         //Hash
-        let ishash = hashoroffset.match(/^#([0-9a-f]{32})$/i);
-        if (ishash) return ishash[1];
+        const ishash = hashoroffset.match(/^#([0-9a-f]{32})$/i);
+        if (ishash) { return ishash[1]; }
         
         //Offset (recently shared song)
-        let isoffset = hashoroffset.match(/^-([0-2]?[0-9])?/);
+        const isoffset = hashoroffset.match(/^-([0-2]?[0-9])?/);
         if (isoffset) {
-            let offset = isoffset[1];
-            if (offset == 0) return null;
-            if (!offset) offset = 1;
+            const offset = isoffset[1] === undefined ? 1 : Number(isoffset[1]);
+            if (offset === 0) { return null; }
             if (offset > this._sessionGrabs.length) {
                 return false;
             }
@@ -1842,33 +1841,33 @@ export default class Grabber extends Behavior {
         }
         
         //Custom filters registered by other modules
-        for (let item of this._parserFilters) {
-            let mr = hashoroffset.match(item[0]);
-            if (!mr) continue;
+        for (const item of this._parserFilters) {
+            const mr = hashoroffset.match(item[0]);
+            if (!mr) { continue; }
             return item[1](hashoroffset, mr, userid);
         }
         
         //Plain search string
-        let searchResult = this.parseSearchInMixedParam(hashoroffset);
-        if (searchResult === true) return true;
-        if (searchResult !== null) return searchResult.hash;
+        const searchResult = this.parseSearchInMixedParam(hashoroffset);
+        if (searchResult === true) { return true; }
+        if (searchResult !== null) { return searchResult.hash; }
 
         return null;
     }
     
     async removeByHash(hash, ismoderator, removerid) {
-        if (!this._index[hash]) return false;
+        if (!this._index[hash]) { return false; }
         fs.unlink(this.param('downloadPath') + '/' + hash + '.' + (this._index[hash].format || this.param('defaultFormat')), (err) => {});
         
         let info = this._index[hash];
-        for (let sharer of info.sharedBy) {            
-            let shares = this.getUserStat(sharer, "shares");
+        for (const sharer of info.sharedBy) {
+            const shares = this.getUserStat(sharer, "shares");
             await this.setUserStat(sharer, "shareavglength", (this.getUserStat(sharer, "shareavglength") * shares - info.length) / (shares - 1));
             await this.incrUserStat(sharer, "shares", -1);
         }
         
-        let completed = await this.emit('removeSong', hash, ismoderator, removerid);
-        if (!completed) return false;
+        const completed = await this.emit('removeSong', hash, ismoderator, removerid);
+        if (!completed) { return false; }
         
         info = this._index[hash];
         if (this._indexSourceTypeAndId[info.sourceType] && this._indexSourceTypeAndId[info.sourceType][info.sourceSpecificId]) {
@@ -1876,7 +1875,7 @@ export default class Grabber extends Behavior {
         }
 
         if (info.album && info.track) {
-            let albumCompacted = info.album.replace(/ /g, "").toLowerCase();
+            const albumCompacted = info.album.replace(/ /g, "").toLowerCase();
             if (this._indexAlbumAndTrack[albumCompacted] && this._indexAlbumAndTrack[albumCompacted][info.track]) {
                 delete this._indexAlbumAndTrack[albumCompacted][info.track];
             }
@@ -1889,10 +1888,10 @@ export default class Grabber extends Behavior {
     
     
     dequeueAndScan() {
-        if (!this._scanQueue) return;
-        if (this._downloads >= this.param('maxSimDownloads')) return;
-        let item = this._scanQueue.shift();
-        if (!item) return;
+        if (!this._scanQueue) { return; }
+        if (this._downloads >= this.param('maxSimDownloads')) { return; }
+        const item = this._scanQueue.shift();
+        if (!item) { return; }
         if (item[2] && this._cache[item[2]] && (this._cache[item[2]].ongoing || this._cache[item[2]].ongoinginfo)) {
             this._scanQueue.unshift(item);
             return;
@@ -1902,14 +1901,14 @@ export default class Grabber extends Behavior {
     
     
     filterSongsBySearchString(searchstr) {
-        let filters = searchstr.split(' & ');
-        if (!filters.length) return [];
+        const filters = searchstr.split(' & ');
+        if (!filters.length) { return []; }
         
         let results = [];
-        for (let hash in this._index) results.push(this._index[hash]);
+        for (const hash in this._index) { results.push(this._index[hash]); }
 
-        for (let filter of filters) {
-            let regexfilter = new RegExp(filter.replace(/[-\/\\^$*+?.()|[\]{}]/gu, '\\$&').replace(' ', '.*'), 'i');
+        for (const filter of filters) {
+            const regexfilter = new RegExp(filter.replace(/[-/\\^$*+?.()|[\]{}]/gu, '\\$&').replace(' ', '.*'), 'i');
             results = results.filter(
                 (info) => info.sharedBy.find((e, i, a) => e.match(regexfilter)) || info.source.match(regexfilter) || info.name.match(regexfilter) || info.author.match(regexfilter) || info.album && info.album.match(regexfilter) || info.keywords.find((e, i, a) => e.match(regexfilter))
             );
@@ -1919,16 +1918,16 @@ export default class Grabber extends Behavior {
     }
     
     parseSearchInMixedParam(str) {
-        let extract = str.match(/^(\??)(.+)$/);
-        if (!extract) return null;
-        let songs = this.filterSongsBySearchString(extract[2]);
+        const extract = str.match(/^(\??)(.+)$/);
+        if (!extract) { return null; }
+        const songs = this.filterSongsBySearchString(extract[2]);
         if (songs.length > 1) {
             if (extract[1]) {
                 return songs[crypto.randomInt(songs.length)];
             } else {
                 return true;
             }
-        } else if (songs.length == 1) {
+        } else if (songs.length === 1) {
             return songs[0];
         }
         return null;
@@ -1936,40 +1935,40 @@ export default class Grabber extends Behavior {
     
     
     parseInterval(intervalstring) {  //"00:00:00,23:59:59" => [minseconds, maxseconds]
-        if (!intervalstring) return [0, 0];
-        let parts = intervalstring.split(',');
-        let min = parts[0] || "0";
-        let max = parts[1] || String(Number.MAX_SAFE_INTEGER);
-        let minparts = min.match(/((([0-9]+):)?([0-9]{1,2}):)?([0-9]+)/);
+        if (!intervalstring) { return [0, 0]; }
+        const parts = intervalstring.split(',');
+        const min = parts[0] || "0";
+        const max = parts[1] || String(Number.MAX_SAFE_INTEGER);
+        const minparts = min.match(/((([0-9]+):)?([0-9]{1,2}):)?([0-9]+)/);
         let actualmin = (minparts ? parseInt(minparts[5]) + (parseInt(minparts[4])||0) * 60 + (parseInt(minparts[3])||0) * 3600 : 0);
-        let maxparts = max.match(/((([0-9]+):)?([0-9]{1,2}):)?([0-9]+)/);
+        const maxparts = max.match(/((([0-9]+):)?([0-9]{1,2}):)?([0-9]+)/);
         let actualmax = (maxparts ? parseInt(maxparts[5]) + (parseInt(maxparts[4])||0) * 60 + (parseInt(maxparts[3])||0) * 3600 : Number.MAX_SAFE_INTEGER);
-        if (actualmin > Number.MAX_SAFE_INTEGER) actualmin = Number.MAX_SAFE_INTEGER;
-        if (actualmax < actualmin) actualmax = actualmin;
+        if (actualmin > Number.MAX_SAFE_INTEGER) { actualmin = Number.MAX_SAFE_INTEGER; }
+        if (actualmax < actualmin) { actualmax = actualmin; }
         return [actualmin, actualmax];
     }
     
     
     async reformat(song, format) {
-        if (!format || AUDIO_FORMATS.indexOf(format) < 0) format = this.param('defaultFormat');
-        if (format == song.format) return song;
+        if (!format || AUDIO_FORMATS.indexOf(format) < 0) { format = this.param('defaultFormat'); }
+        if (format === song.format) { return song; }
     
-        let oldpath = this.param('downloadPath') + '/' + song.hash + '.' + (song.format || 'mp3');
-        let temppath = this.param('downloadPath') + '/' + 'ref_' + (this._preparing++) + '.' + format;
+        const oldpath = this.param('downloadPath') + '/' + song.hash + '.' + (song.format || 'mp3');
+        const temppath = this.param('downloadPath') + '/' + 'ref_' + (this._preparing++) + '.' + format;
         
         return new Promise((resolve, reject) => {
 
-            let ffmpeg = new FFmpeg(oldpath);
-            let stream = fs.createWriteStream(temppath);
+            const ffmpeg = new FFmpeg(oldpath);
+            const stream = fs.createWriteStream(temppath);
             
-            if (format == 'pcm') {
+            if (format === 'pcm') {
                 ffmpeg.format('s16le').audioBitrate('48k').audioChannels(2);
-            } else if (format == 'flac') {
+            } else if (format === 'flac') {
                 ffmpeg.format('flac');
             } else {
                 ffmpeg.format('mp3');
             }
-            let audio = ffmpeg.pipe(stream);
+            const audio = ffmpeg.pipe(stream);
             
             ffmpeg.on('error', (error) => {
                 reject(error);
@@ -1982,11 +1981,11 @@ export default class Grabber extends Behavior {
             });
             
             stream.on('finish', async () => {
-                let data = await promisify(fs.readFile)(temppath);
-                if (!data) throw "Converted file is empty.";
+                const data = await promisify(fs.readFile)(temppath);
+                if (!data) { throw "Converted file is empty."; }
                     
-                let hash = crypto.createHash('md5').update(data).digest('hex');
-                let newpath = this.param('downloadPath') + '/' + hash + '.' + format;
+                const hash = crypto.createHash('md5').update(data).digest('hex');
+                const newpath = this.param('downloadPath') + '/' + hash + '.' + format;
 
                 await promisify(fs.rename)(temppath, newpath);
                 this._usage += fs.statSync(newpath).size;
@@ -1994,7 +1993,7 @@ export default class Grabber extends Behavior {
                 this._usage -= fs.statSync(oldpath).size;
                 await promisify(fs.unlink)(oldpath);
                 
-                let newsong = Object.assign({}, song);
+                const newsong = Object.assign({}, song);
                 newsong.format = format;
                 newsong.hash = hash;
                 resolve(newsong);
@@ -2009,15 +2008,15 @@ export default class Grabber extends Behavior {
     
     
     randomSong() {
-        let allhashes = Object.keys(this._index);
-        if (!allhashes.length) return null;
-        let hash = allhashes[crypto.randomInt(allhashes.length)];
+        const allhashes = Object.keys(this._index);
+        if (!allhashes.length) { return null; }
+        const hash = allhashes[crypto.randomInt(allhashes.length)];
         return this._index[hash];
     }
     
     
     latestSong() {
-        if (!this._sessionGrabs.length) return null;
+        if (!this._sessionGrabs.length) { return null; }
         return this._index[this._sessionGrabs[0][0]];
     }
     
@@ -2028,7 +2027,7 @@ export default class Grabber extends Behavior {
     
     
     findSong(searchstr, extended) {
-        let songs = this.filterSongsBySearchString(searchstr);
+        const songs = this.filterSongsBySearchString(searchstr);
         if (songs.length) {
             if (extended) {
                 return [songs[0], songs.length];
@@ -2045,9 +2044,9 @@ export default class Grabber extends Behavior {
     }
     
     songPathByHash(hash) {
-        for (let ext of AUDIO_FORMATS) {
-            let result = this.param('downloadPath') + '/' + hash + '.' + ext;
-            if (fs.existsSync(result)) return result;
+        for (const ext of AUDIO_FORMATS) {
+            const result = this.param('downloadPath') + '/' + hash + '.' + ext;
+            if (fs.existsSync(result)) { return result; }
         }
         return null;
     }
@@ -2059,12 +2058,12 @@ export default class Grabber extends Behavior {
 
     
     getSongMeta(hash, field) {
-        if (!this._index[hash]) return null;
+        if (!this._index[hash]) { return null; }
         return this._index[hash][field];
     }
     
     setSongMeta(hash, field, value) {
-        if (!this._index[hash]) return false;
+        if (!this._index[hash]) { return false; }
         this._index[hash][field] = value;
         this._index.save();
         return true;
@@ -2072,7 +2071,7 @@ export default class Grabber extends Behavior {
 
 
     addSongKeyword(hash, keyword) {
-        if (!this._index[hash]) return false;
+        if (!this._index[hash]) { return false; }
         let ret = false;
         if (this._index[hash].keywords.indexOf(keyword) < 0) {
             this._index[hash].keywords.push(keyword);
@@ -2083,8 +2082,8 @@ export default class Grabber extends Behavior {
     }
     
     removeSongKeyword(hash, keyword) {
-        if (!this._index[hash]) return false;
-        let ind = this._index[hash].keywords.indexOf(keyword);
+        if (!this._index[hash]) { return false; }
+        const ind = this._index[hash].keywords.indexOf(keyword);
         let ret = false;
         if (ind > -1) {
             this._index[hash].keywords.splice(ind, 1);
@@ -2096,13 +2095,13 @@ export default class Grabber extends Behavior {
     
     
     allSongWords(hash) {
-        if (!this._index[hash]) return false;
-        let minimalize = (str) => str.toLowerCase().replace(/\([^)]*\)/g, "").trim().replace(/ +/g, " ");
-        let result = {};
-        if (this._index[hash].name) result[minimalize(this._index[hash].name)] = true;
-        if (this._index[hash].author) result[minimalize(this._index[hash].author)] = true;
-        if (this._index[hash].album) result[minimalize(this._index[hash].album)] = true;
-        for (let keyword of this._index[hash].keywords) {
+        if (!this._index[hash]) { return false; }
+        const minimalize = (str) => str.toLowerCase().replace(/\([^)]*\)/g, "").trim().replace(/ +/g, " ");
+        const result = {};
+        if (this._index[hash].name) { result[minimalize(this._index[hash].name)] = true; }
+        if (this._index[hash].author) { result[minimalize(this._index[hash].author)] = true; }
+        if (this._index[hash].album) { result[minimalize(this._index[hash].album)] = true; }
+        for (const keyword of this._index[hash].keywords) {
             result[minimalize(keyword)] = true;
         }
         return Object.keys(result);
@@ -2110,20 +2109,20 @@ export default class Grabber extends Behavior {
     
     
     getUserStat(userid, field) {
-        if (!this._stats.users[userid]) return null;
+        if (!this._stats.users[userid]) { return null; }
         return this._stats.users[userid][field];
     }
     
     async setUserStat(userid, field, value, nosave) {
         if (!this._stats.users[userid]) {
-            let guildmember = this.denv.server.members.cache.get(userid);
+            const guildmember = this.denv.server.members.cache.get(userid);
             this._stats.users[userid] = {
                 displayname: await this.denv.idToDisplayName(userid),
                 avatar: (guildmember ? guildmember.user.displayAvatarURL({size: 512}) : null)
             };
         }
         this._stats.users[userid][field] = value;
-        if (!nosave) this.saveStats();
+        if (!nosave) { this.saveStats(); }
         return true;
     }
     
@@ -2135,8 +2134,8 @@ export default class Grabber extends Behavior {
     }
     
     cleanUserStats(field) {
-        if (!this._stats.users) return;
-        for (let userid in this._stats.users) {
+        if (!this._stats.users) { return; }
+        for (const userid in this._stats.users) {
             if (this._stats.users[userid][field] !== undefined) {
                 delete this._stats.users[userid][field];
             }
@@ -2200,14 +2199,14 @@ export default class Grabber extends Behavior {
             this.reformat(song, format)
                 .then((newsong) => {
                     this._downloads -= 1;
-                    if (this._index[song.hash]) delete this._index[song.hash];
+                    if (this._index[song.hash]) { delete this._index[song.hash]; }
                     this._index[newsong.hash] = newsong;
                     this._index.save();
-                    if (callbacks.success) callbacks.success(newsong);
+                    if (callbacks.success) { callbacks.success(newsong); }
                 })
                 .catch((err) => {
                     this._downloads -= 1;
-                    if (callbacks.error) callbacks.error(song, err);
+                    if (callbacks.error) { callbacks.error(song, err); }
                 });
         }.bind(this)]);
     }
@@ -2219,10 +2218,10 @@ export default class Grabber extends Behavior {
                 .then(({mean_volume}) => {
                     this._index[song.hash].loudness = mean_volume;
                     this._index.save();
-                    if (callbacks.success) callbacks.success(song, mean_volume);
+                    if (callbacks.success) { callbacks.success(song, mean_volume); }
                 })
                 .catch((err) => {
-                    if (callbacks.error) callbacks.error(song, err);
+                    if (callbacks.error) { callbacks.error(song, err); }
                 });
         }.bind(this)]);
     }

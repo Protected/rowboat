@@ -183,7 +183,7 @@ export default class SongRanking extends Behavior {
     }    
     
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
         //Build index
         
@@ -200,15 +200,15 @@ export default class SongRanking extends Behavior {
 
         this.grabber.on("songExistsOnScan", async (messageObj, messageAuthor, reply, hash) => {
 
-            for (let messageReaction of messageObj.reactions.cache.values()) {
+            for (const messageReaction of messageObj.reactions.cache.values()) {
                 let emojiname = '';
-                let extr = emoji.toShort(messageReaction.emoji.name).match(/\:([^:]+)\:/);
-                if (!extr) continue;
+                const extr = emoji.toShort(messageReaction.emoji.name).match(/:([^:]+):/);
+                if (!extr) { continue; }
                 emojiname = extr[1];
-                if (LIKEABILITY_REACTIONS[emojiname] === undefined) continue;
+                if (LIKEABILITY_REACTIONS[emojiname] === undefined) { continue; }
                 
-                let likeability = LIKEABILITY_REACTIONS[emojiname];
-                if (await this.getSongLikeability(hash, messageObj.author.id) === likeability) continue;
+                const likeability = LIKEABILITY_REACTIONS[emojiname];
+                if (await this.getSongLikeability(hash, messageObj.author.id) === likeability) { continue; }
                 
                 await this.setSongLikeability(hash, messageObj.author.id, likeability);
             }
@@ -217,29 +217,29 @@ export default class SongRanking extends Behavior {
         
         this.grabber.on("removeSong", async (hash, ismoderator, removerid) => {
         
-            let like = await this.grabber.getSongMeta(hash, 'like') || {};
+            const like = await this.grabber.getSongMeta(hash, 'like') || {};
 
             if (!ismoderator) {
-                for (let userid in like) {
-                    if (userid != removerid) {
+                for (const userid in like) {
+                    if (userid !== removerid) {
                         //Abort song deletion if a non-moderator tried to delete a song with votes from others
                         return true;
                     }
                 }
             }
 
-            for (let userid in like) {
+            for (const userid in like) {
                 
-                let likestats = await this.grabber.getUserStat(userid, 'likes');
+                const likestats = await this.grabber.getUserStat(userid, 'likes');
                 if (likestats && likestats[like[userid]]) {
                     likestats[like[userid]] -= 1;
                 }
                 await this.grabber.setUserStat(userid, 'likes', likestats);
                 
-                let sharedBy = await this.grabber.getSongMeta(hash, 'sharedBy') || [];
-                for (let sharer of sharedBy) {
+                const sharedBy = await this.grabber.getSongMeta(hash, 'sharedBy') || [];
+                for (const sharer of sharedBy) {
                     
-                    let losstats = await this.grabber.getUserStat(sharer, 'likesonshares');
+                    const losstats = await this.grabber.getUserStat(sharer, 'likesonshares');
                     if (losstats && losstats[like[userid]]) {
                         losstats[like[userid]] -= 1;
                     }
@@ -259,20 +259,20 @@ export default class SongRanking extends Behavior {
         
             env.client.on('messageReactionAdd', async (messageReaction, user) => {
                 await messageReaction.message.fetch();
-                if (!messageReaction.message.channel || messageReaction.message.channel.guild.id != env.server.id) return;
+                if (!messageReaction.message.channel || messageReaction.message.channel.guild.id !== env.server.id) { return; }
                 
                 let emojiname = '';
-                let extr = emoji.toShort(messageReaction.emoji.name).match(/\:([^:]+)\:/);
-                if (!extr) return;
+                const extr = emoji.toShort(messageReaction.emoji.name).match(/:([^:]+):/);
+                if (!extr) { return; }
                 emojiname = extr[1];
 
-                let lik = LIKEABILITY_REACTIONS[emojiname];
-                if (lik === undefined) return;
-                if (lik === 0 && !this.param('allowRemoval')) return;
+                const lik = LIKEABILITY_REACTIONS[emojiname];
+                if (lik === undefined) { return; }
+                if (lik === 0 && !this.param('allowRemoval')) { return; }
 
-                if (messageReaction.message.author?.id == env.server.members.me.id) {
-                    let hashes = await this.grabber.extractHashes(messageReaction.message.content);
-                    for (let hash of hashes) {
+                if (messageReaction.message.author?.id === env.server.members.me.id) {
+                    const hashes = await this.grabber.extractHashes(messageReaction.message.content);
+                    for (const hash of hashes) {
                         if (!lik) {
                             if (!this.param('preventLastRemoval') || Object.keys(await this.getAllSongLikes(hash)).length > 1) {
                                 await this.unsetSongLikeability(hash, user.id);
@@ -302,9 +302,9 @@ export default class SongRanking extends Behavior {
         //Register module integrations
         
         this.grabber.registerParserFilter("&LIKEABILITY", /^&(-?[12])?$/, (str, match, userid) => {
-            if (!userid) return null;
-            let likeability = (match[1] || 0);
-            if (!this._index[userid] || !this._index[userid][likeability] || !this._index[userid][likeability].length) return null;
+            if (!userid) { return null; }
+            const likeability = (match[1] || 0);
+            if (!this._index[userid] || !this._index[userid][likeability] || !this._index[userid][likeability].length) { return null; }
             return this._index[userid][likeability][randomInt(this._index[userid][likeability].length)];
         }, "Selects a random song with the given likeability (-2, -1, 1 or 2).");
         
@@ -314,7 +314,7 @@ export default class SongRanking extends Behavior {
         this.be('Commands').registerRootExtension(this, 'Grabber', 'song');
         
         
-        let details = [
+        const details = [
             "Likeability can be one of:",
             " 2 = :" + LIKEABILITY_ICONS[2] + ": = I especially like the song",
             " 1 = :" + LIKEABILITY_ICONS[1] + ": = (default) The song is ok/good",
@@ -334,7 +334,7 @@ export default class SongRanking extends Behavior {
             minArgs: 1
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let hash = await this.grabber.bestSongForHashArg(args.hashoroffset);
+            const hash = await this.grabber.bestSongForHashArg(args.hashoroffset);
             if (hash === false) {
                 ep.reply('Offset not found in recent history.');
                 return true;
@@ -349,19 +349,19 @@ export default class SongRanking extends Behavior {
             let lik = args.likeability || 1;
             lik = parseInt(lik);
             if (isNaN(lik)) {
-                if (LIKEABILITY_WORDS[args.likeability] !== undefined) lik = LIKEABILITY_WORDS[args.likeability];
-                else lik = 1;
+                if (LIKEABILITY_WORDS[args.likeability] !== undefined) { lik = LIKEABILITY_WORDS[args.likeability]; }
+                else { lik = 1; }
             }
-            if (lik < -2) lik = -2;
-            if (lik > 2) lik = 2;
+            if (lik < -2) { lik = -2; }
+            if (lik > 2) { lik = 2; }
             
-            if (lik == 0) {
+            if (lik === 0) {
                 //Removal
                 if (!this.param('allowRemoval')) {
                     ep.reply("?");
                     return true;
                 }
-                if (this.param('preventLastRemoval') && Object.keys(await this.getAllSongLikes(hash)).length == 1) {
+                if (this.param('preventLastRemoval') && Object.keys(await this.getAllSongLikes(hash)).length === 1) {
                     ep.reply("The last vote in a song can't be removed.");
                     return true;
                 }
@@ -388,7 +388,7 @@ export default class SongRanking extends Behavior {
             args: ['hashoroffset']
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let hash = await this.grabber.bestSongForHashArg(args.hashoroffset);
+            const hash = await this.grabber.bestSongForHashArg(args.hashoroffset);
             if (hash === false) {
                 ep.reply('Offset not found in recent history.');
                 return true;
@@ -401,12 +401,12 @@ export default class SongRanking extends Behavior {
             }
             
             let yourvotepart = '';
-            let yourvote = await this.getSongLikeability(hash, userid);
+            const yourvote = await this.getSongLikeability(hash, userid);
             if (yourvote) {
                 yourvotepart = ' (Your opinion: ' + yourvote + ')';
             }
 
-            let rank = await this.computeSongRank(hash);
+            const rank = await this.computeSongRank(hash);
             if (rank !== null) {
                 ep.reply("Rank: " + rank + yourvotepart);
             } else {
@@ -424,11 +424,11 @@ export default class SongRanking extends Behavior {
     // # Module code below this line #
     
     async buildIndex() {
-        for (let hash of await this.grabber.everySong()) {
-            let likmap = await this.grabber.getSongMeta(hash, "like") || {};
-            for (let userid in likmap) {
-                if (!this._index[userid]) this._index[userid] = {};
-                if (!this._index[userid][likmap[userid]]) this._index[userid][likmap[userid]] = [];
+        for (const hash of await this.grabber.everySong()) {
+            const likmap = await this.grabber.getSongMeta(hash, "like") || {};
+            for (const userid in likmap) {
+                if (!this._index[userid]) { this._index[userid] = {}; }
+                if (!this._index[userid][likmap[userid]]) { this._index[userid][likmap[userid]] = []; }
                 this._index[userid][likmap[userid]].push(hash);
             }
         }
@@ -440,22 +440,22 @@ export default class SongRanking extends Behavior {
             await this.grabber.cleanUserStats('likesonshares');
         }
         
-        for (let hash of await this.grabber.everySong()) {
-            let like = await this.grabber.getSongMeta(hash, 'like') || {};
-            for (let userid in like) {
+        for (const hash of await this.grabber.everySong()) {
+            const like = await this.grabber.getSongMeta(hash, 'like') || {};
+            for (const userid in like) {
                 
                 let likestats = await this.grabber.getUserStat(userid, 'likes');
-                if (!likestats) likestats = {};
-                if (!likestats[like[userid]]) likestats[like[userid]] = 0;
+                if (!likestats) { likestats = {}; }
+                if (!likestats[like[userid]]) { likestats[like[userid]] = 0; }
                 likestats[like[userid]] += 1;
                 await this.grabber.setUserStat(userid, 'likes', likestats, true);
                 
-                let sharedBy = await this.grabber.getSongMeta(hash, 'sharedBy') || [];
-                for (let sharer of sharedBy) {
+                const sharedBy = await this.grabber.getSongMeta(hash, 'sharedBy') || [];
+                for (const sharer of sharedBy) {
                     
                     let losstats = await this.grabber.getUserStat(sharer, 'likesonshares');
-                    if (!losstats) losstats = {};
-                    if (!losstats[like[userid]]) losstats[like[userid]] = 0;
+                    if (!losstats) { losstats = {}; }
+                    if (!losstats[like[userid]]) { losstats[like[userid]] = 0; }
                     losstats[like[userid]] += 1;
                     await this.grabber.setUserStat(sharer, 'likesonshares', losstats, true);   
                     
@@ -472,33 +472,33 @@ export default class SongRanking extends Behavior {
         this.log('Setting ' + userid + ' likeability of ' + hash + ' to ' + likeability);
         
         //Add new likeability to songrank index
-        if (!this._index[userid]) this._index[userid] = {};
-        if (!this._index[userid][likeability]) this._index[userid][likeability] = [];
+        if (!this._index[userid]) { this._index[userid] = {}; }
+        if (!this._index[userid][likeability]) { this._index[userid][likeability] = []; }
         this._index[userid][likeability].push(hash);
         
         //Fetch likeabilities of song
         let likmap = await this.grabber.getSongMeta(hash, "like");
-        if (!likmap) likmap = {};
+        if (!likmap) { likmap = {}; }
         
         //Remove old likeability from songrank index if necessary
-        if (likmap[userid] && likmap[userid] != likeability) {
-            this._index[userid][likmap[userid]] = this._index[userid][likmap[userid]].filter((item) => item != hash);
+        if (likmap[userid] && likmap[userid] !== likeability) {
+            this._index[userid][likmap[userid]] = this._index[userid][likmap[userid]].filter((item) => item !== hash);
         }
         
         //Statistics
         
         let likestats = await this.grabber.getUserStat(userid, 'likes');
-        if (!likestats) likestats = {};
-        if (!likestats[likeability]) likestats[likeability] = 0;
+        if (!likestats) { likestats = {}; }
+        if (!likestats[likeability]) { likestats[likeability] = 0; }
         likestats[likeability] += 1;
         await this.grabber.setUserStat(userid, 'likes', likestats);
         
-        let sharedBy = await this.grabber.getSongMeta(hash, 'sharedBy') || [];
-        for (let sharer of sharedBy) {
+        const sharedBy = await this.grabber.getSongMeta(hash, 'sharedBy') || [];
+        for (const sharer of sharedBy) {
             
             let losstats = await this.grabber.getUserStat(sharer, 'likesonshares');
-            if (!losstats) losstats = {};
-            if (!losstats[likeability]) losstats[likeability] = 0;
+            if (!losstats) { losstats = {}; }
+            if (!losstats[likeability]) { losstats[likeability] = 0; }
             losstats[likeability] += 1;
             await this.grabber.setUserStat(sharer, 'likesonshares', losstats);
             
@@ -513,26 +513,26 @@ export default class SongRanking extends Behavior {
     async unsetSongLikeability(hash, userid) {
         this.log('Removing ' + userid + ' likeability of ' + hash);
 
-        let likmap = await this.grabber.getSongMeta(hash, "like");
-        if (!likmap || !likmap[userid]) return true;
+        const likmap = await this.grabber.getSongMeta(hash, "like");
+        if (!likmap || !likmap[userid]) { return true; }
 
-        let likeability = likmap[userid];
+        const likeability = likmap[userid];
 
         //Remove old likeability from songrank index
-        this._index[userid][likeability] = this._index[userid][likeability].filter((item) => item != hash);
+        this._index[userid][likeability] = this._index[userid][likeability].filter((item) => item !== hash);
 
         //Statistics
 
-        let likestats = await this.grabber.getUserStat(userid, 'likes');
+        const likestats = await this.grabber.getUserStat(userid, 'likes');
         if (likestats && likestats[likeability]) {
             likestats[likeability] -= 1;
             await this.grabber.setUserStat(userid, 'likes', likestats);
         }
 
-        let sharedBy = await this.grabber.getSongMeta(hash, 'sharedBy') || [];
-        for (let sharer of sharedBy) {
+        const sharedBy = await this.grabber.getSongMeta(hash, 'sharedBy') || [];
+        for (const sharer of sharedBy) {
 
-            let losstats = await this.grabber.getUserStat(sharer, 'likesonshares');
+            const losstats = await this.grabber.getUserStat(sharer, 'likesonshares');
             if (losstats && losstats[likeability]) {
                 losstats[likeability] -= 1;
                 await this.grabber.setUserStat(sharer, 'likesonshares', losstats);
@@ -547,53 +547,53 @@ export default class SongRanking extends Behavior {
     
     
     async getSongLikeability(hash, userid) {
-        let likmap = await this.grabber.getSongMeta(hash, "like");
-        if (!likmap) return null;
+        const likmap = await this.grabber.getSongMeta(hash, "like");
+        if (!likmap) { return null; }
         return likmap[userid];
     }
 
 
     async getAllSongLikes(hash) {
-        let likmap = await this.grabber.getSongMeta(hash, "like");
-        if (!likmap) return {};
+        const likmap = await this.grabber.getSongMeta(hash, "like");
+        if (!likmap) { return {}; }
         return Object.assign({}, likmap);
     }
     
     
     async computeSongRank(hash, users, full) {  //users is a list of Discord userids
-        let likmap = await this.grabber.getSongMeta(hash, "like");
-        if (!likmap) return (full ? {users: [], rank: null} : null);
+        const likmap = await this.grabber.getSongMeta(hash, "like");
+        if (!likmap) { return (full ? {users: [], rank: null} : null); }
         if (!users) {
             users = Object.keys(likmap);
         }
         
         let i = 0; 
         let acc = 0;
-        for (let userid of users) {
+        for (const userid of users) {
             let scale = 1.0;
             let likeability = (likmap[userid] || 0);
             
             let elength = 0, clength = 0;
-            if (likeability == -2) {
-                if (this._index[userid][-2]) elength = this._index[userid][-2].length;
-                if (this._index[userid][-1]) clength = this._index[userid][-1].length;
+            if (likeability === -2) {
+                if (this._index[userid][-2]) { elength = this._index[userid][-2].length; }
+                if (this._index[userid][-1]) { clength = this._index[userid][-1].length; }
             }
-            if (likeability == 2) {
-                if (this._index[userid][2]) elength = this._index[userid][2].length;
-                if (this._index[userid][1]) clength = this._index[userid][1].length;
+            if (likeability === 2) {
+                if (this._index[userid][2]) { elength = this._index[userid][2].length; }
+                if (this._index[userid][1]) { clength = this._index[userid][1].length; }
             }
             if (elength && elength > clength * this.param('scaleExtremists')) {
                 scale = clength * this.param('scaleExtremists') / elength;
             }
             
-            if (likeability > 0) likeability = (likeability - 1) * scale + 1;
-            if (likeability < 0) likeability = (likeability + 1) * scale - 1;
+            if (likeability > 0) { likeability = (likeability - 1) * scale + 1; }
+            if (likeability < 0) { likeability = (likeability + 1) * scale - 1; }
         
             acc += likeability;
             i += 1;
         }
         
-        if (!i) return (full ? {users: users, rank: null} : null);
+        if (!i) { return (full ? {users: users, rank: null} : null); }
         return (full ? {users: users, rank: acc} : acc);
     }
 

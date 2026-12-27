@@ -54,7 +54,7 @@ export default class DiscordChannelDownload extends Behavior {
     }
     
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
         //# Create cache path
         
@@ -64,7 +64,7 @@ export default class DiscordChannelDownload extends Behavior {
 
         //# Timers
         
-        var self = this;
+        const self = this;
         
         this._scanTimer = setInterval(() => {
             self.dequeueAndScan.apply(self, null);
@@ -76,25 +76,25 @@ export default class DiscordChannelDownload extends Behavior {
 
         //# Register callbacks for cache updates
 
-        let messageUpdateHandler = async (oldMessage, message) => {
+        const messageUpdateHandler = async (oldMessage, message) => {
             
-            let channelid = message.channel.id;
+            const channelid = message.channel.id;
             await this.updateLatestCached(channelid);
 
             if (this._latestCached[channelid] && message.createdTimestamp / 1000 < this._latestCached[channelid]) {
-                if (!this._dirty[channelid]) this._dirty[channelid] = {};
+                if (!this._dirty[channelid]) { this._dirty[channelid] = {}; }
                 this._dirty[channelid][message.id] = {ts: Math.round(message.editedTimestamp / 1000), text: message.cleanContent};
             }
             
         }
         
-        let messageDeleteHandler = async (message) => {
+        const messageDeleteHandler = async (message) => {
 
-            let channelid = message.channel.id;
+            const channelid = message.channel.id;
             await this.updateLatestCached(channelid);
 
             if (this._latestCached[channelid] && message.createdTimestamp / 1000 < this._latestCached[channelid]) {
-                if (!this._dirty[channelid]) this._dirty[channelid] = {};
+                if (!this._dirty[channelid]) { this._dirty[channelid] = {}; }
                 this._dirty[channelid][message.id] = {ts: moment().unix()};
             }
 
@@ -119,9 +119,9 @@ export default class DiscordChannelDownload extends Behavior {
             types: ["regular"]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
         
-            if (!this.testEnv(env)) return true;
+            if (!this.testEnv(env)) { return true; }
 
-            let textchannel = await this.denv.server.channels.fetch(channelid);
+            const textchannel = await this.denv.server.channels.fetch(channelid);
 
             if (this.ownerCheck() && !await this.be('Users').testPermissions(env.name, userid, channelid, this.ownershipPermissions(env, channelid, textchannel.parentId))) {
                 ep.reply("You don't have permission to do that here.");
@@ -135,28 +135,28 @@ export default class DiscordChannelDownload extends Behavior {
                 return true;
             }
 
-            if (mode == "rcdv") {
+            if (mode === "rcdv") {
                 this.deliverRcdv(ep);
                 return true;
             }
 
-            let deliverance = (mode, ep, channel, cache) => {
-                let fndt = moment.unix(cache.requestStart).format("YYYYMMDD_HHmm");
-                if (mode == "embedded") {
+            const deliverance = (mode, ep, channel, cache) => {
+                const fndt = moment.unix(cache.requestStart).format("YYYYMMDD_HHmm");
+                if (mode === "embedded") {
                     this.deliverEmbed(ep, channel.name + "." + fndt + ".html", cache);
-                } else if (mode == "zip") {
+                } else if (mode === "zip") {
                     this.deliverZip(ep, channel.name + "." + fndt, cache);
                 } else {
                     this.deliverDownload(ep, channel.name + "." + fndt + ".json", cache);
                 }
             }
 
-            let channel = env.server.channels.cache.get(channelid);
-            let now = moment().unix();
+            const channel = env.server.channels.cache.get(channelid);
+            const now = moment().unix();
             let cache = null;
             try {
                 cache = await this.getCache(channelid);
-            } catch (e) {}
+            } catch (e) { /*do nothing*/ }
             let after = null;
 
             if (cache) {
@@ -199,7 +199,7 @@ export default class DiscordChannelDownload extends Behavior {
     // # Module code below this line #
 
     testEnv(env) {
-        return env.name == this.denv.name;
+        return env.name === this.denv.name;
     }
 
     ownerCheck() {
@@ -214,7 +214,7 @@ export default class DiscordChannelDownload extends Behavior {
     }
 
     cachePath(channelid) {
-        if (!channelid) return undefined;
+        if (!channelid) { return undefined; }
         return this.dataPath() + this.param("cachePath") + "/" + channelid + ".json";
     }
 
@@ -235,7 +235,7 @@ export default class DiscordChannelDownload extends Behavior {
     }
 
     mergeCache(older, newer) {
-        for (let userid in older.users) {
+        for (const userid in older.users) {
             if (!newer.users[userid]) {
                 newer.users[userid] = older.users[userid];
             }
@@ -261,17 +261,17 @@ export default class DiscordChannelDownload extends Behavior {
             };
         }
         this._scanQueue.push(() => {
-            let myid = this.denv.client.realClient.user.id;
+            const myid = this.denv.client.realClient.user.id;
             channel.messages.fetch({
                 limit: 100,
                 before: before
             }).then((messages) => {
                 let endNow = false;
-                let messagesarr = [...messages.values()];
-                if (messagesarr.length < 100) endNow = true;
-                for (let message of messagesarr) {
+                const messagesarr = [...messages.values()];
+                if (messagesarr.length < 100) { endNow = true; }
+                for (const message of messagesarr) {
 
-                    if (message.id == after) {
+                    if (message.id === after) {
                         endNow = true;
                         break;
                     }
@@ -294,14 +294,14 @@ export default class DiscordChannelDownload extends Behavior {
                     }
 
                     if (author) {
-                        if (author.id == myid) continue;
+                        if (author.id === myid) { continue; }
                         if (!carry.users[author.id]) {
                             carry.users[author.id] = author;
                         }
                     }
 
-                    let attachments = [];
-                    for (let att of message.attachments.values()) {
+                    const attachments = [];
+                    for (const att of message.attachments.values()) {
                         attachments.push({
                             n: att.name || null,
                             s: att.size,
@@ -317,7 +317,7 @@ export default class DiscordChannelDownload extends Behavior {
                         ct: Math.round(message.createdTimestamp / 1000),
                         et: (message.editedTimestamp ? Math.round(message.editedTimestamp / 1000) : undefined),
                         sy: message.system || undefined,
-                        tp: (message.type == MessageType.Default ? undefined : Object.keys(MessageType).find(type => MessageType[type] === message.type)),
+                        tp: (message.type === MessageType.Default ? undefined : Object.keys(MessageType).find(type => MessageType[type] === message.type)),
                         tx: message.cleanContent,
                         at: attachments.length ? attachments : undefined
                     });
@@ -333,9 +333,9 @@ export default class DiscordChannelDownload extends Behavior {
     }
 
     dequeueAndScan() {
-        if (!this._scanQueue) return;
-        let item = this._scanQueue.shift();
-        if (!item) return;
+        if (!this._scanQueue) { return; }
+        const item = this._scanQueue.shift();
+        if (!item) { return; }
         item();
     }
 
@@ -359,7 +359,7 @@ export default class DiscordChannelDownload extends Behavior {
     }
 
     deliverZip(ep, filename, json) {
-        let zip = new jszip();
+        const zip = new jszip();
         this.getRcdv().then((rcdv) => {
             zip.file("rcdv.html", rcdv);
             zip.file(filename + ".json", JSON.stringify(json));
@@ -373,19 +373,18 @@ export default class DiscordChannelDownload extends Behavior {
     }
 
     fixCaches() {
-        for (let channelid in this._dirty) {
-            let changes = this._dirty[channelid];
+        for (const channelid in this._dirty) {
+            const changes = this._dirty[channelid];
             this.getCache(channelid)
                 .then((cached) => {
-                    let newmessages = [];
-                    for (let message of cached.messages) {
+                    const newmessages = [];
+                    for (const message of cached.messages) {
                         if (!changes[message.id]) {
                             newmessages.push(message);
                         } else if (changes[message.id].text) {
                             message.tx = changes[message.id].text;
                             message.et = changes[message.id].ts;
                             newmessages.push(message);
-                        } else {
                         }
                     }
                     cached.messages = newmessages;
@@ -401,7 +400,7 @@ export default class DiscordChannelDownload extends Behavior {
             if (!fs.existsSync(this.cachePath(channelid))) {
                 this._latestCached[channelid] = null;
             } else {
-                let cache = await this.getCache(channelid);
+                const cache = await this.getCache(channelid);
                 this._latestCached[channelid] = cache.requestStart;
             }
         }

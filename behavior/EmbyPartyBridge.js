@@ -44,7 +44,7 @@ export default class EmbyPartyBridge extends Behavior {
     }
     
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
       
         //Register callbacks
@@ -54,7 +54,7 @@ export default class EmbyPartyBridge extends Behavior {
             args: ["party", true]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let party = args.party.join(" ");
+            const party = args.party.join(" ");
             
             this._ws.send(JSON.stringify({
                 MessageType: "PartyCheck",
@@ -66,7 +66,7 @@ export default class EmbyPartyBridge extends Behavior {
                 this._linkedparties[party] = {channels: [], awaiting: []};
             }
 
-            if (!this._linkedparties[party].awaiting.find(targetid => targetid == channelid)) {
+            if (!this._linkedparties[party].awaiting.find(targetid => targetid === channelid)) {
                 this._linkedparties[party].awaiting.push(channelid);
             }
 
@@ -78,13 +78,13 @@ export default class EmbyPartyBridge extends Behavior {
             args: ["party", true]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let party = args.party.join(" ");
+            const party = args.party.join(" ");
 
             if (this._linkedparties[party]) {
-                this._linkedparties[party].awaiting = this._linkedparties[party].channels.filter(targetid => targetid != channelid);
-                this._linkedparties[party].channels = this._linkedparties[party].channels.filter(targetid => targetid != channelid);
+                this._linkedparties[party].awaiting = this._linkedparties[party].channels.filter(targetid => targetid !== channelid);
+                this._linkedparties[party].channels = this._linkedparties[party].channels.filter(targetid => targetid !== channelid);
 
-                if (this._linkedparties[party].awaiting.length == 0 && this._linkedparties[party].channels.length == 0) {
+                if (this._linkedparties[party].awaiting.length === 0 && this._linkedparties[party].channels.length === 0) {
                     delete this._linkedparties[party];
                 }
             }
@@ -93,19 +93,19 @@ export default class EmbyPartyBridge extends Behavior {
         });
 
 
-        let messageHandler = (env, type, message, authorid, channelid, messageObject) => {
-            if (type != "regular" || messageObject.webhookId) return;
+        const messageHandler = (env, type, message, authorid, channelid, messageObject) => {
+            if (type !== "regular" || messageObject.webhookId) { return; }
 
-            let parties = this.linkedPartiesByChannelId(channelid);
-            if (!parties.length) return;
+            const parties = this.linkedPartiesByChannelId(channelid);
+            if (!parties.length) { return; }
 
-            let payload = {
+            const payload = {
                 Name: messageObject.member.displayName,
                 AvatarUrl: messageObject.member.displayAvatarURL({extension: "png", size: 64}),
                 Message: messageObject.cleanContent
             };
 
-            for (let party of parties) {
+            for (const party of parties) {
                 this._ws.send(JSON.stringify({
                     MessageType: "Chat",
                     Party: party,
@@ -115,13 +115,13 @@ export default class EmbyPartyBridge extends Behavior {
             
         };
 
-        let channelDeleteHandler = (channel) => {
-            let channelid = channel.id;
-            for (let party in this._linkedparties) {
-                this._linkedparties[party].awaiting = this._linkedparties[party].channels.filter(targetid => targetid != channelid);
-                this._linkedparties[party].channels = this._linkedparties[party].channels.filter(targetid => targetid != channelid);
+        const channelDeleteHandler = (channel) => {
+            const channelid = channel.id;
+            for (const party in this._linkedparties) {
+                this._linkedparties[party].awaiting = this._linkedparties[party].channels.filter(targetid => targetid !== channelid);
+                this._linkedparties[party].channels = this._linkedparties[party].channels.filter(targetid => targetid !== channelid);
 
-                if (this._linkedparties[party].awaiting.length == 0 && this._linkedparties[party].channels.length == 0) {
+                if (this._linkedparties[party].awaiting.length === 0 && this._linkedparties[party].channels.length === 0) {
                     delete this._linkedparties[party];
                 }
             }
@@ -135,7 +135,7 @@ export default class EmbyPartyBridge extends Behavior {
 
 
         this.on("WebsocketConnect", () => {
-            for (let party in this._linkedparties) {
+            for (const party in this._linkedparties) {
                 this.broadcastToChannels(this._linkedparties[party].channels, `Lost connection to **${party}**.`);
             }
 
@@ -144,15 +144,15 @@ export default class EmbyPartyBridge extends Behavior {
 
 
         this.on("GeneralCommand", ({party, content}) => {
-            if (!this._linkedparties[party]) return;
+            if (!this._linkedparties[party]) { return; }
 
-            if (content.Name == "PartyLogMessage") {
+            if (content.Name === "PartyLogMessage") {
             
                 this.broadcastToChannels(this._linkedparties[party].channels, `**[${content.Arguments.Type}]** ${content.Arguments.Subject ? `\`${content.Arguments.Subject}\`` : ""}`);
 
             }
 
-            if (content.Name == "ChatBroadcast") {
+            if (content.Name === "ChatBroadcast") {
 
                 this.broadcastToChannels(this._linkedparties[party].channels, `**<${content.Arguments.Name}>** ${content.Arguments.Message}`);
 
@@ -162,7 +162,7 @@ export default class EmbyPartyBridge extends Behavior {
 
 
         this.on("PartyEnded", ({party, content}) => {
-            if (!this._linkedparties[party]) return;
+            if (!this._linkedparties[party]) { return; }
 
             this.broadcastToChannels(this._linkedparties[party].channels, `The party **${party}** has ended.`);
 
@@ -171,9 +171,9 @@ export default class EmbyPartyBridge extends Behavior {
 
 
         this.on("PartyExists", ({party, content}) => {
-            if (!this._linkedparties[party]) return;
+            if (!this._linkedparties[party]) { return; }
 
-            for (let channelid of this._linkedparties[party].awaiting) {
+            for (const channelid of this._linkedparties[party].awaiting) {
                 this._linkedparties[party].channels.push(channelid);
                 this.denv.msg(channelid, `Link established to the party **${party}**.`);
             }
@@ -183,9 +183,9 @@ export default class EmbyPartyBridge extends Behavior {
 
 
         this.on("PartyMissing", ({party, content}) => {
-            if (!this._linkedparties[party]) return;
+            if (!this._linkedparties[party]) { return; }
 
-            for (let channelid of this._linkedparties[party].awaiting) {
+            for (const channelid of this._linkedparties[party].awaiting) {
                 this.denv.msg(channelid, `The party **${party}** doesn't exist.`);
             }
 
@@ -207,12 +207,12 @@ export default class EmbyPartyBridge extends Behavior {
     // # Module code below this line #
     
     async initializeWebSocket() {
-        let buildWebsocket = () => new Promise((resolve, reject) => {
+        const buildWebsocket = () => new Promise((resolve, reject) => {
 
-            let ws = new WebSocket(this.param("endpoint"));
+            const ws = new WebSocket(this.param("endpoint"));
 
-            let reconnectWebsocket = () => {
-                if (this._wstimeout) clearInterval(this._wstimeout);
+            const reconnectWebsocket = () => {
+                if (this._wstimeout) { clearInterval(this._wstimeout); }
 
                 setTimeout(() => {
                     if ([ws.OPEN, ws.CLOSING].includes(this._ws.readyState)) {
@@ -226,17 +226,17 @@ export default class EmbyPartyBridge extends Behavior {
 
             }
 
-            let connectionError = (err) => {
+            const connectionError = (err) => {
                 this.log("warn", "Websocket error (" + this._wsreconnect + "): " + JSON.stringify(err));
                 if (this._wsfail) {
-                    if (this._wstimeout) clearInterval(this._wstimeout);
+                    if (this._wstimeout) { clearInterval(this._wstimeout); }
                     reject(err);
                 } else {
                     reconnectWebsocket();
                 }
             };
 
-            let resetPing = () => this._wsping = [0, Math.floor(Date.now() / 1000)];
+            const resetPing = () => this._wsping = [0, Math.floor(Date.now() / 1000)];
 
             ws.on('ping', (data) => { resetPing(); ws.pong(data); });
 
@@ -253,7 +253,7 @@ export default class EmbyPartyBridge extends Behavior {
                 
                 resetPing();
                 this._wstimeout = setInterval(() => {
-                    if (Math.floor(Date.now() / 1000) - this._wsping[1] < 30) return;
+                    if (Math.floor(Date.now() / 1000) - this._wsping[1] < 30) { return; }
                     if (this._wsping[0] > 2) {
                         
                         this.log("warn", "Recreating websocket (ping timeout).")
@@ -270,9 +270,9 @@ export default class EmbyPartyBridge extends Behavior {
 
             ws.on('message', (data) => {
                 resetPing();
-                let message = JSON.parse(data);
+                const message = JSON.parse(data);
                 try {
-                    let content = message.Data, party = message.Party;
+                    const content = message.Data, party = message.Party;
                     this.emit(message.MessageType.split("-").map((elm, i) => i > 0 ? elm[0].toUpperCase() + elm.substring(1) : elm).join(""), {party, content});
                 } catch (e) {
                     this.log("warn", "Could not parse websocket message " + data + " (" + JSON.stringify(e) + ")");
@@ -286,12 +286,12 @@ export default class EmbyPartyBridge extends Behavior {
 
 
     linkedPartiesByChannelId(channelid) {
-        return Object.keys(this._linkedparties).filter(party => this._linkedparties[party].channels.find(eachchannelid => eachchannelid == channelid));
+        return Object.keys(this._linkedparties).filter(party => this._linkedparties[party].channels.find(eachchannelid => eachchannelid === channelid));
     }
 
 
     broadcastToChannels(channels, message) {
-        for (let channelid of channels) {
+        for (const channelid of channels) {
             this.denv.msg(channelid, message);
         }
     }

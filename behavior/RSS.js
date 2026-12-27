@@ -2,10 +2,10 @@ import moment from 'moment';
 import FeedParser from 'feedparser';
 import striptags from 'striptags';
 
-var EmbedBuilder;
+let EmbedBuilder;
 try {
     EmbedBuilder = await import('discord.js').then(ns => ns.EmbedBuilder);
-} catch (err) {}
+} catch (err) { /* Intentionally ignored. */ }
 
 import Behavior from '../src/Behavior.js';
 
@@ -63,27 +63,27 @@ export default class RSS extends Behavior {
     }
     
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
         this._envProxy = opt.envProxy;
 
         this._data = this.loadData(null, {}, {quiet: true});
-        if (this._data === false) return false;
+        if (this._data === false) { return false; }
 
         //Create entry index
 
-        for (let feed in this._data) {
+        for (const feed in this._data) {
             this._index[feed] = {};
-            for (let entry of this._data[feed].data) {
-                let id = this.rssId(entry);
-                if (!id) continue;
+            for (const entry of this._data[feed].data) {
+                const id = this.rssId(entry);
+                if (!id) { continue; }
                 this._index[feed][id] = entry;
             }
         }
 
         //Start update timer
 
-        var self = this;
+        const self = this;
         this._timer = setInterval(() => {
             self.updateFeeds();
         }, this.param("timer") * 1000);
@@ -96,9 +96,9 @@ export default class RSS extends Behavior {
         this.be('Commands').registerRootDetails(this, 'rss', {description: 'Control RSS feeds.'});
 
 
-        let create = (announce) => (env, type, userid, channelid, command, args, handle, ep) => {
+        const create = (announce) => (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let feedid = args.name.join("").toLowerCase();
+            const feedid = args.name.join("").toLowerCase();
             if (this._data[feedid]) {
                 ep.reply("There already exists a feed with this name.");
                 return true;
@@ -106,7 +106,7 @@ export default class RSS extends Behavior {
 
             let announcechannel = null;
             if (announce) {
-                if (env.channelIdToType(channelid) != "regular") {
+                if (env.channelIdToType(channelid) !== "regular") {
                     ep.reply("This command can only be used in a public channel.");
                     return true;
                 }
@@ -157,7 +157,7 @@ export default class RSS extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let feedid = args.name.join("").toLowerCase();
+            const feedid = args.name.join("").toLowerCase();
             if (!this._data[feedid]) {
                 ep.reply("Feed not found.");
                 return true;
@@ -181,13 +181,13 @@ export default class RSS extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let feedid = args.name.split(" ").join("").toLowerCase();
+            const feedid = args.name.split(" ").join("").toLowerCase();
             if (!this._data[feedid]) {
                 ep.reply("Feed not found.");
                 return true;
             }
             
-            let newfeedid = args.newname.split(" ").join("").toLowerCase();
+            const newfeedid = args.newname.split(" ").join("").toLowerCase();
             if (this._data[newfeedid]) {
                 ep.reply("There already is a feed with the new name.");
                 return true;
@@ -213,7 +213,7 @@ export default class RSS extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let feedid = args.name.split(" ").join("").toLowerCase();
+            const feedid = args.name.split(" ").join("").toLowerCase();
             if (!this._data[feedid]) {
                 ep.reply("Feed not found.");
                 return true;
@@ -241,7 +241,7 @@ export default class RSS extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let feedid = args.name.split(" ").join("").toLowerCase();
+            const feedid = args.name.split(" ").join("").toLowerCase();
             if (!this._data[feedid]) {
                 ep.reply("Feed not found.");
                 return true;
@@ -269,7 +269,7 @@ export default class RSS extends Behavior {
             permissions: [permAdmin]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let feedid = args.name.split(" ").join("").toLowerCase();
+            const feedid = args.name.split(" ").join("").toLowerCase();
             if (!this._data[feedid]) {
                 ep.reply("Feed not found.");
                 return true;
@@ -277,19 +277,19 @@ export default class RSS extends Behavior {
 
             if (args.channelid) {
 
-                let feedenv = this._envProxy(this._data[feedid].env);
+                const feedenv = this._envProxy(this._data[feedid].env);
                 if (!feedenv) {
                     ep.reply("This feed's environment is currently unavailable, so the announcement channel can't be set.");
                     return true;
                 }
 
                 let channelid = args.channelid;
-                if (feedenv.type == "Discord") {
+                if (feedenv.type === "Discord") {
                     channelid = feedenv.extractChannelId(channelid);
                 }
 
-                let channeltype = await feedenv.channelIdToType(channelid);
-                if (channeltype != "regular") {
+                const channeltype = await feedenv.channelIdToType(channelid);
+                if (channeltype !== "regular") {
                     ep.reply("Please provide the valid ID of a public channel.");
                     return true;
                 }
@@ -315,7 +315,7 @@ export default class RSS extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let feedid = args.name.split(" ").join("").toLowerCase();
+            const feedid = args.name.split(" ").join("").toLowerCase();
             if (!this._data[feedid]) {
                 ep.reply("Feed not found.");
                 return true;
@@ -323,9 +323,9 @@ export default class RSS extends Behavior {
 
             if (args.red && args.green && args.blue) {
 
-                let red = parseInt(args.red);
-                let green = parseInt(args.green);
-                let blue = parseInt(args.blue);
+                const red = parseInt(args.red);
+                const green = parseInt(args.green);
+                const blue = parseInt(args.blue);
                 
                 if (red < 0 || red > 255 || green < 0 || green > 255 || blue < 0 || blue > 255) {
                     ep.reply("The red, green and blue components of the hint color must be numbers from 0 to 255.");
@@ -349,11 +349,11 @@ export default class RSS extends Behavior {
             description: "Lists existing RSS feeds.",
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let feedlist = Object.keys(this._data).map((feedid) => this._data[feedid].name);
+            const feedlist = Object.keys(this._data).map((feedid) => this._data[feedid].name);
             if (!feedlist.length) {
                 ep.reply("There are no RSS feeds.");
             } else {
-                for (let feedname of feedlist) {
+                for (const feedname of feedlist) {
                     ep.reply(feedname);
                 }
             }
@@ -367,17 +367,17 @@ export default class RSS extends Behavior {
             args: ["name", true]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let feedid = args.name.join("").toLowerCase();
+            const feedid = args.name.join("").toLowerCase();
             if (!this._data[feedid]) {
                 ep.reply("Feed not found.");
                 return true;
             }
 
-            let feed = this._data[feedid];
-            let feedenv = this._envProxy(feed.env);
+            const feed = this._data[feedid];
+            const feedenv = this._envProxy(feed.env);
             let msg;
 
-            if (env.type == "Discord" && this.param("richembed")) {
+            if (env.type === "Discord" && this.param("richembed")) {
                 msg = new EmbedBuilder();
 
                 msg.setColor(feed.color || this.param("color"));
@@ -427,7 +427,7 @@ export default class RSS extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let feedid = args.name.join("").toLowerCase();
+            const feedid = args.name.join("").toLowerCase();
             if (!this._data[feedid]) {
                 ep.reply("Feed not found.");
                 return true;
@@ -437,7 +437,7 @@ export default class RSS extends Behavior {
                 .then((results) => {
                     let respart = "";
                     if (results && results.length) {
-                        respart = results.length + " new entr" + (results.length == 1 ? "y" : "ies") + ".";
+                        respart = results.length + " new entr" + (results.length === 1 ? "y" : "ies") + ".";
                     }
                     ep.reply("Feed synced successfully. " + respart);
                 })
@@ -453,7 +453,7 @@ export default class RSS extends Behavior {
             args: ["name", true]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let feedid = args.name.join("").toLowerCase();
+            const feedid = args.name.join("").toLowerCase();
             if (!this._data[feedid]) {
                 ep.reply("Feed not found.");
                 return true;
@@ -486,20 +486,20 @@ export default class RSS extends Behavior {
     urlExists(url) {
         return new Promise((resolve, reject) => {
             this.streamget(url, {method: 'HEAD', timeout: this.param("timeout")}, (res) => {
-                if (/4\d\d/.test(res.statusCode)) reject({problem: RESULT_NOTFOUND});
-                else if (/5\d\d/.test(res.statusCode)) reject({problem: RESULT_SERVERERR});
-                else resolve();
+                if (/4\d\d/.test(res.statusCode)) { reject({problem: RESULT_NOTFOUND}); }
+                else if (/5\d\d/.test(res.statusCode)) { reject({problem: RESULT_SERVERERR}); }
+                else { resolve(); }
             });
         });
     }
 
 
     updateFeeds() {
-        let now = moment().unix();
-        for (let feedid of Object.keys(this._data)) {
-            let feed = this._data[feedid];
-            let frequency = feed.frequency || this.param("frequency");
-            if (!feed.latest || feed.latestresult != RESULT_SUCCESS || feed.latest + frequency <= now) {
+        const now = moment().unix();
+        for (const feedid of Object.keys(this._data)) {
+            const feed = this._data[feedid];
+            const frequency = feed.frequency || this.param("frequency");
+            if (!feed.latest || feed.latestresult !== RESULT_SUCCESS || feed.latest + frequency <= now) {
                 this.updateFeed(feedid)
                     .catch((problem) => {});
             }
@@ -508,12 +508,12 @@ export default class RSS extends Behavior {
 
 
     updateFeed(feedid) {
-        let feed = this._data[feedid];
-        let env = this._envProxy(feed.env);
+        const feed = this._data[feedid];
+        const env = this._envProxy(feed.env);
 
         return new Promise((resolve, reject) => {
-            let req = this.streamget(feed.url, {timeout: this.param("timeout")});
-            let parser = new FeedParser({feedurl: feed.url, addmeta: false});
+            const req = this.streamget(feed.url, {timeout: this.param("timeout")});
+            const parser = new FeedParser({feedurl: feed.url, addmeta: false});
 
             req.on("error", (err) => {
                 this.log("warn", "Problem updating feed '" + feedid + "': " + RESULT_ERROR + " (" + err + ")");
@@ -527,8 +527,8 @@ export default class RSS extends Behavior {
 
             req.on("response", (res) => {
                 let problem = null;
-                if (/4\d\d/.test(res.statusCode)) problem = RESULT_NOTFOUND;
-                else if (/5\d\d/.test(res.statusCode)) problem = RESULT_SERVERERR;
+                if (/4\d\d/.test(res.statusCode)) { problem = RESULT_NOTFOUND; }
+                else if (/5\d\d/.test(res.statusCode)) { problem = RESULT_SERVERERR; }
                 if (problem) {
                     this.log("warn", "Problem updating feed '" + feedid + "': " + problem);
 
@@ -552,11 +552,11 @@ export default class RSS extends Behavior {
                 reject(RESULT_INVALID);
             });
 
-            let received = [];
+            const received = [];
 
             parser.on("data", (entry) => {
-                let id = this.rssId(entry);
-                if (!id || this._index[feedid][id]) return;
+                const id = this.rssId(entry);
+                if (!id || this._index[feedid][id]) { return; }
 
                 received.push(entry);
             });
@@ -564,18 +564,18 @@ export default class RSS extends Behavior {
             parser.on("end", () => {
                 (async () => {
                     if (received.length) {
-                        let bootstrap = !feed.data.length;
+                        const bootstrap = !feed.data.length;
 
                         received.reverse();
 
                         if (received[0].pubDate) {
                             received.sort((a, b) => {
-                                if (this.rssPubDate(a.pubDate).isAfter(this.rssPubDate(b.pubDate))) return 1;
+                                if (this.rssPubDate(a.pubDate).isAfter(this.rssPubDate(b.pubDate))) { return 1; }
                                 return -1;
                             });
                         }
 
-                        for (let entry of received) {
+                        for (const entry of received) {
                             feed.data.push(entry);
                             this._index[feedid][this.rssId(entry)] = entry;
             
@@ -585,8 +585,7 @@ export default class RSS extends Behavior {
                         }
                     }
 
-                    feed.latest = moment().unix();
-                    feed.latestresult = RESULT_SUCCESS;
+                    Object.assign(feed, {latest: moment().unix(), latestresult: RESULT_SUCCESS});
                     this._data.save();
 
                     resolve(received);
@@ -605,10 +604,10 @@ export default class RSS extends Behavior {
     async outputFeedEntry(env, channelid, feed, entry) {
         let msg;
 
-        let channeltype = await env.channelIdToType(channelid);
-        if (channeltype != "regular") return false;
+        const channeltype = await env.channelIdToType(channelid);
+        if (channeltype !== "regular") { return false; }
 
-        if (env.type == "Discord" && this.param("richembed")) {
+        if (env.type === "Discord" && this.param("richembed")) {
 
             msg = new EmbedBuilder();
             msg.setColor(feed.color || this.param("color"));
@@ -621,14 +620,14 @@ export default class RSS extends Behavior {
             }
             
             if (entry.description) {
-                let imgcheck = entry.description.match(/<img[^>]+src="([^"]+)"/);
+                const imgcheck = entry.description.match(/<img[^>]+src="([^"]+)"/);
                 if (imgcheck) {
                     let imgurl = imgcheck[1];
                     if (imgurl.match(/^\/\//)) {
-                        let wrappercheck = feed.url.match(/^([^:]+:)/);
+                        const wrappercheck = feed.url.match(/^([^:]+:)/);
                         imgurl = wrappercheck[1] + imgurl;
                     } else if (imgurl.match(/^\//)) {
-                        let basecheck = feed.url.match(/^([a-z0-9]+:\/\/[^/]+)\//i);
+                        const basecheck = feed.url.match(/^([a-z0-9]+:\/\/[^/]+)\//i);
                         imgurl = basecheck[1] + imgurl;
                     }
                     msg.setImage(imgurl);

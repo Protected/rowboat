@@ -29,7 +29,7 @@ export default class Google extends Behavior {
     }
     
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
       
         //Register callbacks
@@ -52,22 +52,22 @@ export default class Google extends Behavior {
 
             //Read extra API parameters from arguments
 
-            let extras = {};
+            const extras = {};
 
-            let words = args.string;
+            const words = args.string;
             let i;
             for (i = 0; i < words.length; i++) {
-                let word = words[i];
-                if (word.indexOf("--") < 0) break;
-                if (word == "--") {
+                const word = words[i];
+                if (word.indexOf("--") < 0) { break; }
+                if (word === "--") {
                     i += 1;
                     break;
                 }
                 
-                let parts = /^--([a-zA-Z0-9]+)=(.*)$/.exec(word);
-                let key = parts[1];
-                if (!key) continue;
-                if (this.param('googleparams').indexOf(parts[1]) < 0) continue;
+                const parts = /^--([a-zA-Z0-9]+)=(.*)$/.exec(word);
+                const key = parts[1];
+                if (!key) { continue; }
+                if (this.param('googleparams').indexOf(parts[1]) < 0) { continue; }
                 
                 let value = parts[2];
                 while (value.match(/^".*[^"]$/) && i < words.length) {
@@ -75,27 +75,27 @@ export default class Google extends Behavior {
                     value = value + ' ' + words[i];
                 }
                 
-                if (!value.length) continue;
+                if (!value.length) { continue; }
                 extras[key] = value;
             }
             
             //Complete URL for API request
             
-            let search = words.slice(i).join(' ');
-            if (!search.length) return false;
+            const search = words.slice(i).join(' ');
+            if (!search.length) { return false; }
             
-            for (let key in extras) {
+            for (const key in extras) {
                 url += '&' + key + '=' + encodeURI(extras[key]);
             }
             
-            if (search) url += '&q=' + encodeURI(search);
+            if (search) { url += '&q=' + encodeURI(search); }
             
             //Perform API request
 
             try {
-                let body = await this.jsonget(url);
+                const body = await this.jsonget(url);
 
-                let items = body.items;
+                const items = body.items;
                 if (!items || !items.length) {
                     ep.reply("No results found!");
                 } else {

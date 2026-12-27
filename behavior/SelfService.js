@@ -43,9 +43,9 @@ export default class SelfService extends Behavior {
 
 
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
         
-        var self = this;
+        const self = this;
         
         if (this.param('enableIdLinkage')) {
             this._tokenCleaner = setInterval(() => {
@@ -64,8 +64,8 @@ export default class SelfService extends Behavior {
                 ep.reply("You don't have an account. Your ID in " + env.name + " is: " + userid);
             }
     
-            let account = await this.be("Users").getUser(handle);
-            if (!account) return true;
+            const account = await this.be("Users").getUser(handle);
+            if (!account) { return true; }
             
             ep.reply('========== __' + account.handle + '__ ==========');
             
@@ -107,7 +107,7 @@ export default class SelfService extends Behavior {
                     return true;
                 }
                 
-                let existingaccount = await this.be("Users").getUser(args.handle);
+                const existingaccount = await this.be("Users").getUser(args.handle);
                 if (existingaccount) {
                     ep.reply("There is already an account identified by the handle you provided.");
                     return true;
@@ -150,13 +150,13 @@ export default class SelfService extends Behavior {
                         return true;
                     }
                     
-                    let descriptor = this._tokens[args.token];
+                    const descriptor = this._tokens[args.token];
                     if (!descriptor) {
                         ep.reply("Your token is invalid or has expired. Please try again.");
                         return true;
                     }
                     
-                    let handles = await this.be("Users").getHandlesById(descriptor.env.name, descriptor.id);
+                    const handles = await this.be("Users").getHandlesById(descriptor.env.name, descriptor.id);
                     if (handles.length) {
                         this.deleteToken(args.token);
                         ep.reply("This ID has already been assigned to an account: " + handles[0]);
@@ -188,7 +188,7 @@ export default class SelfService extends Behavior {
                         return true;
                     }
                 
-                    let token = this.createToken(env, userid);
+                    const token = this.createToken(env, userid);
                     ep.reply("Your token: " + token);
                     ep.reply("Please authenticate with an existing account and use the 'link TOKEN' command to link your current ID to it.");
                 
@@ -229,9 +229,9 @@ export default class SelfService extends Behavior {
     
     
     clearTokens() {
-        let now = moment().unix();
+        const now = moment().unix();
         
-        for (let token in this._tokens) {
+        for (const token in this._tokens) {
             if (now - this._tokens[token].ts >= this.param('tokenExpiration')) {
                 this.deleteToken(token);
             }

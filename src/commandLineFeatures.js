@@ -202,7 +202,7 @@ registerFeature("behaviorTypes", {
         console.log("Existing behavior types (* means multi-instanceable):")
 
         await context.core.listBehaviorTypes()
-            .then((types) => Promise.all(types.map((type) => context.core.createBehavior(type, "Dummy").catch(() => { /*do nothing*/}))))
+            .then((types) => Promise.all(types.map((type) => context.core.createBehavior(type, "Dummy").catch(() => { /*do nothing*/ }))))
             .then((bes) => {
                 for (const be of bes) {
                     if (!be) { continue; }

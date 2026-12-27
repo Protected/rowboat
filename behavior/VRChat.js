@@ -241,7 +241,7 @@ export default class VRChat extends Behavior {
     
     
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
         this._version = opt.config.version;
 
@@ -249,7 +249,7 @@ export default class VRChat extends Behavior {
         //# Load data
 
         this._people = this.loadData(undefined, undefined, {quiet: true});
-        if (this._people === false) return false;
+        if (this._people === false) { return false; }
 
         this._worlds = this.loadData(this.name.toLowerCase() + ".worlds.json", {}, {quiet: true});
 
@@ -313,7 +313,7 @@ export default class VRChat extends Behavior {
                     return;
                 }
                 this._imap.on('mail', (amount) => {
-                    let fetch = this._imap.seq.fetch(`${mailbox.messages.total - amount + 1}:*`, {
+                    const fetch = this._imap.seq.fetch(`${mailbox.messages.total - amount + 1}:*`, {
                         bodies: 'HEADER.FIELDS (FROM SUBJECT)',
                         markSeen: true
                     });
@@ -325,19 +325,19 @@ export default class VRChat extends Behavior {
                                 buffer += chunk.toString('utf8');
                             });
                             stream.once('end', () => {
-                                let headers = Imap.parseHeader(buffer);
-                                for (let key in headers) {
+                                const headers = Imap.parseHeader(buffer);
+                                for (const key in headers) {
                                     headers[key] = headers[key][0];
                                 }
 
                                 this.log("An e-mail has arrived:" + JSON.stringify(headers));
 
-                                let now = moment().unix();
+                                const now = moment().unix();
 
                                 for (let i = 0; i < this._mailReaders.length; i++) {
-                                    let mailReader = this._mailReaders[i];
-                                    if (mailReader.expires <= now) continue;
-                                    if (!mailReader.subjectFilter.exec(headers.subject)) continue;
+                                    const mailReader = this._mailReaders[i];
+                                    if (mailReader.expires <= now) { continue; }
+                                    if (!mailReader.subjectFilter.exec(headers.subject)) { continue; }
                                     mailReader.callback(headers, mailReader);
                                     this._mailReaders.splice(i, 1);
                                 }
@@ -351,10 +351,10 @@ export default class VRChat extends Behavior {
 
             this._mtimer = setInterval(function() {
 
-                let now = moment().unix();
+                const now = moment().unix();
 
                 for (let i = 0; i < this._mailReaders.length; i++) {
-                    let mailReader = this._mailReaders[i];
+                    const mailReader = this._mailReaders[i];
                     if (mailReader.expires <= now) {
                         if (mailReader.expiredCallback) {
                             mailReader.expiredCallback(mailReader);
@@ -374,16 +374,16 @@ export default class VRChat extends Behavior {
         //# Register Discord callbacks
 
 
-        let guildMemberRemoveHandler = async (member) => {
+        const guildMemberRemoveHandler = async (member) => {
 
             //Unlearn departing person
 
-            let person = this.getPerson(member.id);
+            const person = this.getPerson(member.id);
             if (person && this.statuschan && person.msg) {
                 try {
-                    let message = await this.statuschan.messages.fetch(person.msg);
-                    if (message) message.delete();
-                } catch (e) {}
+                    const message = await this.statuschan.messages.fetch(person.msg);
+                    if (message) { message.delete(); }
+                } catch (e) { /* Intentionally ignored. */ }
             }
 
             this.unregisterPerson(member.id);
@@ -394,27 +394,27 @@ export default class VRChat extends Behavior {
         };
 
 
-        let messageDeleteHandler = (message) => {
+        const messageDeleteHandler = (message) => {
         
             //Clear deleted message references
 
-            for (let userid in this._people) {
-                let person = this.getPerson(userid);
-                if (person.msg == message.id) {
+            for (const userid in this._people) {
+                const person = this.getPerson(userid);
+                if (person.msg === message.id) {
                    this.clearPersonMsg(userid);
                    break; 
                 }
             }
 
-            for (let worldid in this._worlds) {
-                let world = this.getCachedWorld(worldid);
-                if (world.msg == message.id) {
+            for (const worldid in this._worlds) {
+                const world = this.getCachedWorld(worldid);
+                if (world.msg === message.id) {
                     this.clearWorldMsg(worldid);
                     break;
                 }
             }
 
-            let ids = this.findInstanceByMsg(message.id);
+            const ids = this.findInstanceByMsg(message.id);
             if (ids) {
                 this.clearInstance(ids[0], ids[1]);
             }
@@ -422,35 +422,35 @@ export default class VRChat extends Behavior {
         };
 
 
-        let voiceStateUpdateHandler = (oldState, state) => {
+        const voiceStateUpdateHandler = (oldState, state) => {
 
             this.setLatestDiscord(state.member?.id);
 
         };
 
 
-        let messageReactionAddHandler = async (messageReaction, user) => {
-            if (user.id == this.denv.server.members.me.id) return;
+        const messageReactionAddHandler = async (messageReaction, user) => {
+            if (user.id === this.denv.server.members.me.id) { return; }
 
-            let channelid = messageReaction.message.channel.id;
+            const channelid = messageReaction.message.channel.id;
 
             //Regular (keep at the end)
-            if ((!this.statuschan || channelid != this.statuschan.id)
-                    && (!this.worldchan || channelid != this.worldchan.id)) {
+            if ((!this.statuschan || channelid !== this.statuschan.id)
+                    && (!this.worldchan || channelid !== this.worldchan.id)) {
                 this.setLatestDiscord(user.id);
             }
 
         };
 
 
-        let buttonHandler = async (buttonInteraction) => {
+        const buttonHandler = async (buttonInteraction) => {
 
-            let channelid = buttonInteraction.message.channel.id;
+            const channelid = buttonInteraction.message.channel.id;
 
-            if (buttonInteraction.customId == "pin") {
+            if (buttonInteraction.customId === "pin") {
                 //Pin worlds to favorites channel
 
-                if (this.worldchan && channelid == this.worldchan.id && this.be("PinFavorites")) {
+                if (this.worldchan && channelid === this.worldchan.id && this.be("PinFavorites")) {
 
                     this.be("PinFavorites").potentialWorldPin(buttonInteraction.message, false, buttonInteraction.user.id)
                         .then(result => {
@@ -467,27 +467,27 @@ export default class VRChat extends Behavior {
             if (buttonInteraction.customId.match(/^invite/)) {
                 //Invite to world instances
 
-                if (this.worldchan && channelid == this.worldchan.id || this._inviteSources[channelid]) {
+                if (this.worldchan && channelid === this.worldchan.id || this._inviteSources[channelid]) {
                     
-                    let worldid = this.extractWorldFromMessage(buttonInteraction.message);
-                    let person = this.getPerson(buttonInteraction.user.id);
+                    const worldid = this.extractWorldFromMessage(buttonInteraction.message);
+                    const person = this.getPerson(buttonInteraction.user.id);
 
                     if (person && person.vrc && worldid) {
 
                         buttonInteraction.deferReply({ephemeral: true});
                         
-                        let region = await this.idealServerRegion(buttonInteraction.user.id);
+                        const region = await this.idealServerRegion(buttonInteraction.user.id);
                         let instance;
 
-                        if (buttonInteraction.customId == "inviteany") {
+                        if (buttonInteraction.customId === "inviteany") {
                             try {
-                                let world = await this.getWorld(worldid, true);
-                                if (!world) throw {};
-                                let instances = Object.values(world.instances)
+                                const world = await this.getWorld(worldid, true);
+                                if (!world) { throw {}; }
+                                const instances = Object.values(world.instances)
                                     .filter(ci => {
-                                        if (ci.members && Object.keys(ci.members).length >= world.capacity) return false;
-                                        let friends = ci.instance.split("~").find(element => element.match(/^friends\(/));
-                                        if (friends) return friends === "friends(" + this._me.id + ")";  //Can only invite to bot-owned friends instances
+                                        if (ci.members && Object.keys(ci.members).length >= world.capacity) { return false; }
+                                        const friends = ci.instance.split("~").find(element => element.match(/^friends\(/));
+                                        if (friends) { return friends === "friends(" + this._me.id + ")"; }  //Can only invite to bot-owned friends instances
                                         return true;
                                     })
                                     .map(ci => ci.instance);
@@ -498,13 +498,13 @@ export default class VRChat extends Behavior {
                             }
                         } else {
                             let instancedata;
-                            if (buttonInteraction.customId == "invitepublic") {
+                            if (buttonInteraction.customId === "invitepublic") {
                                 instancedata = await this.vrcCreateInstance(worldid, "public", region);
                             }
-                            if (buttonInteraction.customId == "invitefriendsplus") {
+                            if (buttonInteraction.customId === "invitefriendsplus") {
                                 instancedata = await this.vrcCreateInstance(worldid, "hidden", region, this._me.id);
                             }
-                            if (buttonInteraction.customId == "invitefriends") {
+                            if (buttonInteraction.customId === "invitefriends") {
                                 instancedata = await this.vrcCreateInstance(worldid, "friends", region, this._me.id);
                             }
                             instance = instancedata?.instanceId;
@@ -528,23 +528,23 @@ export default class VRChat extends Behavior {
                 
             }
 
-            if (buttonInteraction.customId == "join") {
+            if (buttonInteraction.customId === "join") {
                 
                 //Obtain public/friends location invite by reacting to user with inviteemoji
-                if (this.statuschan && channelid == this.statuschan.id) {
+                if (this.statuschan && channelid === this.statuschan.id) {
 
                     buttonInteraction.deferReply({ephemeral: true});
 
-                    let targetid = this.findPersonByMsg(buttonInteraction.message.id);
+                    const targetid = this.findPersonByMsg(buttonInteraction.message.id);
                     if (targetid) {
 
-                        let target = this.getPerson(targetid);
-                        let person = this.getPerson(buttonInteraction.user.id);
+                        const target = this.getPerson(targetid);
+                        const person = this.getPerson(buttonInteraction.user.id);
                         if (person && person.vrc && target.latestlocation && !target.sneak && !target.invisible) {
                             this.vrcInvite(person.vrc, this.worldFromLocation(target.latestlocation), this.instanceFromLocation(target.latestlocation))
                                 .then(() => { buttonInteraction.editReply("Invite sent."); })
                                 .catch(e => {
-                                    this.log("error", "Failed to invite " + user.id + " to " + target.latestlocation + ": " + JSON.stringify(e))
+                                    this.log("error", "Failed to invite " + buttonInteraction.user.id + " to " + target.latestlocation + ": " + JSON.stringify(e))
                                     buttonInteraction.deleteReply();
                                 });
                         } else {
@@ -557,19 +557,19 @@ export default class VRChat extends Behavior {
                 }
 
                 //Obtain instance location invite by reacting with inviteemoji
-                if (this.instancechan && channelid == this.instancechan.id) {
+                if (this.instancechan && channelid === this.instancechan.id) {
 
                     buttonInteraction.deferReply({ephemeral: true});
 
-                    let ids = this.findInstanceByMsg(buttonInteraction.message.id);
+                    const ids = this.findInstanceByMsg(buttonInteraction.message.id);
                     if (ids) {
-                        let world = this.getCachedWorld(ids[0]);
-                        let person = this.getPerson(buttonInteraction.user.id);
+                        const world = this.getCachedWorld(ids[0]);
+                        const person = this.getPerson(buttonInteraction.user.id);
                         if (person && person.vrc) {
                             this.vrcInvite(person.vrc, ids[0], world.instances[ids[1]].instance)
                                 .then(() => { buttonInteraction.editReply("Invite sent."); })
                                 .catch(e => {
-                                    this.log("error", "Failed to invite " + user.id + " to " + ids[0] + ":" + ids[1] + ": " + JSON.stringify(e))
+                                    this.log("error", "Failed to invite " + buttonInteraction.user.id + " to " + ids[0] + ":" + ids[1] + ": " + JSON.stringify(e))
                                     buttonInteraction.deleteReply();
                                 });
                         } else {
@@ -585,17 +585,17 @@ export default class VRChat extends Behavior {
 
         };
 
-        let interactionCreateHandler = (interaction) => {
-            if (interaction.isButton()) return buttonHandler(interaction);
+        const interactionCreateHandler = (interaction) => {
+            if (interaction.isButton()) { return buttonHandler(interaction); }
         };
 
 
-        let messageHandler = (env, type, message, authorid, channelid, messageObject) => {
-            if (type != "regular" || messageObject.webhookId) return;
+        const messageHandler = (env, type, message, authorid, channelid, messageObject) => {
+            if (type !== "regular" || messageObject.webhookId) { return; }
 
             this.setLatestDiscord(authorid);
 
-            if (channelid == this.announcechan?.id) {
+            if (channelid === this.announcechan?.id) {
                 this._lastAnnounceMessageId = messageObject.id;
             }
         };
@@ -603,12 +603,12 @@ export default class VRChat extends Behavior {
         
         this.denv.on("connected", async () => {
 
-            let cachePromises = [];
+            const cachePromises = [];
 
-            for (let userid in this._people) {
-                let person = this.getPerson(userid);
+            for (const userid in this._people) {
+                const person = this.getPerson(userid);
 
-                let member = this.denv.server.members.cache.get(userid);
+                const member = this.denv.server.members.cache.get(userid);
                 
                 if (member) {
 
@@ -617,7 +617,7 @@ export default class VRChat extends Behavior {
                     if (this.statuschan && person.msg) {
                         try {
                             cachePromises.push(this.statuschan.messages.fetch(person.msg));
-                        } catch (e) {}
+                        } catch (e) { /* Intentionally ignored. */ }
                     }
 
                 } else {
@@ -643,8 +643,8 @@ export default class VRChat extends Behavior {
 
                 //Prefetch and check world messages
 
-                let index = {};
-                for (let worldid in this._worlds) {
+                const index = {};
+                for (const worldid in this._worlds) {
                     if (this._worlds[worldid].msg) {
                         index[this._worlds[worldid].msg] = true;
                     }
@@ -676,23 +676,23 @@ export default class VRChat extends Behavior {
         //# Set up VRChat session
 
         this.on("friendStateChange", (userdata) => {
-            let vrcuserid = userdata.id;
-            let state = userdata.state;
-            let userid = this.getUseridByVrc(vrcuserid);
-            let person = this.getPerson(userid);
-            if (!person) return;
+            const vrcuserid = userdata.id;
+            const state = userdata.state;
+            const userid = this.getUseridByVrc(vrcuserid);
+            const person = this.getPerson(userid);
+            if (!person) { return; }
 
             if (this.param("statedebug")) {
                 this.log("-> StateChange >> " + person.name + " " + state);
             }
 
-            if (!userdata) userdata = {};
-            if (userdata.state) delete userdata.state;
+            if (!userdata) { userdata = {}; }
+            if (userdata.state) { delete userdata.state; }
 
-            if (state == "active") userdata.status = "website";
-            if (state == "offline") { userdata.status = "offline"; userdata.location = "offline"; }
-            if (state == "online") userdata.location = "private";
-            if (!this._friends[vrcuserid]) this._friends[vrcuserid] = {};
+            if (state === "active") { userdata.status = "website"; }
+            if (state === "offline") { userdata.status = "offline"; userdata.location = "offline"; }
+            if (state === "online") { userdata.location = "private"; }
+            if (!this._friends[vrcuserid]) { this._friends[vrcuserid] = {}; }
             Object.assign(this._friends[vrcuserid], userdata);
 
             this.updateStatus(userid, this._friends[vrcuserid].status);
@@ -705,37 +705,37 @@ export default class VRChat extends Behavior {
         });
 
         this.on("friendLocation", (data) => {
-            let vrcuserid = data.userId;
-            let userdata = Object.assign({}, data.user);
-            let location = data.location;
-            let userid = this.getUseridByVrc(vrcuserid);
-            let person = this.getPerson(userid);
-            if (!person) return;
+            const vrcuserid = data.userId;
+            const userdata = Object.assign({}, data.user);
+            const location = data.location;
+            const userid = this.getUseridByVrc(vrcuserid);
+            const person = this.getPerson(userid);
+            if (!person) { return; }
 
             if (this.param("statedebug")) {
                 this.log("-> LocationChange >> " + person.name + " " + location);
             }
 
-            if (userdata.state) delete userdata.state;
+            if (userdata.state) { delete userdata.state; }
 
-            if (!this._friends[vrcuserid]) this._friends[vrcuserid] = {};
+            if (!this._friends[vrcuserid]) { this._friends[vrcuserid] = {}; }
             Object.assign(this._friends[vrcuserid], userdata);
             this._friends[person.vrc].location = location;
 
-            let affectedworlds = {};
+            const affectedworlds = {};
 
-            if (person.latestlocation != location) {
-                let oldworldid = this.worldFromLocation(person.latestlocation), oldinstanceid = this.instanceIdFromLocation(person.latestlocation);
+            if (person.latestlocation !== location) {
+                const oldworldid = this.worldFromLocation(person.latestlocation), oldinstanceid = this.instanceIdFromLocation(person.latestlocation);
                 if (oldworldid && !person.sneak && !person.invisible) {
                     this.removeWorldMember(oldworldid, userid);
-                    if (!affectedworlds[oldworldid]) affectedworlds[oldworldid] = {};
+                    if (!affectedworlds[oldworldid]) { affectedworlds[oldworldid] = {}; }
                     affectedworlds[oldworldid][oldinstanceid] = true;
                 }
                 this.updateLocation(userid, location);
-                let worldid = this.worldFromLocation(location), instanceid = this.instanceIdFromLocation(location);
+                const worldid = this.worldFromLocation(location), instanceid = this.instanceIdFromLocation(location);
                 if (worldid && !person.sneak && !person.invisible) {
                     this.addWorldMember(worldid, location, userid);
-                    if (!affectedworlds[worldid]) affectedworlds[worldid] = {};
+                    if (!affectedworlds[worldid]) { affectedworlds[worldid] = {}; }
                     affectedworlds[worldid][instanceid] = true;
                 }
             }
@@ -751,8 +751,8 @@ export default class VRChat extends Behavior {
         });
 
         this.on("friendAdd", async (data) => {
-            let userid = this.getUseridByVrc(data.userId);
-            let person = this.getPerson(userid);
+            const userid = this.getUseridByVrc(data.userId);
+            const person = this.getPerson(userid);
             this._friends[data.userId] = data.user;
             if (person && !person.confirmed) {
                 this.confirmPerson(userid);
@@ -762,8 +762,8 @@ export default class VRChat extends Behavior {
         });
 
         this.on("friendDelete", async (data) => {
-            let userid = this.getUseridByVrc(data.userId);
-            let person = this.getPerson(userid);
+            const userid = this.getUseridByVrc(data.userId);
+            const person = this.getPerson(userid);
             if (person && person.confirmed) {
                 this.unconfirmPerson(userid);
                 this.unassignKnownRole(userid, "User is no longer confirmed.");
@@ -772,18 +772,18 @@ export default class VRChat extends Behavior {
         });
 
         this.on("friendUpdate", (data) => {
-            let vrcuserid = data.userId;
-            let userdata = Object.assign({}, data.user);
-            let userid = this.getUseridByVrc(vrcuserid);
+            const vrcuserid = data.userId;
+            const userdata = Object.assign({}, data.user);
+            const userid = this.getUseridByVrc(vrcuserid);
 
-            if (userdata.state) delete userdata.state;
+            if (userdata.state) { delete userdata.state; }
 
-            if (!this._friends[vrcuserid]) this._friends[vrcuserid] = {};
+            if (!this._friends[vrcuserid]) { this._friends[vrcuserid] = {}; }
 
             if (this.param("statedebug") && userid) {
-                let person = this.getPerson(userid);
-                for (let key in userdata) {
-                    if (this._friends[vrcuserid][key] != userdata[key]) {
+                const person = this.getPerson(userid);
+                for (const key in userdata) {
+                    if (this._friends[vrcuserid][key] !== userdata[key]) {
                         this.log("-> Update >> " + person.name + " " + key + " (" + this._friends[vrcuserid][key] + " -> " + userdata[key] + ")");
                     }
                 }
@@ -795,7 +795,7 @@ export default class VRChat extends Behavior {
                 this.dqueue(async function() {
                     await this.bakeStatus(userid, this._friends[vrcuserid]);
                     if (this._friends[vrcuserid].location) {
-                        let worldid = this.worldFromLocation(this._friends[vrcuserid].location);
+                        const worldid = this.worldFromLocation(this._friends[vrcuserid].location);
                         if (worldid) {
                             this.updateAffectedWorlds({[worldid]: true});
                         }
@@ -821,24 +821,24 @@ export default class VRChat extends Behavior {
 
         this._dtimer = setInterval(function () {
 
-            if (!this._dqueue) return;
-            let item = this._dqueue.shift();
-            if (!item) return;
+            if (!this._dqueue) { return; }
+            const item = this._dqueue.shift();
+            if (!item) { return; }
             item();
 
         }.bind(this), this.param("ddelay"));
 
 
-        let maintimer = async function () {
+        const maintimer = async function () {
 
-            let now = moment().unix();
+            const now = moment().unix();
 
             //Refresh VRChat friends
 
             let reallymissing = [];
             if (this.areFriendsStale(now)) {
                 await this.vrcMe();
-                let missing  = await this.refreshFriends();
+                const missing  = await this.refreshFriends();
                 reallymissing = await this.checkMissingPeopleIndividually(missing);
             }
 
@@ -849,10 +849,10 @@ export default class VRChat extends Behavior {
 
             //Unconfirm removed friends
 
-            for (let vrcuserid of reallymissing) {
-                let userid = this.getUseridByVrc(vrcuserid);
-                let person = this.getPerson(userid);
-                if (!person || !person.confirmed) continue;
+            for (const vrcuserid of reallymissing) {
+                const userid = this.getUseridByVrc(vrcuserid);
+                const person = this.getPerson(userid);
+                if (!person || !person.confirmed) { continue; }
                 this.unconfirmPerson(userid);
                 this.unassignKnownRole(userid, "User is no longer confirmed.");
                 this.announce("Uh oh... " + (await this.denv.idToDisplayName(userid)) + " is no longer my friend.");
@@ -860,11 +860,11 @@ export default class VRChat extends Behavior {
 
             //Remove absent and inactive users
 
-            let personGone = (userid, person) => {
+            const personGone = (userid, person) => {
                 if (this.statuschan && person.msg) {
                     this.statuschan.messages.fetch(person.msg)
                         .then((message) => {
-                            if (message) message.delete();
+                            if (message) { message.delete(); }
                         })
                         .catch(() => {});
                 }
@@ -873,8 +873,8 @@ export default class VRChat extends Behavior {
                 this.unregisterPerson(userid);
             }
 
-            for (let userid in this._people) {
-                let person = this.getPerson(userid);
+            for (const userid in this._people) {
+                const person = this.getPerson(userid);
                 if (!STATUS_ONLINE.includes(person.lateststatus) && person.latestflip && now - person.latestflip > this.param("absence") * 86400) {
                     personGone(userid, person);
                     this.vrcUnfriend(person.vrc);
@@ -887,11 +887,11 @@ export default class VRChat extends Behavior {
 
             //Do things to friends
 
-            let hasStatuschan = !!this.statuschan;
-            let affectedworlds = {};
+            const hasStatuschan = !!this.statuschan;
+            const affectedworlds = {};
 
-            for (let userid in this._people) {
-                let person = this.getPerson(userid);
+            for (const userid in this._people) {
+                const person = this.getPerson(userid);
 
                 /* === Websocket fallbacks === */
 
@@ -909,39 +909,39 @@ export default class VRChat extends Behavior {
                     }
                 }
 
-                if (!this._friends[person.vrc]) continue;  //Friend not yet cached
+                if (!this._friends[person.vrc]) { continue; }  //Friend not yet cached
 
                 //Update latest location (used in world embeds)
                 let location = this._friends[person.vrc].location;
-                if (location && (location == "offline" || location == "private")) location = "";
-                if (person.latestlocation != location) {
+                if (location && (location === "offline" || location === "private")) { location = ""; }
+                if (person.latestlocation !== location) {
                     
                     if (this.param("statedebug")) {
                         this.log("!> Location >> " + person.name + " " + location);
                     }
 
-                    let oldworldid = this.worldFromLocation(person.latestlocation), oldinstanceid = this.instanceIdFromLocation(person.latestlocation);
+                    const oldworldid = this.worldFromLocation(person.latestlocation), oldinstanceid = this.instanceIdFromLocation(person.latestlocation);
                     if (oldworldid && !person.sneak && !person.invisible) {
                         this.removeWorldMember(oldworldid, userid);
-                        if (!affectedworlds[oldworldid]) affectedworlds[oldworldid] = {};
+                        if (!affectedworlds[oldworldid]) { affectedworlds[oldworldid] = {}; }
                         affectedworlds[oldworldid][oldinstanceid] = true;
                     }
                     this.updateLocation(userid, location);
-                    let worldid = this.worldFromLocation(location), instanceid = this.instanceIdFromLocation(location);
+                    const worldid = this.worldFromLocation(location), instanceid = this.instanceIdFromLocation(location);
                     if (worldid && !person.sneak && !person.invisible) {
                         this.addWorldMember(worldid, location, userid);
-                        if (!affectedworlds[worldid]) affectedworlds[worldid] = {};
+                        if (!affectedworlds[worldid]) { affectedworlds[worldid] = {}; }
                         affectedworlds[worldid][instanceid] = true;
                     }
                 }
 
                 //Update saved status and announce changes
-                if (this.param("statedebug") && person.lateststatus != this._friends[person.vrc].status) {
+                if (this.param("statedebug") && person.lateststatus !== this._friends[person.vrc].status) {
                     this.log("!> Status >> " + person.name + " " + this._friends[person.vrc].status);
                 }
                 this.updateStatus(userid, this._friends[person.vrc].status);
                 if (person.pendingflip && now - person.latestflip >= this.param("offlinetolerance")) {
-                    if (this.param("statedebug")) this.log("!> Flip (timer) >> " + person.name);
+                    if (this.param("statedebug")) { this.log("!> Flip (timer) >> " + person.name); }
                     this.finishStatusUpdate(userid);
                 }
 
@@ -957,8 +957,8 @@ export default class VRChat extends Behavior {
 
                 //Synchronize nickname with vrchat username
                 if (person.syncnick && this.denv.server.members.me.permissions.has(PermissionsBitField.Flags.ManageNicknames)) {
-                    let member = this.denv.server.members.cache.get(userid);
-                    if (member && member.displayName != this._friends[person.vrc].displayName) {
+                    const member = this.denv.server.members.cache.get(userid);
+                    if (member && member.displayName !== this._friends[person.vrc].displayName) {
                         member.setNickname(this._friends[person.vrc].displayName, "Synchronizing nickname with VRChat.")
                             .catch(e => this.log("warn", "Error setting nickname of " + member.displayName + " to " + this._friends[person.vrc].displayName + ": " + e));
                     }
@@ -984,7 +984,7 @@ export default class VRChat extends Behavior {
             //We only add this to the queue so it's executed after all affected worlds have been baked (bakeWorld uses this to decide whether to reemit).
 
             this.dqueue(function() {
-                for (let worldid in this._worlds) {
+                for (const worldid in this._worlds) {
                     this.updatePrevMemberCount(worldid);
                 }
             }.bind(this));
@@ -992,20 +992,20 @@ export default class VRChat extends Behavior {
         }.bind(this);
 
         this._timer = setInterval(maintimer, this.param("updatefreq") * 1000);
-        if (this.param("updatefreq") >= 40) setTimeout(maintimer, 20000);  //Run faster at startup
+        if (this.param("updatefreq") >= 40) { setTimeout(maintimer, 20000); }  //Run faster at startup
 
 
         if (this.param("updatefreq") > 300) {
             this._qtimer = setInterval(function () {
 
-                let now = moment().unix();
+                const now = moment().unix();
 
-                for (let userid in this._people) {
-                    let person = this.getPerson(userid);
+                for (const userid in this._people) {
+                    const person = this.getPerson(userid);
 
                     //Finish pending updates to offline status
                     if (person.pendingflip && now - person.latestflip >= this.param("offlinetolerance")) {
-                        if (this.param("statedebug")) this.log("!> Flip (det) >> " + person.name);
+                        if (this.param("statedebug")) { this.log("!> Flip (det) >> " + person.name); }
                         this.finishStatusUpdate(userid);
                     }
 
@@ -1017,14 +1017,14 @@ export default class VRChat extends Behavior {
 
         this._wtimer = setInterval(async function () {
 
-            let now = moment().unix();
+            const now = moment().unix();
 
             //Remove old worlds from the cache
 
-            let worldclears = [];
+            const worldclears = [];
 
-            for (let worldid in this._worlds) {
-                let world = this.getCachedWorld(worldid);
+            for (const worldid in this._worlds) {
+                const world = this.getCachedWorld(worldid);
                 if (world.emptysince && now - world.emptysince > this.param("worldexpiration") * 3600
                         || !world.emptysince && !this.worldMemberCount(worldid)) {
                     worldclears.push(this.clearWorld(worldid, true));
@@ -1043,9 +1043,9 @@ export default class VRChat extends Behavior {
 
         this.be('Commands').registerRootDetails(this, 'vrchat', {description: "Control integration with your VRChat account."});
         
-        let asscall = async (env, userid, discorduser, vrchatuser, ep) => {
+        const asscall = async (env, userid, discorduser, vrchatuser, ep) => {
 
-            if (!this.testEnv(env)) return true;
+            if (!this.testEnv(env)) { return true; }
 
             let targetid = userid;
 
@@ -1057,7 +1057,7 @@ export default class VRChat extends Behavior {
                 }
             }
 
-            if (this.isValidUser(vrchatuser) && this.getPerson(targetid) && this.getPerson(targetid).vrc == vrchatuser) {
+            if (this.isValidUser(vrchatuser) && this.getPerson(targetid) && this.getPerson(targetid).vrc === vrchatuser) {
                 ep.reply("VRChat account unchanged.");
                 return true;
             }
@@ -1066,10 +1066,10 @@ export default class VRChat extends Behavior {
             
                 let data = await this.vrcUser(vrchatuser);
                 if (!data) {
-                    let search = await this.vrcUserSearch(vrchatuser, 20);
+                    const search = await this.vrcUserSearch(vrchatuser, 20);
                     if (search) {
-                        for (let check of search) {
-                            if (check.displayName.toLocaleLowerCase() == vrchatuser.toLocaleLowerCase()) {
+                        for (const check of search) {
+                            if (check.displayName.toLocaleLowerCase() === vrchatuser.toLocaleLowerCase()) {
                                 data = check;
                                 break;
                             }
@@ -1089,7 +1089,7 @@ export default class VRChat extends Behavior {
                 }
 
                 if (!data.isFriend) {
-                    let fstatus = await this.vrcFriendStatus(data.id)
+                    const fstatus = await this.vrcFriendStatus(data.id)
                     if (!fstatus || (!fstatus.isFriend && !fstatus.outgoingRequest)) {
                         await this.vrcFriendRequest(data.id);
                         ep.reply("VRChat account learned. I've sent you a friend request! Please accept it.");
@@ -1103,7 +1103,7 @@ export default class VRChat extends Behavior {
                 }
 
             } catch (e) {
-                if (e.statusCode == 403 || e.statusCode == 404) {
+                if (e.statusCode === 403 || e.statusCode === 404) {
                     ep.reply("Couldn't query the VRChat API. Try again later? Contact an admin if this problem persists.");
                 }
             };
@@ -1133,9 +1133,9 @@ export default class VRChat extends Behavior {
         },  (env, type, userid, channelid, command, args, handle, ep) => asscall(env, userid, args.discorduser.join(" "), args.vrchatuser, ep));
 
 
-        let unasscall = async (env, userid, discorduser, ep, unfriend) => {
+        const unasscall = async (env, userid, discorduser, ep, unfriend) => {
 
-            if (!this.testEnv(env)) return true;
+            if (!this.testEnv(env)) { return true; }
 
             let targetid = userid;
         
@@ -1147,7 +1147,7 @@ export default class VRChat extends Behavior {
                 }
             }
 
-            let person = this.getPerson(targetid);
+            const person = this.getPerson(targetid);
             if (!person) {
                 ep.reply("This user doesn't have a known VRChat account.");
                 return true;
@@ -1215,15 +1215,15 @@ export default class VRChat extends Behavior {
             minArgs: 0
         },  (env, type, userid, channelid, command, args, handle, ep) => {
 
-            if (!this.testEnv(env)) return true;
+            if (!this.testEnv(env)) { return true; }
 
-            let person = this.getPerson(userid);
+            const person = this.getPerson(userid);
             if (!person) {
                 ep.reply("This user doesn't have a known VRChat account.");
                 return true;
             }
 
-            let state = this.processBooleanArg(args.state);
+            const state = this.processBooleanArg(args.state);
             if (state === undefined) {
                 if (person.syncnick) {
                     ep.reply("Nickname synchronization is on.");
@@ -1252,15 +1252,15 @@ export default class VRChat extends Behavior {
             minArgs: 0
         },  (env, type, userid, channelid, command, args, handle, ep) => {
 
-            if (!this.testEnv(env)) return true;
+            if (!this.testEnv(env)) { return true; }
 
-            let person = this.getPerson(userid);
+            const person = this.getPerson(userid);
             if (!person) {
                 ep.reply("This user doesn't have a known VRChat account.");
                 return true;
             }
 
-            let state = this.processBooleanArg(args.state);
+            const state = this.processBooleanArg(args.state);
             if (state === undefined) {
                 if (person.stickypic) {
                     ep.reply("Sticky avatar picture is on.");
@@ -1289,15 +1289,15 @@ export default class VRChat extends Behavior {
             minArgs: 0
         },  (env, type, userid, channelid, command, args, handle, ep) => {
 
-            if (!this.testEnv(env)) return true;
+            if (!this.testEnv(env)) { return true; }
 
-            let person = this.getPerson(userid);
+            const person = this.getPerson(userid);
             if (!person) {
                 ep.reply("You don't have a known VRChat account.");
                 return true;
             }
 
-            let state = this.processBooleanArg(args.state);
+            const state = this.processBooleanArg(args.state);
             if (state === undefined) {
                 if (person.sneak) {
                     ep.reply("Sneaking is on.");
@@ -1316,11 +1316,11 @@ export default class VRChat extends Behavior {
                 delete this._sneaks[userid];
             }
 
-            let friend = this._friends[person.vrc];
+            const friend = this._friends[person.vrc];
 
             if (state) {
 
-                let worldid = this.worldFromLocation(person.latestlocation), instanceid = this.instanceIdFromLocation(person.latestlocation);
+                const worldid = this.worldFromLocation(person.latestlocation), instanceid = this.instanceIdFromLocation(person.latestlocation);
                 if (worldid) {
                     this.removeWorldMember(worldid, userid);
                     if (friend) {
@@ -1328,7 +1328,7 @@ export default class VRChat extends Behavior {
                             this.bakeStatus(userid, friend);
                         }.bind(this));
                     }
-                    let affectedworlds = {[worldid]: {[instanceid]: true}};
+                    const affectedworlds = {[worldid]: {[instanceid]: true}};
                     this.updateAffectedWorlds(affectedworlds);
                     this.updateAffectedInstances(affectedworlds);
                 }
@@ -1339,12 +1339,12 @@ export default class VRChat extends Behavior {
                 this._people[userid].sneak = false;
                 ep.reply("Sneaking disabled.");
 
-                let worldid = this.worldFromLocation(person.latestlocation), instanceid = this.instanceIdFromLocation(person.latestlocation);
+                const worldid = this.worldFromLocation(person.latestlocation), instanceid = this.instanceIdFromLocation(person.latestlocation);
                 if (worldid) {
                     this.addWorldMember(worldid, person.latestlocation, userid)
-                        .then(() => { if (friend) return this.bakeStatus(userid, friend); })
+                        .then(() => { if (friend) { return this.bakeStatus(userid, friend); } })
                         .then(() => {
-                            let affectedworlds = {[worldid]: {[instanceid]: true}};
+                            const affectedworlds = {[worldid]: {[instanceid]: true}};
                             this.updateAffectedWorlds(affectedworlds);
                             this.updateAffectedInstances(affectedworlds);
                         });
@@ -1362,15 +1362,15 @@ export default class VRChat extends Behavior {
             minArgs: 0
         },  (env, type, userid, channelid, command, args, handle, ep) => {
 
-            if (!this.testEnv(env)) return true;
+            if (!this.testEnv(env)) { return true; }
 
-            let person = this.getPerson(userid);
+            const person = this.getPerson(userid);
             if (!person) {
                 ep.reply("You don't have a known VRChat account.");
                 return true;
             }
 
-            let state = this.processBooleanArg(args.state);
+            const state = this.processBooleanArg(args.state);
             if (state === undefined) {
                 if (person.invisible) {
                     ep.reply("Invisibility is on.");
@@ -1384,11 +1384,11 @@ export default class VRChat extends Behavior {
                 delete this._invisibles[userid];
             }
 
-            let friend = this._friends[person.vrc];
+            const friend = this._friends[person.vrc];
 
             if (state) {
 
-                let worldid = this.worldFromLocation(person.latestlocation), instanceid = this.instanceIdFromLocation(person.latestlocation);
+                const worldid = this.worldFromLocation(person.latestlocation), instanceid = this.instanceIdFromLocation(person.latestlocation);
                 if (worldid) {
                     this.removeWorldMember(worldid, userid);
                     if (friend) {
@@ -1396,7 +1396,7 @@ export default class VRChat extends Behavior {
                             this.bakeStatus(userid, friend);
                         }.bind(this));
                     }
-                    let affectedworlds = {[worldid]: {[instanceid]: true}};
+                    const affectedworlds = {[worldid]: {[instanceid]: true}};
                     this.updateAffectedWorlds(affectedworlds);
                     this.updateAffectedInstances(affectedworlds);
                 }
@@ -1411,12 +1411,12 @@ export default class VRChat extends Behavior {
                 this._people[userid].invisible = false;
                 ep.reply("Invisibility disabled.");
 
-                let worldid = this.worldFromLocation(person.latestlocation), instanceid = this.instanceIdFromLocation(person.latestlocation);
+                const worldid = this.worldFromLocation(person.latestlocation), instanceid = this.instanceIdFromLocation(person.latestlocation);
                 if (worldid) {
                     this.addWorldMember(worldid, person.latestlocation, userid)
-                        .then(() => { if (friend) return this.bakeStatus(userid, friend); })
+                        .then(() => { if (friend) { return this.bakeStatus(userid, friend); } })
                         .then(() => {
-                            let affectedworlds = {[worldid]: {[instanceid]: true}};
+                            const affectedworlds = {[worldid]: {[instanceid]: true}};
                             this.updateAffectedWorlds(affectedworlds);
                             this.updateAffectedInstances(affectedworlds);
                         });
@@ -1435,7 +1435,7 @@ export default class VRChat extends Behavior {
             description: "Obtain a random known user."
         },  (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let person = this.randomPerson();
+            const person = this.randomPerson();
             if (!person) {
                 ep.reply("I don't know anyone yet!");
                 return true;
@@ -1450,7 +1450,7 @@ export default class VRChat extends Behavior {
             description: "Obtain a random online known user."
         },  (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let person = this.randomPerson(people => userid => STATUS_ONLINE.includes(people[userid].lateststatus) && !people[userid].invisible);
+            const person = this.randomPerson(people => userid => STATUS_ONLINE.includes(people[userid].lateststatus) && !people[userid].invisible);
             if (!person) {
                 ep.reply("No one is online!");
                 return true;
@@ -1463,15 +1463,15 @@ export default class VRChat extends Behavior {
 
         if (this.param("worldchan")) {
 
-            let worldfilter = (worlds, worldid, filters) => this.matchAgainstFilters(worlds[worldid], filters.join(" "), [
+            const worldfilter = (worlds, worldid, filters) => this.matchAgainstFilters(worlds[worldid], filters.join(" "), [
                     (world, filter) => world.name?.toLowerCase().indexOf(filter) > -1,
                     (world, filter) => world.description?.toLowerCase().indexOf(filter) > -1,
                     (world, filter) => world.authorName?.toLowerCase().indexOf(filter) > -1,
                     (world, filter) => {
                         for (let tag of world.tags) {
-                            if (!tag.match(/^author_tag/)) continue;
+                            if (!tag.match(/^author_tag/)) { continue; }
                             tag = tag.replace(/author_tag_/, "").replace(/_/g, "");
-                            if (tag == filter) return true;
+                            if (tag === filter) { return true; }
                         }
                     }
                 ]);
@@ -1482,14 +1482,14 @@ export default class VRChat extends Behavior {
                 minArgs: 0
             },  (env, type, userid, channelid, command, args, handle, ep) => {
 
-                if (!this.worldchan) return true;
+                if (!this.worldchan) { return true; }
 
                 let filter = undefined;
                 if (args.filter.length) {
                     filter = worlds => worldid => worldfilter(worlds, worldid, args.filter);
                 }
 
-                let world = this.randomWorld(filter);
+                const world = this.randomWorld(filter);
                 if (!world) {
                     ep.reply("I haven't seen any world recently" + (args.filter.length ? " matching your search" : "") + "!");
                     return true;
@@ -1506,12 +1506,12 @@ export default class VRChat extends Behavior {
                 minArgs: 0
             },  (env, type, userid, channelid, command, args, handle, ep) => {
 
-                if (!this.worldchan) return true;
+                if (!this.worldchan) { return true; }
 
                 let filter = undefined;
                 if (args.filter.length) {
                     filter = worlds => worldid => {
-                        if (this.worldMemberCount(worldid) < 1) return false;
+                        if (this.worldMemberCount(worldid) < 1) { return false; }
                         if (args.filter.length) {
                             return worldfilter(worlds, worldid, args.filter);
                         }
@@ -1519,7 +1519,7 @@ export default class VRChat extends Behavior {
                     }
                 }
 
-                let world = this.randomWorld(filter);
+                const world = this.randomWorld(filter);
                 if (!world) {
                     ep.reply("No one is online in a visible world" + (args.filter.length ? " matching your search" : "") + "!");
                     return true;
@@ -1548,26 +1548,26 @@ export default class VRChat extends Behavior {
             minArgs: 1
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            if (!this.testEnv(env)) return true;
+            if (!this.testEnv(env)) { return true; }
 
-            let person = this.getPerson(userid);
+            const person = this.getPerson(userid);
             if (!person) {
                 ep.reply("This user doesn't have a known VRChat account.");
                 return true;
             }
 
-            let time = this.be("Time");
+            const time = this.be("Time");
 
             let minutes = null;
-            if (time && args.minutes != null) minutes = Math.max(0, parseInt(args.minutes));
+            if (time && ((args.minutes ?? null) !== null)) { minutes = Math.max(0, parseInt(args.minutes)); }
 
-            if (args.people == "-" || args.people == "cancel" || args.people == "disable" || args.people == "off") {
+            if (args.people === "-" || args.people === "cancel" || args.people === "disable" || args.people === "off") {
                 this.updateAlertParameters(userid, false);
                 ep.reply("Alert unset.");
                 return true;
             }
 
-            let people = parseInt(args.people);
+            const people = parseInt(args.people);
             if (people < this.param("alertmin")) {
                 ep.reply("You can only set an alert for " + this.param("alertmin") + " or more online people.");
                 return true;
@@ -1576,14 +1576,14 @@ export default class VRChat extends Behavior {
             let m = null;
             if (time) {
                 m = await time.getCurrentMomentByUserid(env.name, userid);
-                if (minutes != null && !m) {
+                if (((minutes ?? null) !== null) && !m) {
                     ep.reply("You don't have a timezone! Use `tz` to set your timezone or set an alert without a timezone interval.");
                     return true;
                 }
             }
 
             this.updateAlertParameters(userid, people, minutes);
-            ep.reply("Alert set for " + people + " or more people " + (m && minutes != null ? "within " + minutes + " minute" + (minutes != 1 ? "s" : "") + " of UTC" + m.format("Z") : "") + ".");
+            ep.reply("Alert set for " + people + " or more people " + (m && ((minutes ?? null) !== null) ? "within " + minutes + " minute" + (minutes !== 1 ? "s" : "") + " of UTC" + m.format("Z") : "") + ".");
 
             return true;
         });
@@ -1595,7 +1595,7 @@ export default class VRChat extends Behavior {
             description: "Returns the current amount of known users."
         }, (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let count = Object.keys(this._people).length;
+            const count = Object.keys(this._people).length;
             if (count) {
                 ep.reply(env.idToDisplayName(userid) + ": " + count);
             } else{
@@ -1617,12 +1617,12 @@ export default class VRChat extends Behavior {
         }, (env, type, userid, channelid, command, args, handle, ep) => {
 
             let color = args.color;
-            if (color != "-" && !color.match(/^#[a-z0-9]{6}$/i)) {
+            if (color !== "-" && !color.match(/^#[a-z0-9]{6}$/i)) {
                 ep.reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
                 return true;
             }
 
-            if (color == "-") {
+            if (color === "-") {
                 color = undefined;
             } else {
                 color = color.toLowerCase();
@@ -1647,7 +1647,7 @@ export default class VRChat extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
     
-            let color = args.color;
+            const color = args.color;
             if (!color.match(/^#[a-z0-9]{6}$/i)) {
                 ep.reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
                 return true;
@@ -1670,7 +1670,7 @@ export default class VRChat extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
     
-            let color = args.color;
+            const color = args.color;
             if (!color.match(/^#[a-z0-9]{6}$/i)) {
                 ep.reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
                 return true;
@@ -1692,7 +1692,7 @@ export default class VRChat extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let person = this.getPerson(args.userid);
+            const person = this.getPerson(args.userid);
             if (!person) {
                 ep.reply("Not a member or not a known person.");
                 return true;
@@ -1716,12 +1716,12 @@ export default class VRChat extends Behavior {
                 return true;
             }
 
-            let data = await this.be("Activity").getAllNickRegisters(this.param("env"));
+            const data = await this.be("Activity").getAllNickRegisters(this.param("env"));
             let count = 0;
 
-            for (let actperson of data) {
-                if (!actperson.last || !actperson.last.length) continue;
-                let le = actperson.last[actperson.last.length - 1];
+            for (const actperson of data) {
+                if (!actperson.last || !actperson.last.length) { continue; }
+                const le = actperson.last[actperson.last.length - 1];
                 if (this.setLatestDiscord(le[1], le[2])) {
                     count += 1;
                 }
@@ -1744,7 +1744,7 @@ export default class VRChat extends Behavior {
     //Dynamic settings
 
     addStatusRoleGroup(color) {
-        if (!color) return false;
+        if (!color) { return false; }
         if (!this._misc.statusrolegroups) {
             this._misc.statusrolegroups = [];
         }
@@ -1756,9 +1756,9 @@ export default class VRChat extends Behavior {
     }
 
     delStatusRoleGroup(color) {
-        if (!color) return false;
-        if (!this._misc.statusrolegroups || !this._misc.statusrolegroups.includes(color)) return true;
-        this._misc.statusrolegroups = this._misc.statusrolegroups.filter(checkcolor => checkcolor != color);
+        if (!color) { return false; }
+        if (!this._misc.statusrolegroups || !this._misc.statusrolegroups.includes(color)) { return true; }
+        this._misc.statusrolegroups = this._misc.statusrolegroups.filter(checkcolor => checkcolor !== color);
         this._misc.save();
         return true;
     }
@@ -1787,23 +1787,23 @@ export default class VRChat extends Behavior {
     //Manipulate index of known users (people)
 
     getPerson(userid) {
-        if (!userid) return undefined;
+        if (!userid) { return undefined; }
         return this._people[userid];
     }
 
     getPersonByVrc(vrcuserid) {
-        if (!this.isValidUser(vrcuserid)) return undefined;
-        for (let userid in this._people) {
-            if (this._people[userid].vrc == vrcuserid) {
+        if (!this.isValidUser(vrcuserid)) { return undefined; }
+        for (const userid in this._people) {
+            if (this._people[userid].vrc === vrcuserid) {
                 return this._people[userid];
             }
         }
     }
 
     getUseridByVrc(vrcuserid) {
-        if (!this.isValidUser(vrcuserid)) return undefined;
-        for (let userid in this._people) {
-            if (this._people[userid].vrc == vrcuserid) {
+        if (!this.isValidUser(vrcuserid)) { return undefined; }
+        for (const userid in this._people) {
+            if (this._people[userid].vrc === vrcuserid) {
                 return userid;
             }
         }
@@ -1837,7 +1837,7 @@ export default class VRChat extends Behavior {
             person = this._people[userid];
         }
         if (fields) {
-            for (let key in fields) {
+            for (const key in fields) {
                 person[key] = fields[key];
             }
         }
@@ -1847,7 +1847,7 @@ export default class VRChat extends Behavior {
     }
 
     confirmPerson(userid) {
-        if (!this._people[userid]) return false;
+        if (!this._people[userid]) { return false; }
         this._people[userid].confirmed = true;
         this._people[userid].waiting = null;
         this._people.save();
@@ -1855,7 +1855,7 @@ export default class VRChat extends Behavior {
     }
 
     unconfirmPerson(userid) {
-        if (!this._people[userid]) return false;
+        if (!this._people[userid]) { return false; }
         if (this._friends[this._people[userid].vrc]) {
             delete this._friends[this._people[userid].vrc];
         }
@@ -1866,43 +1866,43 @@ export default class VRChat extends Behavior {
     }
 
     setPersonName(userid, name) {
-        if (!this._people[userid]) return false;
+        if (!this._people[userid]) { return false; }
         this._people[userid].name = name;
         this._people.save();
         return true;
     }
 
     setPersonMsg(userid, message) {
-        if (!this._people[userid] || !message) return false;
+        if (!this._people[userid] || !message) { return false; }
         this._people[userid].msg = message.id;
         this._people.save();
         return true;
     }
 
     clearPersonMsg(userid) {
-        if (!this._people[userid]) return false;
+        if (!this._people[userid]) { return false; }
         this._people[userid].msg = null;
         this._people.save();
         return true;
     }
 
     getPersonMsgURL(userid) {
-        if (!this._people[userid] || !this._people[userid].msg || !this.statuschan) return "";
+        if (!this._people[userid] || !this._people[userid].msg || !this.statuschan) { return ""; }
         return "https://discord.com/channels/" + this.denv.server.id + "/" + this.statuschan.id + "/" + this._people[userid].msg;
     }
 
     getCachedPersonMsgFromURL(url) {
-        if (!url || !this.statuschan) return null;
-        let match = url.match(/https:\/\/discord\.com\/channels\/([0-9]+)\/([0-9]+)\/([0-9]+)/);
-        if (!match) return null;
-        if (match[1] != this.denv.server.id) return null;
-        if (match[2] != this.statuschan.id) return null;
+        if (!url || !this.statuschan) { return null; }
+        const match = url.match(/https:\/\/discord\.com\/channels\/([0-9]+)\/([0-9]+)\/([0-9]+)/);
+        if (!match) { return null; }
+        if (match[1] !== this.denv.server.id) { return null; }
+        if (match[2] !== this.statuschan.id) { return null; }
         return this.statuschan.messages.cache.get(match[3]);
     }
 
     findPersonByMsg(msgid) {
-        for (let userid in this._people) {
-            if (this._people[userid].msg == msgid) {
+        for (const userid in this._people) {
+            if (this._people[userid].msg === msgid) {
                 return userid;
             }
         }
@@ -1910,19 +1910,19 @@ export default class VRChat extends Behavior {
     }
 
     updatePic(userid, imageurl) {
-        if (!this._people[userid]) return false;
+        if (!this._people[userid]) { return false; }
         this._people[userid].latestpic = imageurl;
         this._people.save();
         return true;
     }
 
     updateStatus(userid, status) {
-        if (!this._people[userid] || !status) return false;
-        let prev = this._people[userid].lateststatus;
-        if (prev == status) return false;
+        if (!this._people[userid] || !status) { return false; }
+        const prev = this._people[userid].lateststatus;
+        if (prev === status) { return false; }
         this._people[userid].lateststatus = status;
         if (prev) {
-            let now = moment().unix();
+            const now = moment().unix();
 
             if (!STATUS_ONLINE.includes(prev) && STATUS_ONLINE.includes(status)) {
                 this._people[userid].latestflip = now;
@@ -1968,9 +1968,9 @@ export default class VRChat extends Behavior {
     }
 
     async updateTrust(userid, trust) {
-        if (!this._people[userid] || trust === undefined) return false;
-        let prev = this._people[userid].latesttrust;
-        if (prev == trust) return false;
+        if (!this._people[userid] || trust === undefined) { return false; }
+        const prev = this._people[userid].latesttrust;
+        if (prev === trust) { return false; }
         this._people[userid].latesttrust = trust;
         if (prev) {
             this.announce(this.trustLevelIcon(prev) + TRUST_CHANGE_ICON + this.trustLevelIcon(trust) + " Trust change: **" + (await this.denv.idToDisplayName(userid)) + "**");
@@ -1980,16 +1980,16 @@ export default class VRChat extends Behavior {
     }
 
     setSneak(userid, sneak) {
-        if (!this._people[userid]) return false;
-        if (sneak == null) sneak = true;
+        if (!this._people[userid]) { return false; }
+        if (((sneak ?? null) === null)) { sneak = true; }
         this._people[userid].sneak = !!sneak;
         this._people.save();
         return true;
     }
 
     setInvisible(userid, invisible) {
-        if (!this._people[userid]) return false;
-        if (invisible == null) invisible = true;
+        if (!this._people[userid]) { return false; }
+        if (((invisible ?? null) === null)) { invisible = true; }
         this._people[userid].invisible = !!invisible;
         this._people.save();
         return true;
@@ -1999,7 +1999,7 @@ export default class VRChat extends Behavior {
         if (!this._people[userid].invisible && this.param("useannstacks")) {
             this.annOffline(userid);
         }
-        let now = moment().unix();
+        const now = moment().unix();
         this._people[userid].pendingflip = false;
         if (this._people[userid].invisible) {
             this._invisibles[userid] = now;
@@ -2014,30 +2014,30 @@ export default class VRChat extends Behavior {
     }
 
     updateLocation(userid, location) {
-        if (location && (location == "offline" || location == "private")) location = "";
-        if (!this._people[userid] || location && !this.isValidLocation(location)) return false;
+        if (location && (location === "offline" || location === "private")) { location = ""; }
+        if (!this._people[userid] || location && !this.isValidLocation(location)) { return false; }
         this._people[userid].latestlocation = location;
         this._people.save();
         return true;
     }
 
     updateAlertParameters(userid, people, tzrange) {
-        if (!this._people[userid] || !people) return false;
-        if (tzrange == null) tzrange = null; //normalize
+        if (!this._people[userid] || !people) { return false; }
+        if (((tzrange ?? null) === null)) { tzrange = null; } //normalize
         this._people[userid].alert = (people !== false ? {people: people, tzrange: tzrange}: null);
         this._people.save();
         return true;
     }
 
     canAlert(userid, now) {
-        if (!this._people[userid] || !this._people[userid].alertable) return false;
-        if (!this._people[userid].latestalert) return true;
+        if (!this._people[userid] || !this._people[userid].alertable) { return false; }
+        if (!this._people[userid].latestalert) { return true; }
         now = now || moment().unix();
         return now - this._people[userid].latestalert >= this.param("alertcooldown") * 60;
     }
 
     setAlerted(userid) {
-        if (!this._people[userid]) return false;
+        if (!this._people[userid]) { return false; }
         this._people[userid].latestalert = moment().unix();
         this._people[userid].alertable = false;
         this._people.save();
@@ -2045,37 +2045,37 @@ export default class VRChat extends Behavior {
     }
 
     resetAlerted(userid) {
-        if (!this._people[userid]) return false;
+        if (!this._people[userid]) { return false; }
         this._people[userid].alertable = true;
         this._people.save();
         return true;
     }
 
     setLatestDiscord(userid, now) {
-        if (!this._people[userid]) return false;
+        if (!this._people[userid]) { return false; }
         now = now || moment().unix();
-        if (this._people[userid].latestdiscord && this._people[userid].latestdiscord >= now) return false;
+        if (this._people[userid].latestdiscord && this._people[userid].latestdiscord >= now) { return false; }
         this._people[userid].latestdiscord = now;
         this._people.save();
         return true;
     }
 
     isBakeStale(userid, now) {
-        if (!this._people[userid]) return false;
-        if (!this._people[userid].baked) return true;
+        if (!this._people[userid]) { return false; }
+        if (!this._people[userid].baked) { return true; }
         now = now || moment().unix();
         return now - this._people[userid].baked >= this.param("bakestale");
     }
 
     setBaked(userid) {
-        if (!this._people[userid]) return false;
+        if (!this._people[userid]) { return false; }
         this._people[userid].baked = moment().unix();
         this._people.save();
         return true;
     }
 
     resetAllPersons() {
-        for (let userid in this._people) {
+        for (const userid in this._people) {
             this._people[userid].latestlocation = null;
             this._people[userid].alertable = true;
             this._people[userid].latestalert = null;
@@ -2084,12 +2084,12 @@ export default class VRChat extends Behavior {
     }
 
     unregisterPerson(userid) {
-        if (!this._people[userid]) return false;
+        if (!this._people[userid]) { return false; }
 
         delete this._people[userid];
         this._people.save();
 
-        for (let worldid in this._worlds) {
+        for (const worldid in this._worlds) {
             this.removeWorldMember(worldid, userid);
         }
 
@@ -2109,9 +2109,9 @@ export default class VRChat extends Behavior {
     //Manipulate known users role
 
     async assignKnownRole(userid, reason) {
-        if (!this.param("knownrole") || !userid) return false;
-        let member = this.denv.server.members.cache.get(userid);
-        if (!member) return false;
+        if (!this.param("knownrole") || !userid) { return false; }
+        const member = this.denv.server.members.cache.get(userid);
+        if (!member) { return false; }
         try {
             await member.roles.add(this.param("knownrole"), reason);
             return true;
@@ -2121,9 +2121,9 @@ export default class VRChat extends Behavior {
     }
 
     async unassignKnownRole(userid, reason) {
-        if (!this.param("knownrole") || !userid) return false;
-        let member = this.denv.server.members.cache.get(userid);
-        if (!member) return false;
+        if (!this.param("knownrole") || !userid) { return false; }
+        const member = this.denv.server.members.cache.get(userid);
+        if (!member) { return false; }
         try {
             await member.roles.remove(this.param("knownrole"), reason);
             return true;
@@ -2136,21 +2136,21 @@ export default class VRChat extends Behavior {
     //Transient friend list (VRChat)
 
     async refreshFriends(reset) {
-        let notupdated = {};
+        const notupdated = {};
         if (reset || !this._friends) {
             this._friends = {};
         } else {
-            for (let vrcuserid of Object.keys(this._friends)){
+            for (const vrcuserid of Object.keys(this._friends)){
                 notupdated[vrcuserid] = true;
             }
         }
         try {
-            let friendlist = await this.vrcFriendList();
-            for (let friend of friendlist) {
-                if (friend.status != "offline" && (friend.location == "offline" || friend.location == "")) friend.status = "website";
-                if (STATUS_ONLINE.includes(friend.status) && this._me.activeFriends.includes(friend.id)) friend.status = "website";
+            const friendlist = await this.vrcFriendList();
+            for (const friend of friendlist) {
+                if (friend.status !== "offline" && (friend.location === "offline" || friend.location === "")) { friend.status = "website"; }
+                if (STATUS_ONLINE.includes(friend.status) && this._me.activeFriends.includes(friend.id)) { friend.status = "website"; }
                 this._friends[friend.id] = friend;
-                if (notupdated[friend.id]) delete notupdated[friend.id];
+                if (notupdated[friend.id]) { delete notupdated[friend.id]; }
             }
             this._frupdated = moment().unix();
         } catch (e) {
@@ -2162,12 +2162,12 @@ export default class VRChat extends Behavior {
 
     async checkMissingPeopleIndividually(missing) {
         //Doesn't update this._friends anymore
-        let reallymissing = [];
-        for (let userid in this._people) {
-            let person = this.getPerson(userid);
+        const reallymissing = [];
+        for (const userid in this._people) {
+            const person = this.getPerson(userid);
             if (!this._friends[person.vrc] || missing && missing[person.vrc]) {
                 try {
-                    let vrcdata = await this.vrcUser(person.vrc);
+                    const vrcdata = await this.vrcUser(person.vrc);
                     if (!vrcdata || !vrcdata.friendKey) {
                         reallymissing.push(userid);
                     }
@@ -2181,7 +2181,7 @@ export default class VRChat extends Behavior {
     }
 
     areFriendsStale(now) {
-        if (!this._friends || !this._frupdated) return true;
+        if (!this._friends || !this._frupdated) { return true; }
         now = now || moment().unix();
         return now - this._frupdated >= this.param("friendliststale");
     }
@@ -2191,7 +2191,7 @@ export default class VRChat extends Behavior {
 
     async getWorld(worldid, refresh, dontcache) {
         let msg = null, members = {}, instances = {}, emptysince = null, prevmembercount = 0;
-        let cachedWorld = this.getCachedWorld(worldid);
+        const cachedWorld = this.getCachedWorld(worldid);
         if (cachedWorld) {
             if (!refresh && moment().unix() - cachedWorld.retrieved < this.param("worldstale")) {
                 return cachedWorld;
@@ -2204,18 +2204,18 @@ export default class VRChat extends Behavior {
         }
         return this.vrcWorld(worldid)
             .then(data => {
-                if (!data) return null;
+                if (!data) { return null; }
                 data.retrieved = moment().unix();       //Time retrieved/refreshed
                 data.msg = msg;                         //Status message ID
                 data.members = members;                 //Set of members known to be in-world (discord userids)
                 data.instances = instances;             //{INSTANCEID: {msg: status message ID, instance: full instance, members: set of members}, ...}
                 data.emptysince = emptysince;           //Time of departure of last member
                 data.prevmembercount = prevmembercount; //Member count on the previous iteration
-                if (!dontcache) this._worlds[worldid] = data;
+                if (!dontcache) { this._worlds[worldid] = data; }
                 return data;
             })
             .catch((e) => {
-                if (e.statusCode == 404) {
+                if (e.statusCode === 404) {
                     this.clearWorld(worldid);
                     return null;
                 } else {
@@ -2232,7 +2232,7 @@ export default class VRChat extends Behavior {
         try {
             this._addingWorldMember[userid] = location;
 
-            let world = await this.getWorld(worldid);
+            const world = await this.getWorld(worldid);
             if (!world) {
                 if (this._addingWorldMember[userid]) { delete this._addingWorldMember[userid]; }
                 throw {error: "Unable to retrieve world."};
@@ -2241,7 +2241,7 @@ export default class VRChat extends Behavior {
                 world.members[userid] = true;
                 world.emptysince = null;
 
-                let instance = this.instanceFromLocation(location), instanceid = this.instanceIdFromLocation(location);
+                const instance = this.instanceFromLocation(location), instanceid = this.instanceIdFromLocation(location);
                 if (!world.instances[instanceid]) {
                     world.instances[instanceid] = {msg: null, instance: instance, members: {}};
                 }
@@ -2256,11 +2256,11 @@ export default class VRChat extends Behavior {
     }
 
     removeWorldMember(worldid, userid) {
-        if (!this._worlds[worldid]) return;
+        if (!this._worlds[worldid]) { return; }
         if (this._worlds[worldid].members[userid]) {
             delete this._worlds[worldid].members[userid];
 
-            for (let instanceid in this._worlds[worldid].instances) {
+            for (const instanceid in this._worlds[worldid].instances) {
                 if (this._worlds[worldid].instances[instanceid].members[userid]) {
                     delete this._worlds[worldid].instances[instanceid].members[userid];
                     if (!Object.keys(this._worlds[worldid].instances[instanceid]).length
@@ -2278,19 +2278,19 @@ export default class VRChat extends Behavior {
     }
 
     worldMemberCount(worldid) {
-        if (!this._worlds[worldid]) return 0;
+        if (!this._worlds[worldid]) { return 0; }
         return Object.keys(this._worlds[worldid].members).length;
     }
 
     getWorldMsgURL(worldid) {
-        if (!this._worlds[worldid] || !this._worlds[worldid].msg || !this.worldchan) return "";
+        if (!this._worlds[worldid] || !this._worlds[worldid].msg || !this.worldchan) { return ""; }
         return "https://discord.com/channels/" + this.denv.server.id + "/" + this.worldchan.id + "/" + this._worlds[worldid].msg;
     }
 
     findInstanceByMsg(msgid) {
-        for (let worldid in this._worlds) {
-            for (let instanceid in this._worlds[worldid].instances) {
-                if (this._worlds[worldid].instances[instanceid].msg == msgid) {
+        for (const worldid in this._worlds) {
+            for (const instanceid in this._worlds[worldid].instances) {
+                if (this._worlds[worldid].instances[instanceid].msg === msgid) {
                     return [worldid, instanceid];
                 }
             }
@@ -2299,80 +2299,80 @@ export default class VRChat extends Behavior {
     }
 
     updatePrevMemberCount(worldid) {
-        if (!this._worlds[worldid]) return undefined;
+        if (!this._worlds[worldid]) { return undefined; }
         this._worlds[worldid].prevmembercount = this.worldMemberCount(worldid);
         return this._worlds[worldid].prevmembercount;
     }
 
     setWorldMsg(worldid, message) {
-        if (!this._worlds[worldid] || !message) return false;
+        if (!this._worlds[worldid] || !message) { return false; }
         this._worlds[worldid].msg = message.id;
         return true;
     }
 
     setInstanceMsg(worldid, instanceid, message) {
-        if (!this._worlds[worldid] || !this._worlds[worldid].instances[instanceid] || !message) return false;
+        if (!this._worlds[worldid] || !this._worlds[worldid].instances[instanceid] || !message) { return false; }
         this._worlds[worldid].instances[instanceid].msg = message.id;
         return true;
     }
 
     clearWorldMsg(worldid) {
-        if (!this._worlds[worldid]) return false;
+        if (!this._worlds[worldid]) { return false; }
         this._worlds[worldid].msg = null;
         return true;
     }
 
     clearInstanceMsg(worldid, instanceid) {
-        if (!this._worlds[worldid] || !this._worlds[worldid].instances[instanceid]) return false;
+        if (!this._worlds[worldid] || !this._worlds[worldid].instances[instanceid]) { return false; }
         this._worlds[worldid].instances[instanceid].msg = null;
         return true;
     }
 
     async clearWorld(worldid, dontsave) {
-        if (!this._worlds[worldid]) return true;
+        if (!this._worlds[worldid]) { return true; }
         if (this._worlds[worldid].msg && this.worldchan) {
             try { 
-                let message = await this.worldchan.messages.fetch(this._worlds[worldid].msg);
+                const message = await this.worldchan.messages.fetch(this._worlds[worldid].msg);
                 message.delete();
             } catch (e) {
                 //World no longer exists locally
             } finally {
                 delete this._worlds[worldid];
-                if (!dontsave) this._worlds.save();
+                if (!dontsave) { this._worlds.save(); }
             }
         } else {
             delete this._worlds[worldid];
-            if (!dontsave) this._worlds.save();
+            if (!dontsave) { this._worlds.save(); }
         }
         return true;
     }
 
     clearInstance(worldid, instanceid, dontsave) {
-        if (!this._worlds[worldid] || !this._worlds[worldid].instances[instanceid]) return false;
-        let instance = this._worlds[worldid].instances[instanceid];
+        if (!this._worlds[worldid] || !this._worlds[worldid].instances[instanceid]) { return false; }
+        const instance = this._worlds[worldid].instances[instanceid];
         if (instance.msg && this.instancechan) {
             this.dqueue(function() {
                 this.instancechan.messages.fetch(instance.msg)
                     .then(message => {
                         //Delete instance first to prevent infinite recursion with the message deletion handler
                         delete this._worlds[worldid].instances[instanceid];
-                        if (!dontsave) this._worlds.save();
+                        if (!dontsave) { this._worlds.save(); }
                         message.delete();
                     })
                     .catch(() => {});
             }.bind(this));
         } else {
             delete this._worlds[worldid].instances[instanceid];
-            if (!dontsave) this._worlds.save();
+            if (!dontsave) { this._worlds.save(); }
         }
         return true;
     }
 
     emptyWorlds() {
-        let now = moment().unix();
+        const now = moment().unix();
 
-        for (let userid in this._people) {
-            if (!this._people[userid].latestlocation) continue;
+        for (const userid in this._people) {
+            if (!this._people[userid].latestlocation) { continue; }
             this._people[userid].latestlocation = null;
             this.dqueue(function() {
                 this.clearStatus(userid);
@@ -2383,14 +2383,14 @@ export default class VRChat extends Behavior {
         }
         this._people.save();
 
-        for (let worldid in this._worlds) {
+        for (const worldid in this._worlds) {
             if (!this.worldMemberCount(worldid)) {
                 if (!this._worlds[worldid].emptysince) {
                         this._worlds[worldid].emptysince = now;
                 }
                 continue;
             }
-            for (let instanceid in this._worlds[worldid].instances) {
+            for (const instanceid in this._worlds[worldid].instances) {
                 this.clearInstance(worldid, instanceid, true);
             }
             this._worlds[worldid].members = {};
@@ -2408,45 +2408,45 @@ export default class VRChat extends Behavior {
 
 
     worldPlatformsAsEmojiField(world) {
-        let unitypackages = world?.unityPackages;
-        if (!unitypackages) return "-"; 
+        const unitypackages = world?.unityPackages;
+        if (!unitypackages) { return "-"; }
         let result = "";
-        if (unitypackages.find(pack => pack.platform == "standalonewindows")) {
+        if (unitypackages.find(pack => pack.platform === "standalonewindows")) {
             result += (this.param("pcvremoji") || "(PC)");
         }
-        if (unitypackages.find(pack => pack.platform == "android")) {
+        if (unitypackages.find(pack => pack.platform === "android")) {
             result += (this.param("androidemoji") || "(And)");
         }
         return result;
     }
 
     worldPlatformsAsList(world) {
-        let unitypackages = world?.unityPackages;
-        if (!unitypackages) return [];
-        let result = [];
-        if (unitypackages.find(pack => pack.platform == "standalonewindows")) {
+        const unitypackages = world?.unityPackages;
+        if (!unitypackages) { return []; }
+        const result = [];
+        if (unitypackages.find(pack => pack.platform === "standalonewindows")) {
             result.push("pcvr");
         }
-        if (unitypackages.find(pack => pack.platform == "android")) {
+        if (unitypackages.find(pack => pack.platform === "android")) {
             result.push("android");
         }
         return result;
     }
 
     testPlatformFromEmojiField(str, platform) {
-        if (!str) return false;
-        if (platform == "pcvr" && str.indexOf(this.param("pcvremoji") || "(PC)") > -1) return true;
-        if (platform == "android" && str.indexOf(this.param("androidemoji") || "(And)") > -1) return true;
+        if (!str) { return false; }
+        if (platform === "pcvr" && str.indexOf(this.param("pcvremoji") || "(PC)") > -1) { return true; }
+        if (platform === "android" && str.indexOf(this.param("androidemoji") || "(And)") > -1) { return true; }
         return false;
     }
 
     testPlatformInWorld(world, platform) {
-        let unitypackages = world?.unityPackages;
-        if (!unitypackages) return false;
-        if (platform == "pcvr" && unitypackages.find(pack => pack.platform == "standalonewindows")) {
+        const unitypackages = world?.unityPackages;
+        if (!unitypackages) { return false; }
+        if (platform === "pcvr" && unitypackages.find(pack => pack.platform === "standalonewindows")) {
             return true;
         }
-        if (platform == "android" && unitypackages.find(pack => pack.platform == "android")) {
+        if (platform === "android" && unitypackages.find(pack => pack.platform === "android")) {
             return true;
         }
         return false;
@@ -2456,12 +2456,12 @@ export default class VRChat extends Behavior {
     //Status embeds
 
     async bakeStatus(userid, vrcdata, now) {
-        if (!this._ready) return false;
-        let person = this.getPerson(userid);
-        if (!person || !vrcdata) return false;
+        if (!this._ready) { return false; }
+        const person = this.getPerson(userid);
+        if (!person || !vrcdata) { return false; }
 
-        if (now) now = moment.unix(now);
-        else now = moment();
+        if (now) { now = moment.unix(now); }
+        else { now = moment(); }
         
         let message = null, emb = null;
         if (person.msg) {
@@ -2477,12 +2477,12 @@ export default class VRChat extends Behavior {
             emb = new EmbedBuilder();
         } else {
             previouslocationcontents = this.embedFieldByName(emb, "Location");
-            if (previouslocationcontents) previouslocationcontents = previouslocationcontents.value;
+            if (previouslocationcontents) { previouslocationcontents = previouslocationcontents.value; }
         }
 
         let title = vrcdata.displayName;
-        let pronouns = await this.userEmbedPronouns(userid);
-        if (pronouns) title += " " + pronouns;
+        const pronouns = await this.userEmbedPronouns(userid);
+        if (pronouns) { title += " " + pronouns; }
 
         emb.setTitle((title || "?").substring(0, 254));
         emb.setThumbnail(person.latestpic || null);
@@ -2490,7 +2490,7 @@ export default class VRChat extends Behavior {
         emb.setURL("https://vrchat.com/home/user/" + vrcdata.id);
         emb.data.fields = [];
 
-        let trust = this.highestTrustLevel(vrcdata.tags);
+        const trust = this.highestTrustLevel(vrcdata.tags);
         emb.addFields({name: "Trust", value: this.trustLevelIcon(trust) + " " + this.trustLevelLabel(trust), inline: true});
 
         emb.addFields({name: "Status", value: this.statusLabel(person.invisible ? "offline" : vrcdata.status), inline: true});
@@ -2500,31 +2500,31 @@ export default class VRChat extends Behavior {
         }
 
         if (this.be("DiscordReactionRoles") && this._misc.statusrolegroups) {
-            for (let rolecolor of this._misc.statusrolegroups) {
-                let group = await this.be("DiscordReactionRoles").getGroup(rolecolor);
-                let block = await this.userEmbedRoleBlock(userid, rolecolor);
+            for (const rolecolor of this._misc.statusrolegroups) {
+                const group = await this.be("DiscordReactionRoles").getGroup(rolecolor);
+                const block = await this.userEmbedRoleBlock(userid, rolecolor);
                 emb.addFields({name: group.label, value: block + ZWSP /*mobile layout fix*/, inline: true});
             }
         }
 
-        let body = [];
+        const body = [];
         
-        if (vrcdata.statusDescription) body.push("*" + this.stripNormalizedFormatting(vrcdata.statusDescription.trim()) + "*");
+        if (vrcdata.statusDescription) { body.push("*" + this.stripNormalizedFormatting(vrcdata.statusDescription.trim()) + "*"); }
 
         let clockline = [];
-        let clock = await this.userEmbedClock(userid);
-        if (clock) clockline.push(clock);
+        const clock = await this.userEmbedClock(userid);
+        if (clock) { clockline.push(clock); }
         clockline = clockline.concat(await this.flags(vrcdata.tags, userid));
-        if (clockline.length) body.push(clockline.join(" "));
+        if (clockline.length) { body.push(clockline.join(" ")); }
 
-        if (vrcdata.bio) body.push(this.stripNormalizedFormatting(vrcdata.bio.trim()));
+        if (vrcdata.bio) { body.push(this.stripNormalizedFormatting(vrcdata.bio.trim())); }
 
-        let taglabels = this.tagLabels(vrcdata.tags).join("\n");
-        if (taglabels) body.push(taglabels);
+        const taglabels = this.tagLabels(vrcdata.tags).join("\n");
+        if (taglabels) { body.push(taglabels); }
 
         emb.setDescription(body.join("\n\n") || null);
 
-        if (vrcdata.last_login && vrcdata.status == "offline" && !person.pendingflip && !person.invisible) {
+        if (vrcdata.last_login && vrcdata.status === "offline" && !person.pendingflip && !person.invisible) {
             if (person.latestflip) {
                 emb.setFooter({text: "Last seen " + moment.unix(person.latestflip).from(now)});
             } else if (vrcdata.last_login) {
@@ -2555,27 +2555,27 @@ export default class VRChat extends Behavior {
     }
 
     async userEmbedClock(userid) {
-        if (!this.be("Time")) return null;
-        let m = await this.be("Time").getCurrentMomentByUserid(this.denv.name, userid);
-        if (!m) return null;
+        if (!this.be("Time")) { return null; }
+        const m = await this.be("Time").getCurrentMomentByUserid(this.denv.name, userid);
+        if (!m) { return null; }
         let chour = (m.hour() % 12) * 2;
-        let cmin = m.minute();
-        if (cmin >= 15 && cmin < 45) chour += 1;
+        const cmin = m.minute();
+        if (cmin >= 15 && cmin < 45) { chour += 1; }
         else if (cmin >= 45) {
             chour += 2;
-            if (chour > 23) chour = 0;
+            if (chour > 23) { chour = 0; }
         }
         return CLOCKS[chour] + " " + m.format("HH:mm (Z)");
     }
 
     async userEmbedPronouns(userid) {
-        if (!this.be("DiscordReactionRoles") || !this._misc.pronounscolor) return null;
-        let member = this.denv.server.members.cache.get(userid);
-        if (!member) return null;
-        let result = [];
-        for (let role of member.roles.cache.values()) {
-            if (role.hexColor.toLowerCase() != this._misc.pronounscolor) continue;
-            let roledata = await this.be("DiscordReactionRoles").getRole(role.id);
+        if (!this.be("DiscordReactionRoles") || !this._misc.pronounscolor) { return null; }
+        const member = this.denv.server.members.cache.get(userid);
+        if (!member) { return null; }
+        const result = [];
+        for (const role of member.roles.cache.values()) {
+            if (role.hexColor.toLowerCase() !== this._misc.pronounscolor) { continue; }
+            const roledata = await this.be("DiscordReactionRoles").getRole(role.id);
             if (roledata) {
                 result.push(roledata.emoji);
             }
@@ -2584,13 +2584,13 @@ export default class VRChat extends Behavior {
     }
 
     async userEmbedRoleBlock(userid, rolecolor) {
-        if (!this.be("DiscordReactionRoles")) return null;
-        let member = this.denv.server.members.cache.get(userid);
-        if (!member) return null;
-        let result = [];
-        for (let role of member.roles.cache.values()) {
-            if (role.hexColor.toLowerCase() != rolecolor) continue;
-            let roledata = await this.be("DiscordReactionRoles").getRole(role.id);
+        if (!this.be("DiscordReactionRoles")) { return null; }
+        const member = this.denv.server.members.cache.get(userid);
+        if (!member) { return null; }
+        const result = [];
+        for (const role of member.roles.cache.values()) {
+            if (role.hexColor.toLowerCase() !== rolecolor) { continue; }
+            const roledata = await this.be("DiscordReactionRoles").getRole(role.id);
             if (roledata) {
                 result.push(roledata.emoji);
             }
@@ -2599,23 +2599,23 @@ export default class VRChat extends Behavior {
     }
 
     async clearStatus(userid) {
-        let person = this.getPerson(userid);
-        if (!person) return false;
+        const person = this.getPerson(userid);
+        if (!person) { return false; }
         let message = null, emb = null;
         if (person.msg) {
             try {
                 message = await this.statuschan.messages.fetch(person.msg);
-            } catch (e) {}
+            } catch (e) { /* Intentionally ignored. */ }
         }
         if (message && message.embeds?.length) {
             emb = EmbedBuilder.from(message.embeds[0]);
         }
-        if (!emb) return false;
+        if (!emb) { return false; }
 
         let field = this.embedFieldByName(emb, "Status");
-        if (field) field.value = this.statusLabel("offline");
+        if (field) { field.value = this.statusLabel("offline"); }
         field = this.embedFieldByName(emb, "Location");
-        if (field) field.value = "-";
+        if (field) { field.value = "-"; }
 
         emb.setColor(this.param("coloroffline"));
         message.edit({embeds: [emb]});
@@ -2623,10 +2623,10 @@ export default class VRChat extends Behavior {
     }
 
     clearInviteButton(userid) {
-        let person = this.getPerson(userid);
-        if (!person || !person.msg) return false;
-        let message = this.statuschan.messages.cache.get(person.msg);
-        if (!message) return false;
+        const person = this.getPerson(userid);
+        if (!person || !person.msg) { return false; }
+        const message = this.statuschan.messages.cache.get(person.msg);
+        if (!message) { return false; }
         if (message.components.length) {
             message.edit({components: []});
         }
@@ -2636,20 +2636,20 @@ export default class VRChat extends Behavior {
 
     /* Modes: "normal" (default) | "stark" (reduced content) | "text" (no links) */
     async bakeWorld(worldid, now, mode) {
-        if (!mode) mode = "normal";
-        let world = await this.getWorld(worldid);
-        if (!world) return;
+        if (!mode) { mode = "normal"; }
+        const world = await this.getWorld(worldid);
+        if (!world) { return; }
 
-        let membercount = this.worldMemberCount(worldid);
+        const membercount = this.worldMemberCount(worldid);
 
-        if (now) now = moment.unix(now);
-        else now = moment();
+        if (now) { now = moment.unix(now); }
+        else { now = moment(); }
 
         let message = null, emb = null;
         if (world.msg) {
             try {
                 message = await this.worldchan.messages.fetch(world.msg);
-            } catch (e) {}
+            } catch (e) { /* Intentionally ignored. */ }
             if (message && !world.prevmembercount && membercount) {
                 //Force reset if transition is no members -> members
                 message.delete().catch(() => {});
@@ -2674,8 +2674,8 @@ export default class VRChat extends Behavior {
         emb.setURL("https://vrchat.com/home/world/" + worldid);
 
         emb.data.fields = [];
-        if (mode == "normal") {
-            let tags = this.formatWorldTags(world.tags);
+        if (mode === "normal") {
+            const tags = this.formatWorldTags(world.tags);
             if (tags.length) {
                 emb.addFields({name: "Tags", value: tags.join(", ")});
             }
@@ -2687,9 +2687,9 @@ export default class VRChat extends Behavior {
             );
         }
         
-        let body = [];
+        const body = [];
 
-        if (mode == "normal") {
+        if (mode === "normal") {
             body.push(world.description);
         }
         
@@ -2697,11 +2697,12 @@ export default class VRChat extends Behavior {
             emb.setDescription(body.join("\n\n") || null);
         }
 
-        let members = [];
+        const members = [];
         if (!this.instancechan) {
-            for (let userid in world.members) {
-                let line, person = this.getPerson(userid);
-                if (mode == "text") {
+            for (const userid in world.members) {
+                let line;
+                const person = this.getPerson(userid);
+                if (mode === "text") {
                     line = (person.name || await this.denv.idToDisplayName(userid)) + " (" + this.instanceIdFromLocation(person.latestlocation) + ")";
                 } else {
                     line = "[" + (person.name || await this.denv.idToDisplayName(userid)) + "](" + this.getPersonMsgURL(userid) + ")"
@@ -2717,9 +2718,9 @@ export default class VRChat extends Behavior {
             let fieldcount = 0;
             let val = members.shift();
             while (members) {
-                let line = members.shift();
-                if (!line) break;
-                let newval = val + "\n" + line;
+                const line = members.shift();
+                if (!line) { break; }
+                const newval = val + "\n" + line;
                 if (newval.length < MAX_FIELDLEN) {
                     val = newval;
                     continue;
@@ -2728,13 +2729,14 @@ export default class VRChat extends Behavior {
                 fieldcount += 1;
                 val = line;
             }
-            if (val) emb.addFields({name: fieldcount ? "\u200b" : "In-world", value: val});
+            if (val) { emb.addFields({name: fieldcount ? "\u200b" : "In-world", value: val}); }
         }
 
         emb.setTimestamp(moment.unix(world.retrieved).toDate());
 
         try {
-            let pinnedmode = null, pinfavorites = this.be("PinFavorites");
+            let pinnedmode = null;
+            const pinfavorites = this.be("PinFavorites");
             if (pinfavorites) {
                 pinnedmode = await pinfavorites.isWorldPinned(worldid);
             }
@@ -2748,11 +2750,11 @@ export default class VRChat extends Behavior {
                     });
             }
         } catch (e) {
-            if (mode == "normal") {
+            if (mode === "normal") {
                 this.log("warn", "Failed to bake " + worldid + " in normal mode: " + JSON.stringify(e));
                 return this.bakeWorld(worldid, now.unix(), "stark");
             }
-            if (mode == "stark") {
+            if (mode === "stark") {
                 this.log("warn", "Failed to bake " + worldid + " in stark mode: " + JSON.stringify(e));
                 return this.bakeWorld(worldid, now.unix(), "text");
             }
@@ -2763,17 +2765,17 @@ export default class VRChat extends Behavior {
 
 
     async bakeInstance(worldid, instanceid) {
-        let world = await this.getWorld(worldid);
-        if (!world) return;
+        const world = await this.getWorld(worldid);
+        if (!world) { return; }
 
-        let instance = world.instances[instanceid];
-        if (!instance) return;
+        const instance = world.instances[instanceid];
+        if (!instance) { return; }
 
         let message = null, emb = null;
         if (instance.msg) {
             try {
                 message = await this.instancechan.messages.fetch(instance.msg);
-            } catch (e) {}
+            } catch (e) { /* Intentionally ignored. */ }
         }
 
         if (message && message.embeds?.length) {
@@ -2793,11 +2795,11 @@ export default class VRChat extends Behavior {
         let url = null;
         emb.data.fields = [];
 
-        let members = [];
-        for (let userid in instance.members) {
-            let line, person = this.getPerson(userid);
-            if (!url) url = this.linkFromLocation(person.latestlocation);
-            line = "[" + (person.name || await this.denv.idToDisplayName(userid)) + "](" + this.getPersonMsgURL(userid) + ")";
+        const members = [];
+        for (const userid in instance.members) {
+            const person = this.getPerson(userid);
+            if (!url) { url = this.linkFromLocation(person.latestlocation); }
+            const line = "[" + (person.name || await this.denv.idToDisplayName(userid)) + "](" + this.getPersonMsgURL(userid) + ")";
             members.push(line);
         }
 
@@ -2812,9 +2814,9 @@ export default class VRChat extends Behavior {
             let fieldcount = 0;
             let val = members.shift();
             while (members) {
-                let line = members.shift();
-                if (!line) break;
-                let newval = val + "\n" + line;
+                const line = members.shift();
+                if (!line) { break; }
+                const newval = val + "\n" + line;
                 if (newval.length < MAX_FIELDLEN) {
                     val = newval;
                     continue;
@@ -2823,7 +2825,7 @@ export default class VRChat extends Behavior {
                 fieldcount += 1;
                 val = line;
             }
-            if (val) emb.addFields({name: fieldcount ? "\u200b" : "In-world", value: val});
+            if (val) { emb.addFields({name: fieldcount ? "\u200b" : "In-world", value: val}); }
         }
 
         try {
@@ -2849,22 +2851,22 @@ export default class VRChat extends Behavior {
     
 
     async setWorldLink(userid, worldname, worldmsg, instancemsg) {
-        if (!userid || !worldname) return false;
-        let person = this.getPerson(userid);
-        if (!person) return false;
+        if (!userid || !worldname) { return false; }
+        const person = this.getPerson(userid);
+        if (!person) { return false; }
         let message;
         try {
             message = await this.statuschan.messages.fetch(person.msg);
-        } catch (e) {}
-        if (!message) return false;
+        } catch (e) { /* Intentionally ignored. */ }
+        if (!message) { return false; }
         let emb = null;
         if (message.embeds?.length) {
             emb = EmbedBuilder.from(message.embeds[0]);
         }
-        if (!emb) return false;
-        let field = this.embedFieldByName(emb, "Location");
-        if (!field) return false;
-        let oldvalue = field.value;
+        if (!emb) { return false; }
+        const field = this.embedFieldByName(emb, "Location");
+        if (!field) { return false; }
+        const oldvalue = field.value;
         if (instancemsg) {
             field.value = "[" + worldname + "](https://discord.com/channels/" + this.denv.server.id + "/" + this.instancechan.id + "/" + instancemsg.id + ")";
         } else if (worldmsg) {
@@ -2872,7 +2874,7 @@ export default class VRChat extends Behavior {
         } else {
             field.value = worldname;
         }
-        if (oldvalue != field.value) {
+        if (oldvalue !== field.value) {
             message.edit({embeds: [emb]});
         }
         return true;
@@ -2880,18 +2882,18 @@ export default class VRChat extends Behavior {
 
 
     updateAffectedWorlds(affectedworlds, now) {
-        if (!this.worldchan) return;
+        if (!this.worldchan) { return; }
         now = now || moment().unix();
-        for (let worldid in affectedworlds) {
+        for (const worldid in affectedworlds) {
             this.dqueue(function() {
                 let before = this._worldsinprogress[worldid];
-                if (!before) before = Promise.resolve();
+                if (!before) { before = Promise.resolve(); }
                 this._worldsinprogress[worldid] = before.then(() => this.bakeWorld(worldid, now)
                         .then(worldmsg => {
-                            if (!worldmsg || this.instancechan) return;
+                            if (!worldmsg || this.instancechan) { return; }
                             //Always update user links - world.members changed
-                            let world = this.getCachedWorld(worldid);
-                            for (let userid in world.members) {
+                            const world = this.getCachedWorld(worldid);
+                            for (const userid in world.members) {
                                 this.dqueue(function() {
                                     this.setWorldLink(userid, world.name, worldmsg);
                                 }.bind(this));
@@ -2909,16 +2911,16 @@ export default class VRChat extends Behavior {
     }    
 
     updateAffectedInstances(affectedinstances) {
-        if (!this.instancechan) return;
-        for (let worldid in affectedinstances) {
-            for (let instanceid in affectedinstances[worldid]) {
+        if (!this.instancechan) { return; }
+        for (const worldid in affectedinstances) {
+            for (const instanceid in affectedinstances[worldid]) {
                 this.dqueue(function() {
                     this.bakeInstance(worldid, instanceid)
                         .then(instancemsg => {
-                            if (!instancemsg) return;
-                            let world = this.getCachedWorld(worldid);
-                            let instance = world.instances[instanceid];
-                            for (let userid in instance.members) {
+                            if (!instancemsg) { return; }
+                            const world = this.getCachedWorld(worldid);
+                            const instance = world.instances[instanceid];
+                            for (const userid in instance.members) {
                                 this.dqueue(function() {
                                     this.setWorldLink(userid, world.name, null, instancemsg);
                                 }.bind(this));
@@ -2933,43 +2935,43 @@ export default class VRChat extends Behavior {
     }
 
     extractWorldFromMessage(message, verbose) {
-        if (!message) return null;
+        if (!message) { return null; }
         let emb = null;
         if (message.embeds?.length) {
             emb = message.embeds[0];
         }
-        if (!emb || !emb.url) return null;
-        let match = emb.url.match(/wrld_[0-9a-f-]+/);
+        if (!emb || !emb.url) { return null; }
+        const match = emb.url.match(/wrld_[0-9a-f-]+/);
         if (match) {
             if (verbose) {
 
                 emb = EmbedBuilder.from(emb);
                 
                 let tags = [];
-                let tagfield = this.embedFieldByName(emb, "Tags");
+                const tagfield = this.embedFieldByName(emb, "Tags");
                 if (tagfield) {
                     tags = tagfield.value.split(",").map(tag => tag.trim());
                 }
 
-                let plats = [];
-                let platfield = this.embedFieldByName(emb, "Platforms");
+                const plats = [];
+                const platfield = this.embedFieldByName(emb, "Platforms");
                 if (platfield) {
-                    if (this.testPlatformFromEmojiField(platfield.value, "pcvr")) plats.push("pcvr");
-                    if (this.testPlatformFromEmojiField(platfield.value, "android")) plats.push("android");
+                    if (this.testPlatformFromEmojiField(platfield.value, "pcvr")) { plats.push("pcvr"); }
+                    if (this.testPlatformFromEmojiField(platfield.value, "android")) { plats.push("android"); }
                 }
 
                 //Logic for finding "best" author
                 let authorid = null;
                 let authorfield = this.embedFieldByName(emb, "Added by");
-                if (!authorfield) authorfield = this.embedFieldByName(emb, "Pinned by");
-                if (!authorfield) authorfield = this.embedFieldByName(emb, "Shared by");
+                if (!authorfield) { authorfield = this.embedFieldByName(emb, "Pinned by"); }
+                if (!authorfield) { authorfield = this.embedFieldByName(emb, "Shared by"); }
                 if (authorfield) {
-                    let msg = this.getCachedPersonMsgFromURL(authorfield.value);
+                    const msg = this.getCachedPersonMsgFromURL(authorfield.value);
                     if (msg) {
                         authorid = this.findPersonByMsg(msg.id);
                     } else {
-                        let users = this.extractUsersFromText(authorfield.value);
-                        if (users) authorid = this.getUseridByVrc(users[0]);
+                        const users = this.extractUsersFromText(authorfield.value);
+                        if (users) { authorid = this.getUseridByVrc(users[0]); }
                     }
                 }
                 if (!authorid) {
@@ -2980,8 +2982,9 @@ export default class VRChat extends Behavior {
                         authorid = this.denv.server.members.me.id;
                     }
                 }
-                let authorname = authorid, author = this.denv.server.members.cache.get(authorid);
-                if (author) authorname = author.displayName;
+                let authorname = authorid;
+            const author = this.denv.server.members.cache.get(authorid);
+                if (author) { authorname = author.displayName; }
 
                 return {
                     worldid: match[0],
@@ -3005,24 +3008,24 @@ export default class VRChat extends Behavior {
 
     announce(msg) {
         this.log(msg);
-        let achan = this.announcechan;
-        if (!achan || !msg) return false;
+        const achan = this.announcechan;
+        if (!achan || !msg) { return false; }
         this.denv.msg(achan.id, msg);
         return true;
     }
 
     async annOnline(userid) {
         this.log((await this.denv.idToDisplayName(userid)) + " is online.");
-        if (!this.announcechan) return false;
-        let now = moment().unix();
+        if (!this.announcechan) { return false; }
+        const now = moment().unix();
 
-        if (this.annReconnect(userid, now)) return true;
+        if (this.annReconnect(userid, now)) { return true; }
 
         //QuickPeek, Online -> Online
         let idx;
         if (now - this._lt_quickpeek.ts <= this.param("anncollapsetrans")) {
             idx = this._lt_quickpeek.stack.indexOf(userid);
-            if (idx > -1) this._lt_quickpeek.stack.splice(idx, 1);
+            if (idx > -1) { this._lt_quickpeek.stack.splice(idx, 1); }
         }
 
         this.dqueue(async function () {
@@ -3037,16 +3040,16 @@ export default class VRChat extends Behavior {
 
     async annOffline(userid) {
         this.log((await this.denv.idToDisplayName(userid)) + " is offline.");
-        if (!this.announcechan) return false;
-        let now = moment().unix();
+        if (!this.announcechan) { return false; }
+        const now = moment().unix();
 
-        if (this.annQuickPeek(userid, now)) return true;
+        if (this.annQuickPeek(userid, now)) { return true; }
 
         //Reconnect, Offline -> Online
         let idx;
         if (now - this._lt_reconnect.ts <= this.param("anncollapsetrans")) {
             idx = this._lt_reconnect.stack.indexOf(userid);
-            if (idx > -1) this._lt_reconnect.stack.splice(idx, 1);
+            if (idx > -1) { this._lt_reconnect.stack.splice(idx, 1); }
         }
 
         this.dqueue(async function () {
@@ -3063,14 +3066,14 @@ export default class VRChat extends Behavior {
         now = now || moment().unix();
 
         //Offine, Online -> Reconnect
-        let interv = now - this._lt_offline.ts;
-        if (interv > this.param("anncollapsetrans")) return false;
-        let idx = this._lt_offline.stack.indexOf(userid);
-        if (idx < 0) return false;
+        const interv = now - this._lt_offline.ts;
+        if (interv > this.param("anncollapsetrans")) { return false; }
+        const idx = this._lt_offline.stack.indexOf(userid);
+        if (idx < 0) { return false; }
         this._lt_offline.stack.splice(idx, 1);
         
         this.dqueue(async function () {
-            let prev = await this.annStateStack(null, this._lt_offline, true);
+            const prev = await this.annStateStack(null, this._lt_offline, true);
             if (interv > this.param("annremovetransmin")) {
                 this.annStateStack(userid, this._lt_reconnect, prev);
             } else if (prev && prev !== true) {
@@ -3085,14 +3088,14 @@ export default class VRChat extends Behavior {
         now = now || moment().unix();
 
         //Online, Offline -> Quick peek
-        let interv = now - this._lt_online.ts;
-        if (interv > this.param("anncollapsetrans")) return false;
-        let idx = this._lt_online.stack.indexOf(userid);
-        if (idx < 0) return false;
+        const interv = now - this._lt_online.ts;
+        if (interv > this.param("anncollapsetrans")) { return false; }
+        const idx = this._lt_online.stack.indexOf(userid);
+        if (idx < 0) { return false; }
         this._lt_online.stack.splice(idx, 1);
 
         this.dqueue(async function () {
-            let prev = await this.annStateStack(null, this._lt_online, true);
+            const prev = await this.annStateStack(null, this._lt_online, true);
             if (interv > this.param("annremovetransmin")) {
                 this.annStateStack(userid, this._lt_quickpeek, prev);
             } else if (prev && prev !== true) {
@@ -3104,25 +3107,37 @@ export default class VRChat extends Behavior {
     }
 
     async annStateStack(userid, state, prevmessage, reemit) {
+        this._annStateUpdates ??= new WeakMap();
+        const previous = this._annStateUpdates.get(state) || Promise.resolve();
+        const update = previous.catch(() => {}).then(() => this.updateAnnStateStack(userid, state, prevmessage, reemit));
+        this._annStateUpdates.set(state, update);
+        try {
+            return await update;
+        } finally {
+            if (this._annStateUpdates.get(state) === update) { this._annStateUpdates.delete(state); }
+        }
+    }
+
+    async updateAnnStateStack(userid, state, prevmessage, reemit) {
         //If userid is null, prevmessage can be true to retrieve stale message instead of deleting it (for reuse)
         //prevmessage will be used only instead of (re)emitting, otherwise it's deleted
-        let now = moment().unix();
+        const now = moment().unix();
 
         //Create new stack (detach) if last stack is too old
-        if (state.ts && now - state.ts > (this._lastAnnounceMessageId == state.msg ? this.param("anncollapseconsec") : this.param("anncollapse"))) {
+        if (state.ts && now - state.ts > (this._lastAnnounceMessageId === state.msg ? this.param("anncollapseconsec") : this.param("anncollapse"))) {
             state.msg = null; state.ts = null; state.stack = [];
         }
 
         //Add or bump userid
         if (userid) {
-            let idx = state.stack.indexOf(userid);
-            if (idx > -1) state.stack.splice(idx, 1);
+            const idx = state.stack.indexOf(userid);
+            if (idx > -1) { state.stack.splice(idx, 1); }
             state.stack.push(userid);
         }
         
         //Prepare list of users
         let txt = "";
-        let prefix = state.prefix + ": ";
+        const prefix = state.prefix + ": ";
         let stack = state.stack;
         let extralen = 0;
 
@@ -3131,38 +3146,39 @@ export default class VRChat extends Behavior {
             stack = stack.slice(0, this.param("annmaxstack"));
         }
 
-        let stackDisplayNames = [];
-        for (let stackuserid of stack) {
+        const stackDisplayNames = [];
+        for (const stackuserid of stack) {
             stackDisplayNames.push(await this.denv.idToDisplayName(stackuserid));
         }
 
         txt += "**" + stackDisplayNames.join("**, **") + "**";
         if (extralen) {
-            txt += "and **" + extralen + "** other" + (extralen != 1 ? "s": "");
+            txt += "and **" + extralen + "** other" + (extralen !== 1 ? "s": "");
         }
         
         //Create, update or delete message.
         let ret;
-        if (state.msg) {
+        let messageid = state.msg;
+        if (messageid) {
             let message;
             try {
-                message = await this.announcechan.messages.fetch(state.msg);
+                message = await this.announcechan.messages.fetch(messageid);
                 if (!stack.length) {
                     if (prevmessage === true) {
                         ret = message;
                     } else {
                         message.delete();
                     }
-                    state.msg = null;
+                    messageid = null;
                 } else if (reemit) {
                     message.delete();
-                    state.msg = null;
+                    messageid = null;
                 } else {
                     message.edit(prefix + txt);
                 }
-            } catch (e) {}
+            } catch (e) { /* Intentionally ignored. */ }
         }
-        if (!state.msg && stack.length) {
+        if (!messageid && stack.length) {
             let message;
             if (prevmessage && prevmessage.edit) {
                 message = prevmessage;
@@ -3170,19 +3186,19 @@ export default class VRChat extends Behavior {
             } else {
                 message = await this.denv.msg(this.announcechan, prefix + txt);
             }
-            state.msg = message.id;
+            messageid = message.id;
         } else if (prevmessage && prevmessage !== true) {
             prevmessage.delete();
         }
 
-        state.ts = now;
+        Object.assign(state, {msg: messageid, ts: now});
         return ret;
     }
 
 
     async mapOnlinePeople(timezones) {
-        let onlinemap = {};
-        for (let userid in this._people) {
+        const onlinemap = {};
+        for (const userid in this._people) {
             if (STATUS_ONLINE.includes(this._people[userid].lateststatus)) {
                 onlinemap[userid] = (timezones && this.be("Time") ? await this.be("Time").getCurrentUtcOffsetByUserid(this.denv.name, userid) : true);
             }
@@ -3200,30 +3216,30 @@ export default class VRChat extends Behavior {
 
         //Create map of online people
 
-        let onlinemap = await this.mapOnlinePeople(true);
-        let onlinecount = Object.keys(onlinemap).length;
+        const onlinemap = await this.mapOnlinePeople(true);
+        const onlinecount = Object.keys(onlinemap).length;
 
         //Alert whoever
 
-        let now = moment().unix();
+        const now = moment().unix();
 
-        for (let userid in this._people) {
-            let person = this.getPerson(userid);
-            if (onlinemap[userid] || !person.alert) continue;
-            if (!this.canAlert(userid, now)) continue;
+        for (const userid in this._people) {
+            const person = this.getPerson(userid);
+            if (onlinemap[userid] || !person.alert) { continue; }
+            if (!this.canAlert(userid, now)) { continue; }
             
             //Simple alert (everyone)
-            if (person.alert.tzrange == null && onlinecount >= person.alert.people) {
+            if (((person.alert.tzrange ?? null) === null) && onlinecount >= person.alert.people) {
                 this.deliverDMAlert(userid, onlinecount);
                 this.setAlerted(userid);
                 continue;
             }
             
             //Timezone-based
-            if (person.alert.tzrange != null) {
-                let offset = await this.be("Time").getCurrentUtcOffsetByUserid(this.denv.name, userid);
+            if (((person.alert.tzrange ?? null) !== null)) {
+                const offset = await this.be("Time").getCurrentUtcOffsetByUserid(this.denv.name, userid);
                 let restrictedcount = 0;
-                for (let userid in onlinemap) {
+                for (const userid in onlinemap) {
                     if (onlinemap[userid] && Math.abs(offset - onlinemap[userid]) <= person.alert.tzrange) {
                         restrictedcount += 1;
                     }
@@ -3241,24 +3257,24 @@ export default class VRChat extends Behavior {
 
         //Create map of online people
 
-        let onlinemap = await this.mapOnlinePeople(true);
-        let onlinecount = Object.keys(onlinemap).length;
+        const onlinemap = await this.mapOnlinePeople(true);
+        const onlinecount = Object.keys(onlinemap).length;
 
         //Reset alerts as soon as previous alert conditions are no longer met
 
-        for (let userid in this._people) {
-            let person = this.getPerson(userid);
-            if (onlinemap[userid] || !person.alert) continue;
+        for (const userid in this._people) {
+            const person = this.getPerson(userid);
+            if (onlinemap[userid] || !person.alert) { continue; }
             
-            if (person.alert.tzrange == null && onlinecount < person.alert.people) {
+            if (((person.alert.tzrange ?? null) === null) && onlinecount < person.alert.people) {
                 this.resetAlerted(userid);
                 continue;
             }
 
-            if (person.alert.tzrange != null) {
-                let offset = await this.be("Time").getCurrentUtcOffsetByUserid(this.denv.name, userid);
+            if (((person.alert.tzrange ?? null) !== null)) {
+                const offset = await this.be("Time").getCurrentUtcOffsetByUserid(this.denv.name, userid);
                 let restrictedcount = 0;
-                for (let userid in onlinemap) {
+                for (const userid in onlinemap) {
                     if (onlinemap[userid] && Math.abs(offset - onlinemap[userid]) <= person.alert.tzrange) {
                         restrictedcount += 1;
                     }
@@ -3286,7 +3302,7 @@ export default class VRChat extends Behavior {
     //High level api methods
 
     async vrcConfig() {
-        return this.vrcget("config").then(data => { if (data) this._vrcconfig = data; });
+        return this.vrcget("config").then(data => { if (data) { this._vrcconfig = data; } });
     }
 
     async vrcTime() {
@@ -3298,65 +3314,65 @@ export default class VRChat extends Behavior {
     }
 
     async vrcMe() {
-        return this.vrcget("auth/user").then(data => { if (data) this._me = data; });
+        return this.vrcget("auth/user").then(data => { if (data) { this._me = data; } });
     }
 
     async vrcUserSearch(query, n) {
-        if (!n) n = 1;
+        if (!n) { n = 1; }
         return this.vrcget("users/?n=" + n + "&search=" + encodeURIComponent(query));
     }
 
     async vrcUser(vrcuser) {
-        if (!this.isValidUser(vrcuser)) return null;
+        if (!this.isValidUser(vrcuser)) { return null; }
         return this.vrcget("users/" + vrcuser);
     }
 
     async vrcFriendList(state) {
         let list = [];
-        if (!state || state == "online") {
-            let onlist = await this.vrcget("auth/user/friends/?offline=false");
-            if (!onlist) throw {error: "Failure to retrieve friend list."};
+        if (!state || state === "online") {
+            const onlist = await this.vrcget("auth/user/friends/?offline=false");
+            if (!onlist) { throw {error: "Failure to retrieve friend list."}; }
             list = list.concat(onlist);
         }
-        if (!state || state == "offline") {
-            let offlist = await this.vrcget("auth/user/friends/?offline=true");
-            if (!offlist) throw {error: "Failure to retrieve friend list."};
+        if (!state || state === "offline") {
+            const offlist = await this.vrcget("auth/user/friends/?offline=true");
+            if (!offlist) { throw {error: "Failure to retrieve friend list."}; }
             list = list.concat(offlist);
         }
         return list;
     }
 
     async vrcFriendRequest(vrcuserid) {
-        if (!this.isValidUser(vrcuserid)) throw {error: "Invalid user ID."};
+        if (!this.isValidUser(vrcuserid)) { throw {error: "Invalid user ID."}; }
         this.log("Sending friend request to " + vrcuserid + ".");
         return this.vrcpost("user/" + vrcuserid + "/friendRequest");
     }
 
     async vrcUnfriend(vrcuserid) {
-        if (!this.isValidUser(vrcuserid)) throw {error: "Invalid user ID."};
+        if (!this.isValidUser(vrcuserid)) { throw {error: "Invalid user ID."}; }
         this.log("Unfriending " + vrcuserid + ".");
         return this.vrcpost("auth/user/friends/" + vrcuserid, undefined, "DELETE");
     }
 
     async vrcFriendStatus(vrcuserid) {
-        if (!this.isValidUser(vrcuserid)) throw {error: "Invalid user ID."};
+        if (!this.isValidUser(vrcuserid)) { throw {error: "Invalid user ID."}; }
         return this.vrcget("user/" + vrcuserid + "/friendStatus");
     }
 
     async vrcWorld(worldid, instanceid) {
-        if (!this.isValidWorld(worldid)) {error: "Invalid world ID."};
+        if (!this.isValidWorld(worldid)) { "Invalid world ID." };
         return this.vrcget("worlds/" + worldid + (instanceid ? "/" + instanceid : ""));
     }
 
     async vrcAvatar(avatarid) {
-        if (!this.isValidAvatar(avatarid)) throw {error: "Invalid avatar ID."};
+        if (!this.isValidAvatar(avatarid)) { throw {error: "Invalid avatar ID."}; }
         return this.vrcget("avatars/" + avatarid);
     }
 
     async vrcInvite(vrcuserid, worldid, instanceid) {
-        if (!this.isValidUser(vrcuserid)) throw {error: "Invalid user ID."};
-        if (!this.isValidWorld(worldid)) throw {error: "Invalid world ID."};
-        let location = worldid + (instanceid ? ":" + instanceid : "");
+        if (!this.isValidUser(vrcuserid)) { throw {error: "Invalid user ID."}; }
+        if (!this.isValidWorld(worldid)) { throw {error: "Invalid world ID."}; }
+        const location = worldid + (instanceid ? ":" + instanceid : "");
         this.log("Sending invite to " + vrcuserid + " for " + location + ".");
         return this.vrcpost("invite/" + vrcuserid, {
             instanceId: location,
@@ -3370,13 +3386,13 @@ export default class VRChat extends Behavior {
         options.worldId = worldid;
         options.region = region;
 
-        if (type == "private+") {
+        if (type === "private+") {
             type = "private";
             options.canRequestInvite = true;
         }
         options.type = type;
 
-        if (type != "public") {
+        if (type !== "public") {
             options.ownerId = vrcownerid;
         }
 
@@ -3407,9 +3423,9 @@ export default class VRChat extends Behavior {
     }
 
     async vrcGroupMembers(vrcgroupid, n, offset, desc) {
-        if (!n) n = 20;
-        if (!offset) offset = 0;
-        let sort = "joinedAt:" + (desc ? "desc" : "asc");
+        if (!n) { n = 20; }
+        if (!offset) { offset = 0; }
+        const sort = "joinedAt:" + (desc ? "desc" : "asc");
         return this.vrcget("groups/" + vrcgroupid + "/members?n=" + n + "&offset=" + offset + "&sort=" + sort);
     }
 
@@ -3418,16 +3434,16 @@ export default class VRChat extends Behavior {
     }
 
     async vrcGroupPosts(vrcgroupid, n, offset, publiconly) {
-        if (!n) n = 5;
-        if (!offset) offset = 0;
+        if (!n) { n = 5; }
+        if (!offset) { offset = 0; }
         return this.vrcget("groups/" + vrcgroupid + "/posts?n=" + n + "&offset=" + offset + (publiconly ? "&publicOnly=true" : ""));
     }
 
     async vrcIsUserGroupMember(vrcgroupid, vrcuserid) {
         try {
-            let groupMember = await this.vrcget("groups/" + vrcgroupid + "/members/" + vrcuserid);
-            if (!groupMember) return false;
-            if (groupmember?.error?.statusCode != 403) return true;
+            const groupMember = await this.vrcget("groups/" + vrcgroupid + "/members/" + vrcuserid);
+            if (!groupMember) { return false; }
+            if (groupMember?.error?.statusCode !== 403) { return true; }
             return false;
         } catch (e) {
             return null;
@@ -3438,12 +3454,12 @@ export default class VRChat extends Behavior {
     async vrcInitialize() {
         await this.vrcMe();  //Login
 
-        let buildWebsocket = () => new Promise((resolve, reject) => {
+        const buildWebsocket = () => new Promise((resolve, reject) => {
 
-            let ws = new WebSocket(WEBSOCKET + "?authToken=" + this._auth, {headers: {"User-Agent": this.httpUserAgent}, localAddress: this.param("localAddress")});
+            const ws = new WebSocket(WEBSOCKET + "?authToken=" + this._auth, {headers: {"User-Agent": this.httpUserAgent}, localAddress: this.param("localAddress")});
 
-            let reconnectWebsocket = () => {
-                if (this._wstimeout) clearInterval(this._wstimeout);
+            const reconnectWebsocket = () => {
+                if (this._wstimeout) { clearInterval(this._wstimeout); }
 
                 setTimeout(() => {
                     if ([ws.OPEN, ws.CLOSING].includes(this._ws.readyState)) {
@@ -3456,17 +3472,17 @@ export default class VRChat extends Behavior {
 
             }
             
-            let connectionError = (err) => {
+            const connectionError = (err) => {
                 this.log("warn", "Websocket error (" + this._wsreconnect + "): " + JSON.stringify(err));
                 if (this._wsfail) {
-                    if (this._wstimeout) clearInterval(this._wstimeout);
+                    if (this._wstimeout) { clearInterval(this._wstimeout); }
                     reject(err);
                 } else {
                     reconnectWebsocket();
                 }
             };
 
-            let resetPing = () => this._wsping = [0, moment().unix()];
+            const resetPing = () => this._wsping = [0, moment().unix()];
 
             ws.on('ping', (data) => { resetPing(); ws.pong(data); });
             
@@ -3483,7 +3499,7 @@ export default class VRChat extends Behavior {
 
                 resetPing();
                 this._wstimeout = setInterval(() => {
-                    if (moment().unix() - this._wsping[1] < 30) return;
+                    if (moment().unix() - this._wsping[1] < 30) { return; }
                     if (this._wsping[0] > 2) {
                         
                         this.log("warn", "Recreating websocket (ping timeout).")
@@ -3501,9 +3517,9 @@ export default class VRChat extends Behavior {
 
             ws.on('message', (data) => {
                 resetPing();
-                let message = JSON.parse(data);
+                const message = JSON.parse(data);
                 try {
-                    let content = JSON.parse(message.content);
+                    const content = JSON.parse(message.content);
                     if (["friend-active", "friend-online", "friend-offline"].includes(message.type)) {
                         this.emit("friendStateChange", Object.assign({state: message.type.split("-")[1], id: message.userId || content.user?.id}, content.user));
                     }
@@ -3530,13 +3546,13 @@ export default class VRChat extends Behavior {
 
     setCookies(result) {
         if (result.cookies) {
-            for (let cookie of result.cookies) {
-                let parts = cookie.split(";")[0].split("=");
-                if (parts[0] == "auth") {
+            for (const cookie of result.cookies) {
+                const parts = cookie.split(";")[0].split("=");
+                if (parts[0] === "auth") {
                     this.log("Setting authentication cookie.");
                     this._auth = parts[1];
                 }
-                if (parts[0] == "twoFactorAuth") {
+                if (parts[0] === "twoFactorAuth") {
                     this.log("Setting two factor authentication cookie.");
                     this._twofa = parts[1];
                     this.setTwoFactorAuth(this._twofa, moment().unix() + TWOFA_DURATION);
@@ -3548,9 +3564,9 @@ export default class VRChat extends Behavior {
 
     handleVrcApiError(e, path) {
         if (!e.statusCode) {
-            if (e.error && e.error.code == "ENOTFOUND") {
+            if (e.error && e.error.code === "ENOTFOUND") {
                 this.log("warn", "DNS lookup failure: " + e.error.hostname);
-            } else if (e.error && e.error.code == "ETIMEDOUT") {
+            } else if (e.error && e.error.code === "ETIMEDOUT") {
                 this.log("warn", "Timeout connecting to the VRChat API at " + path);
             } else {
                 //Unexpected error
@@ -3560,7 +3576,7 @@ export default class VRChat extends Behavior {
         } else {
             if (GATEWAY_ERRORS.indexOf(e.statusCode) > -1) {
                 this.log("warn", "Oh no, gateway errors (" + e.statusCode + ")...");
-            } else if (e.statusCode != 401) {
+            } else if (e.statusCode !== 401) {
                 this.log("error", "API rejection at " + path + ": " + JSON.stringify(e));
                 throw e;
             }
@@ -3568,7 +3584,7 @@ export default class VRChat extends Behavior {
     }
 
     async rateDelay(promise) {
-        let result = await promise;
+        const result = await promise;
         return new Promise((resolve, reject) => {
             setTimeout(function() { 
                 resolve(result);
@@ -3577,15 +3593,15 @@ export default class VRChat extends Behavior {
     }
 
     async vrcget(path) {
-        if (!path) return null;
-        let options = {headers: {
+        if (!path) { return null; }
+        const options = {headers: {
             Cookie: [],
             "User-Agent": this.httpUserAgent
         }, returnFull: true, localAddress: this.param("localAddress")};
 
-        if (this._twofa) options.headers.Cookie.push("twoFactorAuth=" + this._twofa)
-        if (this._auth) options.headers.Cookie.push("auth=" + this._auth);
-        else options.auth = this.param("username") + ':' + this.param("password");
+        if (this._twofa) { options.headers.Cookie.push("twoFactorAuth=" + this._twofa) }
+        if (this._auth) { options.headers.Cookie.push("auth=" + this._auth); }
+        else { options.auth = this.param("username") + ':' + this.param("password"); }
 
         //this.log("vrcget: " + path + " (" + JSON.stringify(options) + ")");
 
@@ -3601,16 +3617,16 @@ export default class VRChat extends Behavior {
     }
 
     async vrcpost(path, fields, method) {
-        if (!path) return null;
-        let options = {headers: {
+        if (!path) { return null; }
+        const options = {headers: {
             Cookie: [],
             "User-Agent": this.httpUserAgent
         }, returnFull: true, localAddress: this.param("localAddress")};
-        if (method) options.method = method;
+        if (method) { options.method = method; }
 
-        if (this._twofa) options.headers.Cookie.push("twoFactorAuth=" + this._twofa)
-        if (this._auth) options.headers.Cookie.push("auth=" + this._auth);
-        else options.auth = this.param("username") + ':' + this.param("password");
+        if (this._twofa) { options.headers.Cookie.push("twoFactorAuth=" + this._twofa) }
+        if (this._auth) { options.headers.Cookie.push("auth=" + this._auth); }
+        else { options.auth = this.param("username") + ':' + this.param("password"); }
 
         //this.log("vrcpost: " + path + " (" + JSON.stringify(options) + ")");
 
@@ -3627,13 +3643,13 @@ export default class VRChat extends Behavior {
 
     async vrcrequestchecks(result, redo) {
 
-        if (result.statusCode == 401 && this._auth) {
+        if (result.statusCode === 401 && this._auth) {
             //Expired session
             this._auth = null;
             return redo();
         }
 
-        if (result.body.requiresTwoFactorAuth && result.body.requiresTwoFactorAuth.find(method => method == "emailOtp")) {
+        if (result.body.requiresTwoFactorAuth && result.body.requiresTwoFactorAuth.find(method => method === "emailOtp")) {
             //Wait for OTP E-mail
             this.setCookies(result);
             this.log("Awaiting OTP E-mail.");
@@ -3644,8 +3660,8 @@ export default class VRChat extends Behavior {
                     this._mailReaders.push({
                         subjectFilter: MAIL_OTP,
                         callback: (headers) => {
-                            if (!headers.from.match(MAIL_FROM)) return;
-                            let extract = headers.subject.match(MAIL_OTP);
+                            if (!headers.from.match(MAIL_FROM)) { return; }
+                            const extract = headers.subject.match(MAIL_OTP);
                             resolve(this.vrcEmailOtpVerify(extract[1])
                                 .then(() => {
                                     this.log("OTP Verification successful.");
@@ -3686,7 +3702,7 @@ export default class VRChat extends Behavior {
     }
 
     testEnv(env) {
-        return env.name == this.denv.name;
+        return env.name === this.denv.name;
     }
 
     isValidUser(vrcuserid) {
@@ -3706,103 +3722,103 @@ export default class VRChat extends Behavior {
     }
 
     worldFromLocation(location) {
-        if (!location) return null;
-        let parts = location.split(":");
-        if (!this.isValidWorld(parts[0])) return null;
+        if (!location) { return null; }
+        const parts = location.split(":");
+        if (!this.isValidWorld(parts[0])) { return null; }
         return parts[0];
     }
 
     linkFromLocation(location) {
-        if (!location) return "";
-        let parts = location.split(":");
+        if (!location) { return ""; }
+        const parts = location.split(":");
         let link = "https://vrchat.com/home/launch?worldId=" + parts[0];
-        if (parts[1]) link += "&instanceId=" + parts[1];
+        if (parts[1]) { link += "&instanceId=" + parts[1]; }
         return link;
     }
 
     joinFromLocation(location) {
-        if (!location) return "";
+        if (!location) { return ""; }
         return "https://www.myshelter.net/vrc/" + location;
     }
 
     instanceIdFromLocation(location) {
-        if (!location) return "";
-        let parts = location.split(":");
-        if (!parts[1]) return "";
-        let instparts = parts[1].split("~");
-        if (!instparts[0].match(/^[0-9]+$/)) return "";
+        if (!location) { return ""; }
+        const parts = location.split(":");
+        if (!parts[1]) { return ""; }
+        const instparts = parts[1].split("~");
+        if (!instparts[0].match(/^[0-9]+$/)) { return ""; }
         return instparts[0];
     }
 
     instanceFromLocation(location) {
-        if (!location) return "";
-        let parts = location.split(":");
-        if (!parts[1]) return "";
+        if (!location) { return ""; }
+        const parts = location.split(":");
+        if (!parts[1]) { return ""; }
         return parts[1];
     }
 
     locationFromWorldAndInstance(worldid, instanceid) {
         let loc = worldid;
-        if (instanceid) loc += ":" + instanceid;
+        if (instanceid) { loc += ":" + instanceid; }
         return loc;
     }
 
     isValidLocation(location) {
-        if (!location) return false;
-        let parts = location.split(":");
-        if (!this.isValidWorld(parts[0])) return false;
+        if (!location) { return false; }
+        const parts = location.split(":");
+        if (!this.isValidWorld(parts[0])) { return false; }
         if (parts[1]) {
-            let instparts = parts[1].split("~");
-            if (!instparts[0].match(/^[0-9]+$/)) return false;
+            const instparts = parts[1].split("~");
+            if (!instparts[0].match(/^[0-9]+$/)) { return false; }
         }
         return true;
     }
 
     processBooleanArg(arg) {
-        if (!arg) return undefined;
-        if (arg.match(/(on|y|yes|enable|true|1)/i)) return true;
-        if (arg.match(/(off|n|no|disable|false|0)/i)) return false;
+        if (!arg) { return undefined; }
+        if (arg.match(/(on|y|yes|enable|true|1)/i)) { return true; }
+        if (arg.match(/(off|n|no|disable|false|0)/i)) { return false; }
     }
 
     trustLevelColor(tags) {
-        if (!tags) return [0, 0, 0];
-        if (tags.includes("system_trust_veteran")) return [129, 67, 230];
-        if (tags.includes("system_trust_trusted")) return [255, 123, 66];
-        if (tags.includes("system_trust_known")) return [43, 207, 92];
-        if (tags.includes("system_trust_basic")) return [23, 120, 255];
+        if (!tags) { return [0, 0, 0]; }
+        if (tags.includes("system_trust_veteran")) { return [129, 67, 230]; }
+        if (tags.includes("system_trust_trusted")) { return [255, 123, 66]; }
+        if (tags.includes("system_trust_known")) { return [43, 207, 92]; }
+        if (tags.includes("system_trust_basic")) { return [23, 120, 255]; }
         return [204, 204, 204];
     }
 
     highestTrustLevel(tags) {
-        for (let trust of TRUST_PRECEDENCE) {
-            if (tags.includes(trust)) return trust;
+        for (const trust of TRUST_PRECEDENCE) {
+            if (tags.includes(trust)) { return trust; }
         }
         return null;
     }
 
     trustLevelIcon(trust) {
-        if (trust == "system_trust_veteran") return "🟪";
-        if (trust == "system_trust_trusted") return "🟧";
-        if (trust == "system_trust_known") return "🟩";
-        if (trust == "system_trust_basic") return "🟦";
+        if (trust === "system_trust_veteran") { return "🟪"; }
+        if (trust === "system_trust_trusted") { return "🟧"; }
+        if (trust === "system_trust_known") { return "🟩"; }
+        if (trust === "system_trust_basic") { return "🟦"; }
         return "⬜";
     }
 
     trustLevelLabel(trust) {
-        if (trust == "system_trust_veteran") return "Trusted User";
-        if (trust == "system_trust_trusted") return "Known User";
-        if (trust == "system_trust_known") return "User";
-        if (trust == "system_trust_basic") return "New User";
+        if (trust === "system_trust_veteran") { return "Trusted User"; }
+        if (trust === "system_trust_trusted") { return "Known User"; }
+        if (trust === "system_trust_known") { return "User"; }
+        if (trust === "system_trust_basic") { return "New User"; }
         return "Visitor";
     }
 
     tagLabels(tags) {
-        let labels = [];
-        if (tags.includes("admin_moderator")) labels.push("🛡️ VRChat moderator");
-        if (tags.includes("system_probable_troll")) labels.push("🚩 Suspected troll");
-        if (tags.includes("system_troll")) labels.push("👹 Troll");
-        if (tags.includes("system_supporter")) labels.push("➕ VRChat plus");
-        if (tags.includes("system_early_adopter")) labels.push("🐈 Early supporter");
+        const labels = [];
+        if (tags.includes("admin_moderator")) { labels.push("🛡️ VRChat moderator"); }
+        if (tags.includes("system_probable_troll")) { labels.push("🚩 Suspected troll"); }
+        if (tags.includes("system_troll")) { labels.push("👹 Troll"); }
+        if (tags.includes("system_supporter")) { labels.push("➕ VRChat plus"); }
+        if (tags.includes("system_early_adopter")) { labels.push("🐈 Early supporter"); }
         return labels;
     }
     
@@ -3811,75 +3827,75 @@ export default class VRChat extends Behavior {
         if (this.be("Time") && userid) {
             utcOffset = await this.be("Time").getCurrentUtcOffsetByUserid(this.denv.name, userid);
         }
-        if (utcOffset != null && utcOffset <= -300) return "us";
-        else if (utcOffset != null && utcOffset > 0 && utcOffset < 300) return "eu";
-        else if (utcOffset != null && utcOffset >= 300) return "jp";
+        if (((utcOffset ?? null) !== null) && utcOffset <= -300) { return "us"; }
+        else if (((utcOffset ?? null) !== null) && utcOffset > 0 && utcOffset < 300) { return "eu"; }
+        else if (((utcOffset ?? null) !== null) && utcOffset >= 300) { return "jp"; }
         return "use";
     }
 
     async flags(tags, userid) {
-        let flags = [];
+        const flags = [];
         let utcOffset = null;
         if (this.be("Time") && userid) {
             utcOffset = await this.be("Time").getCurrentUtcOffsetByUserid(this.denv.name, userid);
         }
         if (tags.includes("language_eng")) {
-            if (utcOffset != null && utcOffset <= -240) flags.push("🇺🇸");
-            else if (utcOffset != null && utcOffset >= 480 && utcOffset <= 660) flags.push("🇦🇺");
-            else if (utcOffset != null && utcOffset >= 720) flags.push("🇳🇿");
-            else flags.push("🇬🇧");
+            if (((utcOffset ?? null) !== null) && utcOffset <= -240) { flags.push("🇺🇸"); }
+            else if (((utcOffset ?? null) !== null) && utcOffset >= 480 && utcOffset <= 660) { flags.push("🇦🇺"); }
+            else if (((utcOffset ?? null) !== null) && utcOffset >= 720) { flags.push("🇳🇿"); }
+            else { flags.push("🇬🇧"); }
         }
-        if (tags.includes("language_kor")) flags.push("🇰🇷");
-        if (tags.includes("language_rus")) flags.push("🇷🇺");
-        if (tags.includes("language_spa")) flags.push("🇪🇸");
+        if (tags.includes("language_kor")) { flags.push("🇰🇷"); }
+        if (tags.includes("language_rus")) { flags.push("🇷🇺"); }
+        if (tags.includes("language_spa")) { flags.push("🇪🇸"); }
         if (tags.includes("language_por")) {
-            if (utcOffset != null && utcOffset >= -300 && utcOffset <= -120) flags.push("🇧🇷");
-            else flags.push("🇵🇹");
+            if (((utcOffset ?? null) !== null) && utcOffset >= -300 && utcOffset <= -120) { flags.push("🇧🇷"); }
+            else { flags.push("🇵🇹"); }
         }
-        if (tags.includes("language_zho")) flags.push("🇨🇳");
-        if (tags.includes("language_deu")) flags.push("🇩🇪");
-        if (tags.includes("language_jpn")) flags.push("🇯🇵");
-        if (tags.includes("language_fra")) flags.push("🇫🇷");
-        if (tags.includes("language_swe")) flags.push("🇸🇪");
-        if (tags.includes("language_nld")) flags.push("🇳🇱");
-        if (tags.includes("language_pol")) flags.push("🇵🇱");
-        if (tags.includes("language_dan")) flags.push("🇩🇰");
-        if (tags.includes("language_nor")) flags.push("🇳🇴");
-        if (tags.includes("language_ita")) flags.push("🇮🇹");
-        if (tags.includes("language_tha")) flags.push("🇹🇭");
-        if (tags.includes("language_fin")) flags.push("🇫🇮");
-        if (tags.includes("language_hun")) flags.push("🇭🇺");
-        if (tags.includes("language_ces")) flags.push("🇨🇿");
-        if (tags.includes("language_tur")) flags.push("🇹🇷");
+        if (tags.includes("language_zho")) { flags.push("🇨🇳"); }
+        if (tags.includes("language_deu")) { flags.push("🇩🇪"); }
+        if (tags.includes("language_jpn")) { flags.push("🇯🇵"); }
+        if (tags.includes("language_fra")) { flags.push("🇫🇷"); }
+        if (tags.includes("language_swe")) { flags.push("🇸🇪"); }
+        if (tags.includes("language_nld")) { flags.push("🇳🇱"); }
+        if (tags.includes("language_pol")) { flags.push("🇵🇱"); }
+        if (tags.includes("language_dan")) { flags.push("🇩🇰"); }
+        if (tags.includes("language_nor")) { flags.push("🇳🇴"); }
+        if (tags.includes("language_ita")) { flags.push("🇮🇹"); }
+        if (tags.includes("language_tha")) { flags.push("🇹🇭"); }
+        if (tags.includes("language_fin")) { flags.push("🇫🇮"); }
+        if (tags.includes("language_hun")) { flags.push("🇭🇺"); }
+        if (tags.includes("language_ces")) { flags.push("🇨🇿"); }
+        if (tags.includes("language_tur")) { flags.push("🇹🇷"); }
         if (tags.includes("language_ara")) {
-            if (utcOffset != null && utcOffset == 180) flags.push("🇸🇦");
-            else if (utcOffset != null && utcOffset == 120) flags.push("🇪🇬");
-            else flags.push("🇦🇪");
+            if (((utcOffset ?? null) !== null) && utcOffset === 180) { flags.push("🇸🇦"); }
+            else if (((utcOffset ?? null) !== null) && utcOffset === 120) { flags.push("🇪🇬"); }
+            else { flags.push("🇦🇪"); }
         }
-        if (tags.includes("language_ron")) flags.push("🇷🇴");
-        if (tags.includes("language_vie")) flags.push("🇻🇳");
+        if (tags.includes("language_ron")) { flags.push("🇷🇴"); }
+        if (tags.includes("language_vie")) { flags.push("🇻🇳"); }
         return flags;
     }
 
     statusLabel(status) {
         let icon = "";
-        if (status == "active") icon = "🟢";
-        if (status == "join me") icon = "🔵";
-        if (status == "ask me") icon ="🟠";
-        if (status == "busy") icon = "🔴";
-        if (status == "website") icon = "🟣";  //Nonstandard, displays as "Active" on the website with a random status color
-        if (status == "offline") icon = "⚪";
-        if (icon) icon += " ";
+        if (status === "active") { icon = "🟢"; }
+        if (status === "join me") { icon = "🔵"; }
+        if (status === "ask me") { icon ="🟠"; }
+        if (status === "busy") { icon = "🔴"; }
+        if (status === "website") { icon = "🟣"; }  //Nonstandard, displays as "Active" on the website with a random status color
+        if (status === "offline") { icon = "⚪"; }
+        if (icon) { icon += " "; }
 
         let label = status;
-        if (label == "active") label = "in-world";
+        if (label === "active") { label = "in-world"; }
         label = label[0].toUpperCase() + label.slice(1);
 
         return icon + label;
     }
 
     worldInviteButtons(pinnedmode) {
-        let row = new ActionRowBuilder();
+        const row = new ActionRowBuilder();
         if (pinnedmode === true || pinnedmode === false) {
             row.addComponents(
                 new ButtonBuilder()
@@ -3916,7 +3932,7 @@ export default class VRChat extends Behavior {
     }
 
     registerInviteSource(channelid) {
-        if (!channelid) return false;
+        if (!channelid) { return false; }
         this._inviteSources[channelid] = true;
         return true;
     }
@@ -3932,17 +3948,17 @@ export default class VRChat extends Behavior {
     }
 
     placeholderLocation(location, sneak, defaultcontents) {
-        if (location == "offline") return "-";
-        if (sneak) return "Being sneaky";
-        if (location == "private") return "In private world";
+        if (location === "offline") { return "-"; }
+        if (sneak) { return "Being sneaky"; }
+        if (location === "private") { return "In private world"; }
         return defaultcontents || "Processing...";
     }
 
     randomEntry(map, filter) {
         let keys = Object.keys(map);
-        if (filter) keys = keys.filter(filter);
-        if (!keys.length) return null;
-        let key = keys[crypto.randomInt(keys.length)];
+        if (filter) { keys = keys.filter(filter); }
+        if (!keys.length) { return null; }
+        const key = keys[crypto.randomInt(keys.length)];
         return Object.assign({key: key}, map[key]);
     }
 
@@ -3952,9 +3968,9 @@ export default class VRChat extends Behavior {
     }
 
     embedFieldByName(emb, name) {  //For EmbedBuilders
-        if (!emb || !emb.data.fields || !name) return null;
-        for (let field of emb.data.fields) {
-            if (field.name.toLowerCase() == name.toLowerCase()) {
+        if (!emb || !emb.data.fields || !name) { return null; }
+        for (const field of emb.data.fields) {
+            if (field.name.toLowerCase() === name.toLowerCase()) {
                 return field;
             }
         }
@@ -3963,25 +3979,25 @@ export default class VRChat extends Behavior {
 
     matchAgainstFilters(thing, filterstr, tests) {
         //tests = [(thing, filter) => true|false, ...]
-        if (!thing || !filterstr || !tests || !tests.length) return false;
-        let orfilters = filterstr.toLowerCase().split("|").map(filter => filter.trim());
-        for (let orfilter of orfilters) {
+        if (!thing || !filterstr || !tests || !tests.length) { return false; }
+        const orfilters = filterstr.toLowerCase().split("|").map(filter => filter.trim());
+        for (const orfilter of orfilters) {
             let ofresult = true;
-            let andfilters = orfilter.split("&").map(filter => filter.trim());
-            for (let andfilter of andfilters) {
+            const andfilters = orfilter.split("&").map(filter => filter.trim());
+            for (const andfilter of andfilters) {
                 let afresult = false;
-                for (let test of tests) {
+                for (const test of tests) {
                     if (test(thing, andfilter)) { afresult = true; break; }  //one valid test validates filter
                 }
                 if (!afresult) { ofresult = false; break; }  //one failed filter invalidates and section
             }
-            if (ofresult) return true;  //one successful and section validates or section
+            if (ofresult) { return true; }  //one successful and section validates or section
         }
         return false;
     }
 
     extractUsersFromText(txt) {
-        if (!txt) return [];
+        if (!txt) { return []; }
         return txt.match(/usr_[0-9a-f-]+/g) || [];
     }
 

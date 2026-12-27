@@ -45,10 +45,10 @@ export default class DiscordPing extends Behavior {
     }
     
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
         this.env("Discord").on('message', (env, type, message, authorid, channelid, rawobj) => {
-            if (this._anchor && this._anchor.channelId == channelid) {
+            if (this._anchor && this._anchor.channelId === channelid) {
                 this._scrollCount += 1;
             }
         }, this);
@@ -81,34 +81,16 @@ export default class DiscordPing extends Behavior {
             this._stop = false;
             this._scrollCount = 0;
             
-            let channel = env.server.channels.cache.get(channelid);
+            const channel = env.server.channels.cache.get(channelid);
             
-            //Receive message. Update stats. Call next().
-            let pinger = (message) => {
-                if (!this._anchor) {
-                    this._anchor.edit("`STOPPED " + this.statString() + "`");
-                    return;
-                }
-                
-                let delay = moment().valueOf() - this._outts;
-                
-                this._count += 1;
-                if (this._min === null || delay < this._min) this._min = delay;
-                if (this._max === null || delay > this._max) this._max = delay;
-                if (this._avg === null) {
-                    this._avg = delay;
-                } else {
-                    this._avg = Math.round(1.0 * (this._avg * (this._count - 1) + delay) / this._count);
-                }
-                
-                next(message);
-            };
-            
+            let pinger = undefined;
             //Emits next message and calls pinger() or retries in case of error.
-            let next = (message) => {
+            const next = (message) => {
             
                 if (!this._anchor || this._stop || this._scrollCount >= this.param("scrollUp") || moment().valueOf() - this._startts > this.param('maxDuration')) {
-                    if (this._anchor) this._anchor.edit("`STOPPED " + this.statString() + "`");
+                    if (this._anchor) {
+                        this._anchor.edit("`STOPPED " + this.statString() + "`");
+                    }
                     this._anchor = null;
                     return;
                 }
@@ -122,6 +104,27 @@ export default class DiscordPing extends Behavior {
                             next(message);
                         });
                 }, this.param('delayBetween'));
+            };
+
+            //Receive message. Update stats. Call next().
+            pinger = (message) => {
+                if (!this._anchor) {
+                    this._anchor.edit("`STOPPED " + this.statString() + "`");
+                    return;
+                }
+
+                const delay = moment().valueOf() - this._outts;
+
+                this._count += 1;
+                if (this._min === null || delay < this._min) { this._min = delay; }
+                if (this._max === null || delay > this._max) { this._max = delay; }
+                if (this._avg === null) {
+                    this._avg = delay;
+                } else {
+                    this._avg = Math.round(1.0 * (this._avg * (this._count - 1) + delay) / this._count);
+                }
+
+                next(message);
             };
             
             //Kickstart the pinger.

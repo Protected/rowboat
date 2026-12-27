@@ -18,7 +18,7 @@ export default class StoatOpenDM extends Behavior {
     }
     
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
       
         //Register callbacks

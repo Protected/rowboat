@@ -25,15 +25,15 @@ export default class DiscordVoiceText extends Behavior {
     }
 
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
-        let voiceStateUpdateHandler = (oldState, state) => {
-            if (state.id == this.denv.server.members.me.id) return;
+        const voiceStateUpdateHandler = (oldState, state) => {
+            if (state.id === this.denv.server.members.me.id) { return; }
 
-            let textchannel = this.denv.server.channels.cache.get(this.param("textchannelid"));
-            if (!textchannel) return;
+            const textchannel = this.denv.server.channels.cache.get(this.param("textchannelid"));
+            if (!textchannel) { return; }
 
-            if (oldState.channelId != this.param("voicechannelid") && state.channelId == this.param("voicechannelid")) {
+            if (oldState.channelId !== this.param("voicechannelid") && state.channelId === this.param("voicechannelid")) {
                 //User connected to the audio channel
                 
                 if (!textchannel.permissionOverwrites.cache.get(state.id)?.allow.has("ViewChannel")) {
@@ -42,7 +42,7 @@ export default class DiscordVoiceText extends Behavior {
 
             }
 
-            if (oldState.channelId == this.param("voicechannelid") && state.channelId != this.param("voicechannelid")) {
+            if (oldState.channelId === this.param("voicechannelid") && state.channelId !== this.param("voicechannelid")) {
                 //User left the audio channel
 
                 if (textchannel.permissionOverwrites.cache.get(state.id)?.allow.has("ViewChannel")) {
@@ -55,18 +55,18 @@ export default class DiscordVoiceText extends Behavior {
 
         this.denv.on("connected", async () => {
 
-            let textchannel = this.denv.server.channels.cache.get(this.param("textchannelid"));
-            let voicechannel = this.denv.server.channels.cache.get(this.param("voicechannelid"));
+            const textchannel = this.denv.server.channels.cache.get(this.param("textchannelid"));
+            const voicechannel = this.denv.server.channels.cache.get(this.param("voicechannelid"));
 
             if (voicechannel && textchannel) {
 
-                for (let member of voicechannel.members.values()) {
+                for (const member of voicechannel.members.values()) {
                     if (!textchannel.members.get(member.id) && !textchannel.permissionOverwrites.cache.get(member.id)?.allow.has("ViewChannel")) {
                         textchannel.permissionOverwrites.edit(member.id, {ViewChannel: true}, "Connected to voice channel.");
                     }
                 }
 
-                for (let member of textchannel.members.values()) {
+                for (const member of textchannel.members.values()) {
                     if (!voicechannel.members.get(member.id) && textchannel.permissionOverwrites.cache.get(member.id)?.allow.has("ViewChannel")) {
                         textchannel.permissionOverwrites.edit(member.id, {ViewChannel: null}, "Disconnected from voice channel.");
                     }

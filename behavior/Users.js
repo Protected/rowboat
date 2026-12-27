@@ -39,7 +39,7 @@ export default class Users extends Behavior {
 
 
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
        
         this._envProxy = opt.envProxy;
         this._envExists = opt.envExists;
@@ -47,19 +47,19 @@ export default class Users extends Behavior {
         //Load data
         
         this._userdata = this.loadData(null, []);
-        if (this._userdata === false) return false;
+        if (this._userdata === false) { return false; }
         
         this._userhandles = {};
-        for (let eachuser of this._userdata) {
+        for (const eachuser of this._userdata) {
             this._userhandles[eachuser.handle] = eachuser;
         }
 
 
         //Bootstrap
 
-        let bootstrap = this.param("bootstrap");
+        const bootstrap = this.param("bootstrap");
         if (bootstrap && typeof bootstrap === "object") {
-            let warning = "!!WARNING!! Behavior " + this._name + " is running with bootstrap permissions for " + bootstrap.handle + ", identified by: {" + bootstrap.environment + "} " + bootstrap.idpattern + " . Remove and restart before normal use.";
+            const warning = "!!WARNING!! Behavior " + this._name + " is running with bootstrap permissions for " + bootstrap.handle + ", identified by: {" + bootstrap.environment + "} " + bootstrap.idpattern + " . Remove and restart before normal use.";
             console.log(warning);
             this.log("warn", warning);
 
@@ -103,28 +103,28 @@ export default class Users extends Behavior {
                 permissions: [this.defaultPermAdmin]
             }, async (env, type, userid, channelid, command, args, handle, ep) => {
             
-                let targetid = await env.displayNameToId(args.user);
+                const targetid = await env.displayNameToId(args.user);
                 if (!targetid) {
                     ep.reply("There is no such user.");
                     return true;
                 }
             
-                let handles = await this.getHandlesById(env.name, targetid);
-                let checkhandle = (handles.length ? handles[0] : null);
+                const handles = await this.getHandlesById(env.name, targetid);
+                const checkhandle = (handles.length ? handles[0] : null);
                 if (checkhandle) {
                     ep.reply("This user already has an account: " + checkhandle + ".");
                     return true;
                 }
                 
                 let wanthandle = args.handle;
-                if (!wanthandle) wanthandle = await this.handleSuggestion(env.name, targetid);
+                if (!wanthandle) { wanthandle = await this.handleSuggestion(env.name, targetid); }
                 
                 if (!wanthandle || !wanthandle.match(/^[0-9a-zA-Z]+$/)) {
                     ep.reply("The handle '" + wanthandle + "' is invalid. Please provide a handle with only alphanumeric characters in it.");
                     return true;
                 }
                 
-                let existingaccount = this.getUser(wanthandle);
+                const existingaccount = this.getUser(wanthandle);
                 if (existingaccount) {
                     ep.reply("There is already an account identified by the handle '" + wanthandle + "'.");
                     return true;
@@ -211,7 +211,7 @@ export default class Users extends Behavior {
 
                 let handles = this.getHandlesByPerms(args.perms);
                 if (!handles.length) {
-                    ep.reply("No handles were found with the given permission" + (args.perms.length != 1 ? "s" : "") + ".");
+                    ep.reply("No handles were found with the given permission" + (args.perms.length !== 1 ? "s" : "") + ".");
                     return true;
                 }
 
@@ -307,7 +307,7 @@ export default class Users extends Behavior {
                 permissions: [this.defaultPermAdmin]
             }, (env, type, userid, channelid, command, args, handle, ep) => {
             
-                let value = args.value.join(" ");
+                const value = args.value.join(" ");
             
                 if (this.setMeta(args.handle, args.key, value)) {
                     ep.reply("Metadata key set in the account identified by " + args.handle + ".");
@@ -344,7 +344,7 @@ export default class Users extends Behavior {
                 permissions: [this.defaultPermAdmin]
             }, (env, type, userid, channelid, command, args, handle, ep) => {
             
-                let value = this.getMeta(args.handle, args.key);
+                const value = this.getMeta(args.handle, args.key);
                 if (value === undefined) {
                     ep.reply("Key not found in the account identified by " + args.handle + ".");
                 } else {
@@ -362,7 +362,7 @@ export default class Users extends Behavior {
                 permissions: [this.defaultPermAdmin, this.defaultPermMod]
             }, (env, type, userid, channelid, command, args, handle, ep) => {
             
-                let account = this.getUser(args.handle);
+                const account = this.getUser(args.handle);
                 if (!account) {
                     ep.reply("I could not find an account identified by " + args.handle + "!");
                     return true;
@@ -390,8 +390,8 @@ export default class Users extends Behavior {
                 
                 if (args.full && account.meta) {
                     ep.reply('* Metadata:');
-                    let keys = Object.keys(account.meta);
-                    for (let key of keys) {
+                    const keys = Object.keys(account.meta);
+                    for (const key of keys) {
                         ep.reply('    ' + key + " = '" + account.meta[key] + "'");
                     }
                 }
@@ -412,8 +412,8 @@ export default class Users extends Behavior {
     //User account manipulation (new accounts only have a handle)
 
     async handleSuggestion(env, userid) {
-        let getenv = this._envProxy(env);
-        if (!getenv) return null;
+        const getenv = this._envProxy(env);
+        if (!getenv) { return null; }
         let wanthandle = await getenv.idToDisplayName(userid);
         if (wanthandle) {
             wanthandle = wanthandle
@@ -427,16 +427,16 @@ export default class Users extends Behavior {
     }
 
     async getEnvUser(env, userid) {  //Implicit registration
-        let handles = await this.getHandlesById(env, userid, true);
-        if (handles.length) return this.getUser(handles[0]);
+        const handles = await this.getHandlesById(env, userid, true);
+        if (handles.length) { return this.getUser(handles[0]); }
 
-        let handle = await this.handleSuggestion(env, userid);
-        if (!handle) return null;
+        const handle = await this.handleSuggestion(env, userid);
+        if (!handle) { return null; }
 
         let user = this.getUser(handle);
-        if (user) return null;
+        if (user) { return null; }
 
-        if (!this.addUser(handle)) return null;
+        if (!this.addUser(handle)) { return null; }
         user = this.getUser(handle);
 
         if (!this.addId(handle, env, "^" + userid + "$")) {
@@ -448,11 +448,11 @@ export default class Users extends Behavior {
     }
 
     addUser(handle) {
-        if (this._userhandles[handle]) return false;
+        if (this._userhandles[handle]) { return false; }
         
-        if (!handle.match(/^[0-9a-zA-Z]+$/)) return false;
+        if (!handle.match(/^[0-9a-zA-Z]+$/)) { return false; }
 
-        let newuser = {
+        const newuser = {
             handle: handle,
             ids: [],
             perms: [],
@@ -468,11 +468,11 @@ export default class Users extends Behavior {
     }
 
     delUser(handle) {
-        if (!this._userhandles[handle]) return false;
+        if (!this._userhandles[handle]) { return false; }
         
-        let i = this._userdata.findIndex(checkuser => checkuser.handle == handle);
+        const i = this._userdata.findIndex(checkuser => checkuser.handle === handle);
         
-        if (i > -1) this._userdata.splice(i, 1);
+        if (i > -1) { this._userdata.splice(i, 1); }
         delete this._userhandles[handle];
 
         this.log(`Deleted user ${handle}`);
@@ -485,9 +485,9 @@ export default class Users extends Behavior {
     }
 
     renameUser(fromhandle, tohandle) {
-        let desc = this._userhandles[fromhandle];
-        if (!desc) return false;
-        if (this._userhandles[tohandle]) return false;
+        const desc = this._userhandles[fromhandle];
+        if (!desc) { return false; }
+        if (this._userhandles[tohandle]) { return false; }
 
         desc.handle = tohandle;
         delete this._userhandles[fromhandle];
@@ -501,62 +501,62 @@ export default class Users extends Behavior {
     //User ID manipulation - Identify a user in a specific environment as being the owner of the account. idpattern matches the environment's authorid/targetid.
 
     addId(handle, env, idpattern) {
-        if (!env || !idpattern) return false;
+        if (!env || !idpattern) { return false; }
         
         let changed = false;
-        let chuser = this.getUser(handle);
-        if (!chuser) return false;
+        const chuser = this.getUser(handle);
+        if (!chuser) { return false; }
 
-        if (!chuser.ids.find(id => id.env == env && id.idpattern == idpattern)) {
+        if (!chuser.ids.find(id => id.env === env && id.idpattern === idpattern)) {
             chuser.ids.push({env: env, idpattern: idpattern});
             changed = true;
         }
 
-        if (changed) this._userdata.save();
+        if (changed) { this._userdata.save(); }
         return true;
     }
 
     delId(handle, env, idpattern) {
-        if (!env) return false;
+        if (!env) { return false; }
         
         let changed = false;
-        let chuser = this.getUser(handle);
-        if (!chuser) return false;
+        const chuser = this.getUser(handle);
+        if (!chuser) { return false; }
         
         for (let i = 0; i < chuser.ids.length; i++) {
-            if (chuser.ids[i].env != env) continue;
-            if (idpattern && chuser.ids[i].idpattern != idpattern) continue;
+            if (chuser.ids[i].env !== env) { continue; }
+            if (idpattern && chuser.ids[i].idpattern !== idpattern) { continue; }
             chuser.ids.splice(i, 1);
             changed = true;
             i -= 1;
         }
         
-        if (changed) this._userdata.save();
+        if (changed) { this._userdata.save(); }
         return true;
     }
 
     getIds(handle, env) {
-        let chuser = this.getUser(handle);
-        if (!chuser) return [];
+        const chuser = this.getUser(handle);
+        if (!chuser) { return []; }
         
-        if (!env) return chuser.ids;
+        if (!env) { return chuser.ids; }
         
         return chuser.ids.map(
-            (item) => (item.env == env ? item.idpattern : null)
+            (item) => (item.env === env ? item.idpattern : null)
         ).filter(
-            (idpattern) => (idpattern != null)
+            (idpattern) => (((idpattern ?? null) !== null))
         );
     }
 
     async isIdHandle(handle, env, id, strict) {
         if (strict) {
-            if (!await this._envProxy(env).idIsSecured(id)) return false;
-            if (!await this._envProxy(env).idIsAuthenticated(id)) return false;
+            if (!await this._envProxy(env).idIsSecured(id)) { return false; }
+            if (!await this._envProxy(env).idIsAuthenticated(id)) { return false; }
         }
         
-        let ids = this.getIds(handle, env);
+        const ids = this.getIds(handle, env);
         
-        for (let eachid of ids) {
+        for (const eachid of ids) {
             if (RegExp(eachid).exec(id)) {
                 return true;
             }
@@ -566,9 +566,9 @@ export default class Users extends Behavior {
     }
 
     async getHandlesById(env, id, strict) {
-        let result = [];
+        const result = [];
         
-        for (let eachuser of this._userdata) {
+        for (const eachuser of this._userdata) {
             if (await this.isIdHandle(eachuser.handle, env, id, strict)) {
                 result.push(eachuser.handle);
             }
@@ -581,15 +581,15 @@ export default class Users extends Behavior {
     //Permission manipulation - A permission is a literal which the user may have or not. Permissions are meaningless unless used by other modules.
 
     addPerms(handle, perms) {
-        if (!perms) return false;
+        if (!perms) { return false; }
         
         let changed = false;
-        let chuser = this.getUser(handle);
-        if (!chuser) return false;
+        const chuser = this.getUser(handle);
+        if (!chuser) { return false; }
         
         for (let perm of perms) {
             perm = perm.toLowerCase();
-            if (!chuser.perms.find(checkperm => checkperm == perm)) {
+            if (!chuser.perms.find(checkperm => checkperm === perm)) {
                 chuser.perms.push(perm);
                 changed = true;
             }
@@ -603,15 +603,15 @@ export default class Users extends Behavior {
     }
 
     delPerms(handle, perms) {
-        if (!perms) return false;
+        if (!perms) { return false; }
         
         let changed = false;
-        let chuser = this.getUser(handle);
-        if (!chuser) return false;
+        const chuser = this.getUser(handle);
+        if (!chuser) { return false; }
         
         for (let perm of perms) {
             perm = perm.toLowerCase();
-            let ind = chuser.perms.findIndex(checkperm => checkperm == perm);
+            const ind = chuser.perms.findIndex(checkperm => checkperm === perm);
             if (ind > -1) {
                 chuser.perms.splice(ind, 1);
                 changed = true;
@@ -626,17 +626,17 @@ export default class Users extends Behavior {
     }
 
     getPerms(handle) {
-        let checkuser = this.getUser(handle);
-        if (!checkuser) return [];
+        const checkuser = this.getUser(handle);
+        if (!checkuser) { return []; }
         return checkuser.perms;
     }
 
     hasAllPerms(handle, perms) {
-        let checkuser = this.getUser(handle);
-        if (!checkuser) return false;
+        const checkuser = this.getUser(handle);
+        if (!checkuser) { return false; }
         for (let perm of perms) {
             perm = perm.toLowerCase();
-            if (!checkuser.perms.find(checkperm => checkperm == perm)) {
+            if (!checkuser.perms.find(checkperm => checkperm === perm)) {
                 return false;
             }
         }
@@ -644,11 +644,11 @@ export default class Users extends Behavior {
     }
 
     hasAnyPerm(handle, perms) {
-        let checkuser = this.getUser(handle);
-        if (!checkuser) return false;
+        const checkuser = this.getUser(handle);
+        if (!checkuser) { return false; }
         for (let perm of perms) {
             perm = perm.toLowerCase();
-            if (checkuser.perms.find(checkperm => checkperm == perm)) {
+            if (checkuser.perms.find(checkperm => checkperm === perm)) {
                 return true;
             }
         }
@@ -656,11 +656,11 @@ export default class Users extends Behavior {
     }
 
     subsetPerms(handle, perms) {
-        let checkuser = this.getUser(handle);
-        if (!checkuser) return false;
-        let subset = [];
-        for (let perm of perms) {
-            if (checkuser.perms.find(checkperm => checkperm == perm.toLowerCase())) {
+        const checkuser = this.getUser(handle);
+        if (!checkuser) { return false; }
+        const subset = [];
+        for (const perm of perms) {
+            if (checkuser.perms.find(checkperm => checkperm === perm.toLowerCase())) {
                 subset.push(perm);
             }
         }
@@ -668,9 +668,9 @@ export default class Users extends Behavior {
     }
 
     getHandlesByPerms(perms) {
-        let result = [];
+        const result = [];
 
-        for (let eachuser of this._userdata) {
+        for (const eachuser of this._userdata) {
             if (this.hasAllPerms(eachuser.handle, perms)) {
                 result.push(eachuser.handle);
             }
@@ -683,11 +683,11 @@ export default class Users extends Behavior {
     //Metadata manipulation - Data associated with user accounts. Metadata is meaningless unless used by other modules.
     
     setMeta(handle, key, value) {
-        if (!key) return false;
+        if (!key) { return false; }
         
         let changed = false;
-        let chuser = this.getUser(handle);
-        if (!chuser) return false;
+        const chuser = this.getUser(handle);
+        if (!chuser) { return false; }
         
         if (!chuser.meta) {
             chuser.meta = {};
@@ -706,13 +706,13 @@ export default class Users extends Behavior {
     }
     
     delMeta(handle, key) {
-        if (!key) return false;
+        if (!key) { return false; }
     
         let changed = false;
-        let chuser = this.getUser(handle);
-        if (!chuser) return false;
+        const chuser = this.getUser(handle);
+        if (!chuser) { return false; }
         
-        if (!chuser.meta) return true;
+        if (!chuser.meta) { return true; }
         
         if (chuser.meta[key] !== undefined) {
             delete chuser.meta[key];
@@ -727,14 +727,14 @@ export default class Users extends Behavior {
     }
     
     getMeta(handle, key) {
-        let checkuser = this.getUser(handle);
-        if (!key || !checkuser || !checkuser.meta) return undefined;
+        const checkuser = this.getUser(handle);
+        if (!key || !checkuser || !checkuser.meta) { return undefined; }
         return checkuser.meta[key];
     }
     
     listMetaKeys(handle) {
-        let checkuser = this.getUser(handle);
-        if (!checkuser || checkuser.meta) return [];
+        const checkuser = this.getUser(handle);
+        if (!checkuser || checkuser.meta) { return []; }
         return Object.keys(checkuser.meta);
     }
     
@@ -755,45 +755,45 @@ export default class Users extends Behavior {
 
     async testPermissions(env, userid, channelid, permissions, requireall, handle) {  //env is an environment NAME; channelid is optional
 
-        let removeduplicates = {};
-        for (let perm of permissions) {
+        const removeduplicates = {};
+        for (const perm of permissions) {
             removeduplicates[perm] = true;
         }
 
-        let ascertained = {};
+        const ascertained = {};
 
         //From providers
 
-        for (let provider of this._permissionProviders) {
+        for (const provider of this._permissionProviders) {
             let subset = [];
-            if (typeof provider == "function") {
+            if (typeof provider === "function") {
                 subset = await provider.call(this, {env, userid, channelid, permissions});
             } else {
                 subset = await provider[0].call(provider[1], {env, userid, channelid, permissions});
             }
-            for (let perm of subset) {
+            for (const perm of subset) {
                 ascertained[perm] = true;
             }
         }
 
         //From account
 
-        let handles = await this.getHandlesById(env, userid, true);
+        const handles = await this.getHandlesById(env, userid, true);
         if (!handle) {
             handle = (handles.length ? handles[0] : null);
         } else {
             let confirmed = false;
-            for (let checkhandle of handles) {
-                if (checkhandle == handle) {
+            for (const checkhandle of handles) {
+                if (checkhandle === handle) {
                     confirmed = true;
                     break;
                 }
             }
-            if (!confirmed) handle = null;
+            if (!confirmed) { handle = null; }
         }
 
         if (handle) {
-            for (let perm of this.subsetPerms(handle, permissions)) {
+            for (const perm of this.subsetPerms(handle, permissions)) {
                 ascertained[perm] = true;
             }
         }
@@ -801,7 +801,7 @@ export default class Users extends Behavior {
         //Result
 
         return (!requireall && Object.keys(ascertained).length
-                || requireall && Object.keys(ascertained).length == Object.keys(removeduplicates).length);
+                || requireall && Object.keys(ascertained).length === Object.keys(removeduplicates).length);
 
     }
 
@@ -823,7 +823,7 @@ export class PermissionProvider extends Behavior {
     }
 
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
         
         this.be('Users').registerPermissionProvider(async (args) => {
             args.env = opt.envProxy(args.env);

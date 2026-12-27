@@ -35,20 +35,20 @@ export default class DynamicCommands extends Behavior {
     }
 
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
         this._data = this.loadData();
-        if (this._data === false) return false;
+        if (this._data === false) { return false; }
 
 
-        for (let name in this._data) {
-            if (!opt.envExists(this._data[name].owner.envname)) continue;
+        for (const name in this._data) {
+            if (!opt.envExists(this._data[name].owner.envname)) { continue; }
             this.env(this._data[name].owner.envname).whenConnected().then(() => this.registerCommandFromDynamicDescriptor(this._data[name]));
         }
 
 
         const permAdmin = this.be("Users").defaultPermAdmin;
-        let testIsModerator = this._testIsModerator = (envname, userid, channelid) =>
+        const testIsModerator = this._testIsModerator = (envname, userid, channelid) =>
             this.be('Users').testPermissions(envname, userid, channelid, [permAdmin]);
 
 
@@ -62,7 +62,7 @@ export default class DynamicCommands extends Behavior {
             permissions: [permAdmin]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let name = args.name.toLowerCase();
+            const name = args.name.toLowerCase();
 
             if (!name.match(/^[a-z][a-z0-9_-]*$/i)) {
                 ep.reply("Command names must only contain a-z, A-Z, 0-9, _ and - and must start with a letter.");
@@ -71,9 +71,9 @@ export default class DynamicCommands extends Behavior {
 
             if (this._data[name]) {
                 if (opt.envExists(this._data[name].owner.envname)) {
-                    let ownerenv = this.env(this._data[name].owner.envname);
+                    const ownerenv = this.env(this._data[name].owner.envname);
                     let ownername;
-                    if (ownerenv.name == env.name && this._data[name].owner.userid == userid) {
+                    if (ownerenv.name === env.name && this._data[name].owner.userid === userid) {
                         ownername = "you";
                     } else {
                         ownername = await ownerenv.idToDisplayName(this._data[name].owner.userid);
@@ -90,7 +90,7 @@ export default class DynamicCommands extends Behavior {
                 return true;
             }
 
-            let descriptionlist = args.description.join(" ").split(/[\|\n]/);
+            const descriptionlist = args.description.join(" ").split(/[|\n]/);
 
             this._data[name] = {
                 name: name,
@@ -122,15 +122,15 @@ export default class DynamicCommands extends Behavior {
             details: ["You can provide the minimum amount of required arguments between the command name and the list of arguments."]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let name = args.name.toLowerCase();
-            let desc = this._data[name];
+            const name = args.name.toLowerCase();
+            const desc = this._data[name];
 
             if (!desc) {
                 ep.reply("There is no custom command with that name.");
                 return true;
             }
 
-            if ((desc.owner.envname != env.name || desc.owner.userid != userid)
+            if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 ep.reply("You are not the owner of this command.");
                 return true;
@@ -155,21 +155,21 @@ export default class DynamicCommands extends Behavior {
             minArgs: 1
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let name = args.name.toLowerCase();
-            let desc = this._data[name];
+            const name = args.name.toLowerCase();
+            const desc = this._data[name];
 
             if (!desc) {
                 ep.reply("There is no custom command with that name.");
                 return true;
             }
 
-            if ((desc.owner.envname != env.name || desc.owner.userid != userid)
+            if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 ep.reply("You are not the owner of this command.");
                 return true;
             }
 
-            let minargs = parseInt(args.args[0]);
+            const minargs = parseInt(args.args[0]);
             if (!isNaN(minargs)) {
                 desc.minArgs = minargs;
                 args.args = args.args.slice(1);
@@ -195,21 +195,21 @@ export default class DynamicCommands extends Behavior {
             minArgs: 2
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let name = args.name.toLowerCase();
-            let desc = this._data[name];
+            const name = args.name.toLowerCase();
+            const desc = this._data[name];
 
             if (!desc) {
                 ep.reply("There is no custom command with that name.");
                 return true;
             }
 
-            if ((desc.owner.envname != env.name || desc.owner.userid != userid)
+            if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 ep.reply("You are not the owner of this command.");
                 return true;
             }
 
-            let descriptionlist = args.description.join(" ").split(/[\|\n]/);
+            const descriptionlist = args.description.join(" ").split(/[|\n]/);
 
             desc.description = descriptionlist[0];
             desc.details = descriptionlist.slice(1);
@@ -233,33 +233,33 @@ export default class DynamicCommands extends Behavior {
             minArgs: 1
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let name = args.name.toLowerCase();
-            let desc = this._data[name];
+            const name = args.name.toLowerCase();
+            const desc = this._data[name];
 
             if (!desc) {
                 ep.reply("There is no custom command with that name.");
                 return true;
             }
 
-            if ((desc.owner.envname != env.name || desc.owner.userid != userid)
+            if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 ep.reply("You are not the owner of this command.");
                 return true;
             }
 
             let types = args.types.split("|");
-            if (types.length == 1 && types[0] == "-") types = [];
+            if (types.length === 1 && types[0] === "-") { types = []; }
 
-            for (let type of types) {
+            for (const type of types) {
                 if (this.param("types") && this.param("types").indexOf(type) < 0) {
                     ep.reply("Type not allowed: " + type);
                     return true;
                 }
             }
 
-            let environments = args.environments.split("|");
+            const environments = args.environments.split("|");
 
-            for (let targetenvname of environments) {
+            for (const targetenvname of environments) {
                 if (!opt.envExists(targetenvname)) {
                     ep.reply("Environment not found: " + targetenvname);
                     return true;
@@ -298,15 +298,15 @@ export default class DynamicCommands extends Behavior {
             minArgs: 1
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let name = args.name.toLowerCase();
-            let desc = this._data[name];
+            const name = args.name.toLowerCase();
+            const desc = this._data[name];
 
             if (!desc) {
                 ep.reply("There is no custom command with that name.");
                 return true;
             }
 
-            if ((desc.owner.envname != env.name || desc.owner.userid != userid)
+            if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 ep.reply("You are not the owner of this command.");
                 return true;
@@ -348,24 +348,24 @@ export default class DynamicCommands extends Behavior {
             minArgs: 2
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let name = args.name.toLowerCase();
-            let desc = this._data[name];
+            const name = args.name.toLowerCase();
+            const desc = this._data[name];
 
             if (!desc) {
                 ep.reply("There is no custom command with that name.");
                 return true;
             }
 
-            if ((desc.owner.envname != env.name || desc.owner.userid != userid)
+            if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 ep.reply("You are not the owner of this command.");
                 return true;
             }
 
-            let reply = args.reply.join(" ");
-            let testreply = reply.toLowerCase();
+            const reply = args.reply.join(" ");
+            const testreply = reply.toLowerCase();
             
-            if (desc.reply.filter(item => item.toLowerCase() == testreply).length > 0) {
+            if (desc.reply.filter(item => item.toLowerCase() === testreply).length > 0) {
                 ep.reply("This reply already exists.");
                 return true;
             }
@@ -385,24 +385,24 @@ export default class DynamicCommands extends Behavior {
             minArgs: 2
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let name = args.name.toLowerCase();
-            let desc = this._data[name];
+            const name = args.name.toLowerCase();
+            const desc = this._data[name];
 
             if (!desc) {
                 ep.reply("There is no custom command with that name.");
                 return true;
             }
 
-            if ((desc.owner.envname != env.name || desc.owner.userid != userid)
+            if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 ep.reply("You are not the owner of this command.");
                 return true;
             }
 
-            let reply = args.reply.join(" ");
-            let testreply = reply.toLowerCase();
+            const reply = args.reply.join(" ");
+            const testreply = reply.toLowerCase();
 
-            let pos = desc.reply.findIndex(item => item.toLowerCase() == testreply);
+            const pos = desc.reply.findIndex(item => item.toLowerCase() === testreply);
             if (pos < 0) {
                 ep.reply("This reply does not exist.");
                 return true;
@@ -423,15 +423,15 @@ export default class DynamicCommands extends Behavior {
             args: ["name"],
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let name = args.name.toLowerCase();
-            let desc = this._data[name];
+            const name = args.name.toLowerCase();
+            const desc = this._data[name];
 
             if (!desc) {
                 ep.reply("There is no custom command with that name.");
                 return true;
             }
 
-            if ((desc.owner.envname != env.name || desc.owner.userid != userid)
+            if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 ep.reply("You are not the owner of this command.");
                 return true;
@@ -442,13 +442,13 @@ export default class DynamicCommands extends Behavior {
                 return true;
             }
 
-            if (desc.reply.length == 1) {
+            if (desc.reply.length === 1) {
                 ep.reply("*There is 1 reply.*");
             } else {
                 ep.reply("*There are " + desc.reply.length + " replies.*");
             }
 
-            for (let reply of desc.reply) {
+            for (const reply of desc.reply) {
                 ep.reply("`" + reply + "`");
             }
 
@@ -466,23 +466,23 @@ export default class DynamicCommands extends Behavior {
             minArgs: 1
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let name = args.name.toLowerCase();
-            let desc = this._data[name];
+            const name = args.name.toLowerCase();
+            const desc = this._data[name];
 
             if (!desc) {
                 ep.reply("There is no custom command with that name.");
                 return true;
             }
 
-            if ((desc.owner.envname != env.name || desc.owner.userid != userid)
+            if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 ep.reply("You are not the owner of this command.");
                 return true;
             }
 
-            let stats = this.calculateStatsByCriteria(args.criteria, desc.calls);
-            let displaylist = [];
-            for (let key in stats) {
+            const stats = this.calculateStatsByCriteria(args.criteria, desc.calls);
+            const displaylist = [];
+            for (const key in stats) {
                 displaylist.push([this.userFriendlyLabelFromMap(stats[key].fields), stats[key].count]);
             }
 
@@ -492,7 +492,7 @@ export default class DynamicCommands extends Behavior {
             }
 
             displaylist.sort((a, b) => a.count - b.count);
-            for (let item of displaylist) {
+            for (const item of displaylist) {
                 ep.reply(item[0] + ": **" + item[1] + "**");
             }
 
@@ -505,15 +505,15 @@ export default class DynamicCommands extends Behavior {
             args: ["name"]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let name = args.name.toLowerCase();
-            let desc = this._data[name];
+            const name = args.name.toLowerCase();
+            const desc = this._data[name];
 
             if (!desc) {
                 ep.reply("There is no custom command with that name.");
                 return true;
             }
 
-            if ((desc.owner.envname != env.name || desc.owner.userid != userid)
+            if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 ep.reply("You are not the owner of this command.");
                 return true;
@@ -533,22 +533,22 @@ export default class DynamicCommands extends Behavior {
             args: ["name"]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let name = args.name.toLowerCase();
-            let desc = this._data[name];
+            const name = args.name.toLowerCase();
+            const desc = this._data[name];
 
             if (!desc) {
                 ep.reply("There is no custom command with that name.");
                 return true;
             }
 
-            if ((desc.owner.envname != env.name || desc.owner.userid != userid)
+            if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 ep.reply("You are not the owner of this command.");
                 return true;
             }
 
-            let commanddesc = await this.be("Commands").getCommand(name);
-            if (commanddesc && commanddesc.behavior == this.type) {
+            const commanddesc = await this.be("Commands").getCommand(name);
+            if (commanddesc && commanddesc.behavior === this.type) {
                 await this.be("Commands").unregisterCommand(name);
             }
 
@@ -572,17 +572,17 @@ export default class DynamicCommands extends Behavior {
 
     async registerCommandFromDynamicDescriptor(desc) {
         
-        let commanddesc = await this.be("Commands").getCommand(desc.name);
+        const commanddesc = await this.be("Commands").getCommand(desc.name);
         if (commanddesc) {
-            if (commanddesc.behavior == this.type) {
+            if (commanddesc.behavior === this.type) {
                 await this.be("Commands").unregisterCommand(desc.name);
             } else {
                 return false;
             }
         }
 
-        let rdetails = (desc.details || []).slice();
-        let ownername = await this.env(desc.owner.envname)?.idToDisplayName(desc.owner.userid);
+        const rdetails = (desc.details || []).slice();
+        const ownername = await this.env(desc.owner.envname)?.idToDisplayName(desc.owner.userid);
         if (ownername) {
             rdetails.push("*Custom command owner: " + ownername + "*");
         } else {
@@ -599,7 +599,7 @@ export default class DynamicCommands extends Behavior {
             permissions: desc.permissions
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            if (desc.reply.length == 0) return true;
+            if (desc.reply.length === 0) { return true; }
 
             desc.calls.push({envname: env.name, userid: userid, channelid: channelid, args: Object.assign({}, args)});
 
@@ -611,8 +611,8 @@ export default class DynamicCommands extends Behavior {
                         .replace(/\{channelid\}/g, channelid)
                         .replace(/\{channelname\}/g, env.channelIdToDisplayName(channelid));
 
-            for (let arg in args) {
-                let re = new RegExp("\\{" + arg + "\\}", "g");
+            for (const arg in args) {
+                const re = new RegExp("\\{" + arg + "\\}", "g");
                 reply = reply.replace(re, args[arg] || "");
             }
 
@@ -622,18 +622,18 @@ export default class DynamicCommands extends Behavior {
                 let srccmddesc = this._data[matches[2]];
                 if (!srccmddesc) {
                     srccmddesc = desc;
-                } else if ((srccmddesc.owner.envname != desc.owner.envname || srccmddesc.owner.userid != desc.owner.userid)
+                } else if ((srccmddesc.owner.envname !== desc.owner.envname || srccmddesc.owner.userid !== desc.owner.userid)
                         && !await this._testIsModerator(desc.owner.envname, desc.owner.userid)) {
                     reply = reply.replace(matches[0], "");
                     continue;
                 }
 
-                let stats = this.calculateStatsByCriteria(matches[3], srccmddesc.calls);
+                const stats = this.calculateStatsByCriteria(matches[3], srccmddesc.calls);
                 
                 let replacement = Object.keys(stats);
-                if (matches[5] == "_") replacement = (replacement.length > 0 ? stats[replacement[replacement.length - 1]].count : 0);
-                else if (matches[5] == "^") replacement = (replacement.length > 0 ? stats[replacement[0]].count : 0);
-                else replacement = replacement.length;
+                if (matches[5] === "_") { replacement = (replacement.length > 0 ? stats[replacement[replacement.length - 1]].count : 0); }
+                else if (matches[5] === "^") { replacement = (replacement.length > 0 ? stats[replacement[0]].count : 0); }
+                else { replacement = replacement.length; }
 
                 reply = reply.replace(matches[0], replacement);
             }
@@ -650,26 +650,26 @@ export default class DynamicCommands extends Behavior {
     //Obtain command stats
 
     keyFromFields(fields, call) {
-        let key = [];
-        for (let field of fields) {
-            if (call[field] !== undefined) key.push(call[field].toLowerCase().replace(/§/g, ""));
-            else if (call.args[field] !== undefined) key.push(call.args[field].toLowerCase().replace(/§/g, ""));
+        const key = [];
+        for (const field of fields) {
+            if (call[field] !== undefined) { key.push(call[field].toLowerCase().replace(/§/g, "")); }
+            else if (call.args[field] !== undefined) { key.push(call.args[field].toLowerCase().replace(/§/g, "")); }
         }
         return key.join("§");
     }
 
     mapFromFields(fields, call) {
-        let map = {};
-        for (let field of fields) {
-            if (call[field] !== undefined) map[field] = call[field];
-            else if (call.args[field] !== undefined) map[field] = call.args[field];
+        const map = {};
+        for (const field of fields) {
+            if (call[field] !== undefined) { map[field] = call[field]; }
+            else if (call.args[field] !== undefined) { map[field] = call.args[field]; }
         }
         return map;
     }
 
     userFriendlyLabelFromMap(map) {
-        let label = [];
-        for (let field in map) {
+        const label = [];
+        for (const field in map) {
             label.push(field + "=" + map[field]);
         }
         return label.join(", ");
@@ -684,13 +684,13 @@ export default class DynamicCommands extends Behavior {
         let filteredcalls = [];
         let hasfilters = false;
 
-        for (let criterium of criteria) {
-            let parts = criterium.match(/^([^=]+)=(.+)$/);
-            if (!parts || parts.length <= 2) continue;
+        for (const criterium of criteria) {
+            const parts = criterium.match(/^([^=]+)=(.+)$/);
+            if (!parts || parts.length <= 2) { continue; }
             hasfilters = true;
-            for (let call of calls) {
-                if (call[parts[1]] !== undefined && call[parts[1]].toLowerCase() == parts[2].toLowerCase()
-                        || call.args[parts[1]] !== undefined && call.args[parts[1]].toLowerCase() == parts[2].toLowerCase()) {
+            for (const call of calls) {
+                if (call[parts[1]] !== undefined && call[parts[1]].toLowerCase() === parts[2].toLowerCase()
+                        || call.args[parts[1]] !== undefined && call.args[parts[1]].toLowerCase() === parts[2].toLowerCase()) {
                     filteredcalls.push(call);
                 }
             }
@@ -702,15 +702,15 @@ export default class DynamicCommands extends Behavior {
 
         //Second apply aggregations
 
-        let aggs = [];
-        for (let criterium of criteria) {
-            if (!criterium.match(/^([^=]+)$/)) continue;
+        const aggs = [];
+        for (const criterium of criteria) {
+            if (!criterium.match(/^([^=]+)$/)) { continue; }
             aggs.push(criterium);
         }
 
-        let aggrgeds = {};
-        for (let call of filteredcalls) {
-            let aggrged = this.keyFromFields(aggs, call);
+        const aggrgeds = {};
+        for (const call of filteredcalls) {
+            const aggrged = this.keyFromFields(aggs, call);
             if (!aggrgeds[aggrged]) {
                 aggrgeds[aggrged] = {
                     fields: this.mapFromFields(aggs, call),

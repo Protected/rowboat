@@ -48,7 +48,7 @@ export default class DiscordReactionChannels extends Behavior {
 
 
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
       
         //Initialize
@@ -59,20 +59,20 @@ export default class DiscordReactionChannels extends Behavior {
 
         //Register callbacks
 
-        let roleDeleteHandler = (role) => {
+        const roleDeleteHandler = (role) => {
 
-            for (let channelid in this._data.channels) {
+            for (const channelid in this._data.channels) {
                 this.channelRoleUnrelate(channelid, role.id);
             }
 
         }
 
-        let channelUpdateHandler = (oldChannel, channel) => {
+        const channelUpdateHandler = (oldChannel, channel) => {
 
-            let chandata = this.getChannel(channel.id);
-            if (!chandata) return;
+            const chandata = this.getChannel(channel.id);
+            if (!chandata) { return; }
 
-            if (oldChannel.name != channel.name || oldChannel.topic != channel.topic) {
+            if (oldChannel.name !== channel.name || oldChannel.topic !== channel.topic) {
             
                 //Automatically update access message on topic changes
                 this.updateMessage();
@@ -81,11 +81,11 @@ export default class DiscordReactionChannels extends Behavior {
 
         }
 
-        let channelDeleteHandler = async (channel) => {
+        const channelDeleteHandler = async (channel) => {
             
             //Unregister deleted channels
 
-            let channeldata = this.getChannel(channel.id);
+            const channeldata = this.getChannel(channel.id);
             if (channeldata) {
                 if (this._emoji[channeldata.emoji]) {
                     delete this._emoji[channeldata.emoji];
@@ -97,36 +97,36 @@ export default class DiscordReactionChannels extends Behavior {
 
             //Detach message if it's in a deleted channel
 
-            let embeddata = this.getEmbedMessage();
-            if (embeddata && embeddata.channel == channel.id) {
+            const embeddata = this.getEmbedMessage();
+            if (embeddata && embeddata.channel === channel.id) {
                 this.unsetEmbedMessage();
             }
 
         }
 
-        let messageDeleteHandler = (message) => {
+        const messageDeleteHandler = (message) => {
         
             //Detach deleted message
 
-            let embeddata = this.getEmbedMessage();
-            if (embeddata && embeddata.message == message.id) {
+            const embeddata = this.getEmbedMessage();
+            if (embeddata && embeddata.message === message.id) {
                 this.unsetEmbedMessage();
             }
             
         };
 
-        let messageReactionAddHandler = async (messageReaction, user) => {
-            if (user.id == this.denv.server.members.me.id) return;
+        const messageReactionAddHandler = async (messageReaction, user) => {
+            if (user.id === this.denv.server.members.me.id) { return; }
 
             //Add user to or remove user from channels
 
-            if (!this.isEmbedMessage(messageReaction.message)) return;
+            if (!this.isEmbedMessage(messageReaction.message)) { return; }
 
-            let emoji = this.emojiFromReaction(messageReaction);
+            const emoji = this.emojiFromReaction(messageReaction);
 
             if (this._emoji[emoji]) {
-                let channel = this.denv.server.channels.cache.get(this._emoji[emoji]);
-                let member = this.denv.server.members.cache.get(user.id);
+                const channel = this.denv.server.channels.cache.get(this._emoji[emoji]);
+                const member = this.denv.server.members.cache.get(user.id);
                 if (channel && member) {
 
                     if (!this.isMemberInChannel(member, channel)) {
@@ -144,16 +144,16 @@ export default class DiscordReactionChannels extends Behavior {
 
         };
 
-        let guildMemberUpdateHandler = async (oldMember, member) => {
-            if (member.id == this.denv.server.members.me.id) return;
+        const guildMemberUpdateHandler = async (oldMember, member) => {
+            if (member.id === this.denv.server.members.me.id) { return; }
 
             //Remove user from channels if requirements are lost
 
-            let currentroles = member.roles.cache.map(role => role.id);
-            let lostroles = oldMember.roles.cache.filter(role => !currentroles.includes(role.id));
-            for (let role of lostroles.values()) {
-                for (let channelid of this.getChannelsByRequire(role.id)) {
-                    let channel = this.denv.server.channels.cache.get(channelid);
+            const currentroles = member.roles.cache.map(role => role.id);
+            const lostroles = oldMember.roles.cache.filter(role => !currentroles.includes(role.id));
+            for (const role of lostroles.values()) {
+                for (const channelid of this.getChannelsByRequire(role.id)) {
+                    const channel = this.denv.server.channels.cache.get(channelid);
                     if (this.isMemberInChannel(member, channel)) {
                         await this.removeMemberFromChannel(member, channel);
                     }
@@ -166,7 +166,7 @@ export default class DiscordReactionChannels extends Behavior {
 
             //Validate channels
 
-            for (let channelid in this._data.channels) {
+            for (const channelid in this._data.channels) {
                 if (!this.denv.server.channels.cache.get(channelid)) {
                     this.unsetChannel(channelid);
                 }
@@ -174,10 +174,11 @@ export default class DiscordReactionChannels extends Behavior {
 
             //Validate embed message
             
-            let embeddata = this.getEmbedMessage();
+            const embeddata = this.getEmbedMessage();
             if (embeddata && embeddata.message) {
-                let message, channel = this.denv.server.channels.cache.get(embeddata.channel);
-                if (channel) message = await channel.messages.fetch(embeddata.message);
+                let message;
+                const channel = this.denv.server.channels.cache.get(embeddata.channel);
+                if (channel) { message = await channel.messages.fetch(embeddata.message); }
                 if (!channel || !message) {
                     this.unsetEmbedMessage();
                 }
@@ -212,7 +213,7 @@ export default class DiscordReactionChannels extends Behavior {
             minArgs: 2
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            if (!args.type) args.type = "text";
+            if (!args.type) { args.type = "text"; }
             if (!Object.keys(CREATE_TYPES).includes(args.type)) {
                 ep.reply("The type must be one of: " + Object.keys(CREATE_TYPES).join(", "));
                 return true;
@@ -225,7 +226,7 @@ export default class DiscordReactionChannels extends Behavior {
             }
             name = name.replace(/ /g, "-");
 
-            let emoji = args.emoji;
+            const emoji = args.emoji;
             if (!this.isEmoji(emoji)) {
                 ep.reply("You must specify an emoji to be used in reactions that manipulate this role.");
                 return true;
@@ -243,7 +244,7 @@ export default class DiscordReactionChannels extends Behavior {
                 po = parent.permissionOverwrites.cache;
             }
 
-            let channel = await env.server.channels.create({
+            const channel = await env.server.channels.create({
                 name: name,
                 type: CREATE_TYPES[args.type],
                 parent: parent,
@@ -257,9 +258,9 @@ export default class DiscordReactionChannels extends Behavior {
             this.setChannel(channel.id, emoji);
             this._emoji[emoji] = channel.id;
 
-            let defaults = this.getDefaults();
+            const defaults = this.getDefaults();
             if (defaults.require) {
-                for (let relateid of defaults.require) {
+                for (const relateid of defaults.require) {
                     this.channelRoleRelateRequire(channel.id, relateid);
                 }
             }
@@ -278,20 +279,20 @@ export default class DiscordReactionChannels extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
     
-            let targetchannelid = this.denv.extractChannelId(args.channelid);
+            const targetchannelid = this.denv.extractChannelId(args.channelid);
 
-            let emoji = args.emoji;
+            const emoji = args.emoji;
             if (!this.isEmoji(emoji)) {
                 ep.reply("You must specify an emoji to be used in reactions that manipulate this role.");
                 return true;
             }
 
-            if (this._emoji[emoji] && this._emoji[emoji] != targetchannelid) {
+            if (this._emoji[emoji] && this._emoji[emoji] !== targetchannelid) {
                 ep.reply("This emoji is already in used by another channel (<#" + this._emoji[emoji] + ">).");
                 return true;
             }
 
-            let channel = env.server.channels.cache.get(targetchannelid);
+            const channel = env.server.channels.cache.get(targetchannelid);
             if (!channel) {
                 ep.reply("Channel not found.");
                 return true;
@@ -300,9 +301,9 @@ export default class DiscordReactionChannels extends Behavior {
             this.setChannel(channel.id, emoji);
             this._emoji[emoji] = channel.id;
 
-            let defaults = this.getDefaults();
+            const defaults = this.getDefaults();
             if (defaults.require) {
-                for (let relateid of defaults.require) {
+                for (const relateid of defaults.require) {
                     this.channelRoleRelateRequire(channel.id, relateid);
                 }
             }
@@ -320,9 +321,9 @@ export default class DiscordReactionChannels extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
     
-            let targetchannelid = this.denv.extractChannelId(args.channelid);
+            const targetchannelid = this.denv.extractChannelId(args.channelid);
 
-            let channeldata = this.getChannel(targetchannelid);
+            const channeldata = this.getChannel(targetchannelid);
             if (this._emoji[channeldata.emoji]) {
                 delete this._emoji[channeldata.emoji];
             }
@@ -337,14 +338,14 @@ export default class DiscordReactionChannels extends Behavior {
         });
 
 
-        let relateMultipleRoles = (env, args, ep, relateMethod) => {
-            let channelid = env.extractChannelId(args.channelid);
-            let targetroleids = env.extractRoleIdsFromCollection(args.targetroleid);
+        const relateMultipleRoles = (env, args, ep, relateMethod) => {
+            const channelid = env.extractChannelId(args.channelid);
+            const targetroleids = env.extractRoleIdsFromCollection(args.targetroleid);
             let checkroles = targetroleids.slice();
             checkroles = checkroles.map(checkroleid => env.server.roles.fetch(checkroleid));
             Promise.all(checkroles)
                 .then(roles => {
-                    for (let relateid of targetroleids) {
+                    for (const relateid of targetroleids) {
                         if (this.isChannelRoleSomehowRelated(channelid, relateid)) {
                             ep.reply("<#" + channelid + "> already has a prior relationship with " + relateid + ".");
                             continue;
@@ -387,8 +388,8 @@ export default class DiscordReactionChannels extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let targetchannelid = this.denv.extractChannelId(args.channelid);
-            let targetroleids = this.denv.extractRoleIdsFromCollection(args.targetroleid);
+            const targetchannelid = this.denv.extractChannelId(args.channelid);
+            const targetroleids = this.denv.extractRoleIdsFromCollection(args.targetroleid);
 
             if (this.channelRoleUnrelate(targetchannelid, targetroleids)) {
                 ep.ok(); 
@@ -400,14 +401,14 @@ export default class DiscordReactionChannels extends Behavior {
         });
 
 
-        let addCollectionToEmbed = async (env, embed, chandata, collection, label) => {
+        const addCollectionToEmbed = async (env, embed, chandata, collection, label) => {
             let roles = chandata[collection];
-            if (!roles || !roles.length) return;
+            if (!roles || !roles.length) { return; }
             try {
-                let checkroles = roles.map(relationroleid => env.server.roles.fetch(relationroleid));
-                let checkedroles = await Promise.all(checkroles)
+                const checkroles = roles.map(relationroleid => env.server.roles.fetch(relationroleid));
+                const checkedroles = await Promise.all(checkroles)
                 roles = checkedroles.map(role => role.name);
-            } catch (e) {}
+            } catch (e) { /* Intentionally ignored. */ }
             embed.addFields({name: label, value: roles.join(", ")});
         };
         
@@ -416,21 +417,21 @@ export default class DiscordReactionChannels extends Behavior {
             args: ["channelid"]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let targetchannelid = this.denv.extractChannelId(args.channelid);
-            let chandata = this.getChannel(targetchannelid);
+            const targetchannelid = this.denv.extractChannelId(args.channelid);
+            const chandata = this.getChannel(targetchannelid);
             if (!chandata) {
                 ep.reply("Channel not known.");
                 return true;
             }
 
-            let channel = env.server.channels.cache.get(targetchannelid);
+            const channel = env.server.channels.cache.get(targetchannelid);
 
-            let embed = new EmbedBuilder();
+            const embed = new EmbedBuilder();
 
             embed.setTitle(this.channelLabel(channel));
             embed.setColor(NEUTRAL_COLOR);
             embed.setDescription(chandata.emoji + (channel.topic ? " " + channel.topic : ""));
-            if (channel.type == ChannelType.GuildText) {
+            if (channel.type === ChannelType.GuildText) {
                 embed.setURL(this.channelURL(targetchannelid));
             }
 
@@ -448,10 +449,10 @@ export default class DiscordReactionChannels extends Behavior {
             permissions: [permAdmin]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let channels = this.allChannels();
-            let embeddata = this.getEmbedMessage();
+            const channels = this.allChannels();
+            const embeddata = this.getEmbedMessage();
 
-            let embed = new EmbedBuilder();
+            const embed = new EmbedBuilder();
 
             if (embeddata) {
                 embed.setTitle(embeddata.label);
@@ -462,7 +463,7 @@ export default class DiscordReactionChannels extends Behavior {
                 return this.channelLabel(channel) + " (" + channel.id + ")" + (channel.topic ? " " + channel.topic : "");
             }).join("\n");
 
-            let url = this.messageURL();
+            const url = this.messageURL();
             if (url) {
                 description += "\n\n[Go to message](" + url + ")"; 
             }
@@ -485,7 +486,7 @@ export default class DiscordReactionChannels extends Behavior {
             permissions: [permAdmin]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let targetchannelid = this.denv.extractChannelId(args.targetchannelid) || channelid;
+            const targetchannelid = this.denv.extractChannelId(args.targetchannelid) || channelid;
 
             let color = args.color;
             if (!this.isValidColor(color)) {
@@ -494,21 +495,21 @@ export default class DiscordReactionChannels extends Behavior {
             }
             color = color.toLowerCase();
 
-            let embeddata = this.getEmbedMessage();
+            const embeddata = this.getEmbedMessage();
             if (embeddata?.message) {
                 ep.reply("Unassign the previous message first.");
                 return true;
             }
 
-            let channel = env.server.channels.cache.get(targetchannelid);
-            if (!channel || channel.type != ChannelType.GuildText) {
+            const channel = env.server.channels.cache.get(targetchannelid);
+            if (!channel || channel.type !== ChannelType.GuildText) {
                 ep.reply("Target channel not found.");
                 return true;
             }
 
             this.setEmbedMessageData(color, args.label.join(" "));
-            let embed = await this.generateMessageEmbed();
-            let message = await channel.send(embed);
+            const embed = await this.generateMessageEmbed();
+            const message = await channel.send(embed);
             this.setEmbedMessageAttach(channel.id, message.id);
             this.setupMessageReactions(message);
             ep.ok();
@@ -522,7 +523,7 @@ export default class DiscordReactionChannels extends Behavior {
             permissions: [permAdmin]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let targetchannelid = this.denv.extractChannelId(args.targetchannelid) || channelid;
+            const targetchannelid = this.denv.extractChannelId(args.targetchannelid) || channelid;
 
             let color = args.color;
             if (!this.isValidColor(color)) {
@@ -531,22 +532,22 @@ export default class DiscordReactionChannels extends Behavior {
             }
             color = color.toLowerCase();
 
-            let embeddata = this.getEmbedMessage();
+            const embeddata = this.getEmbedMessage();
             if (embeddata?.message) {
                 ep.reply("Unassign the previous message first.");
                 return true;
             }
 
-            let channel = env.server.channels.cache.get(targetchannelid);
-            if (!channel || channel.type != ChannelType.GuildText) {
+            const channel = env.server.channels.cache.get(targetchannelid);
+            if (!channel || channel.type !== ChannelType.GuildText) {
                 ep.reply("Target channel not found.");
                 return true;
             }
 
             try {
-                let message = await channel.messages.fetch(args.messageid);
+                const message = await channel.messages.fetch(args.messageid);
                 this.setEmbedMessageData(color, args.label.join(" "));
-                let embed = await this.generateMessageEmbed();
+                const embed = await this.generateMessageEmbed();
                 message.edit({embeds: [embed]});
                 this.setEmbedMessageAttach(channel.id, message.id);
                 this.setupMessageReactions(message);
@@ -563,13 +564,13 @@ export default class DiscordReactionChannels extends Behavior {
             permissions: [permAdmin]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let embeddata = this.getEmbedMessage();
+            const embeddata = this.getEmbedMessage();
             if (!embeddata?.message) {
                 ep.reply("There is no access message yet.");
                 return true;
             }
 
-            let result = await this.updateMessage();
+            const result = await this.updateMessage();
             if (result) {
                 ep.ok();
             } else {
@@ -587,7 +588,7 @@ export default class DiscordReactionChannels extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let embeddata = this.getEmbedMessage();
+            const embeddata = this.getEmbedMessage();
             if (!embeddata?.message) {
                 ep.reply("There is no access message.");
                 return true;
@@ -608,13 +609,13 @@ export default class DiscordReactionChannels extends Behavior {
         }, (env, type, userid, channelid, command, args, handle, ep) => {
 
             let category = null;
-            if (args.categoryid && args.categoryid != "-") {
+            if (args.categoryid && args.categoryid !== "-") {
                 category = env.server.channels.cache.get(args.categoryid);
                 if (!category) {
                     ep.reply("Category not found.");
                     return true;
                 }
-                if (category.type != ChannelType.GuildCategory) {
+                if (category.type !== ChannelType.GuildCategory) {
                     ep.reply("This channel is not a category.");
                     return true;
                 }
@@ -646,7 +647,7 @@ export default class DiscordReactionChannels extends Behavior {
                 return true;
             }
 
-            let targetroleids = this.denv.extractRoleIdsFromCollection(args.roleids);
+            const targetroleids = this.denv.extractRoleIdsFromCollection(args.roleids);
             let checkroles = targetroleids.slice();
             checkroles = checkroles.map(checkroleid => env.server.roles.fetch(checkroleid));
             Promise.all(checkroles)
@@ -669,9 +670,9 @@ export default class DiscordReactionChannels extends Behavior {
     // # Module code below this line #
     
     initializeEmojiIndex() {
-        if (!this._data.channels) return;
+        if (!this._data.channels) { return; }
         this._emoji = {};
-        for (let channelid in this._data.channels) {
+        for (const channelid in this._data.channels) {
             this._emoji[this._data.channels[channelid].emoji] = channelid;
         }
     }
@@ -680,7 +681,7 @@ export default class DiscordReactionChannels extends Behavior {
     //Registered channels
 
     setChannel(channelid, emoji) {
-        if (!channelid || !emoji) return false;
+        if (!channelid || !emoji) { return false; }
         if (!this._data.channels) {
             this._data.channels = {};
         }
@@ -692,15 +693,15 @@ export default class DiscordReactionChannels extends Behavior {
     }
 
     unsetChannel(channelid) {
-        if (!channelid) return false;
-        if (!this._data.channels || !this._data.channels[channelid]) return true;
+        if (!channelid) { return false; }
+        if (!this._data.channels || !this._data.channels[channelid]) { return true; }
         delete this._data.channels[channelid];
         this._data.save();
         return true;
     }
 
     getChannel(channelid) {
-        if (!channelid) return null;
+        if (!channelid) { return null; }
         return this._data.channels[channelid];
     }
 
@@ -713,8 +714,8 @@ export default class DiscordReactionChannels extends Behavior {
     }
 
     pushRelation(channelid, collection, relateid) {
-        if (!channelid || !relateid) return false;
-        if (!this._data.channels || !this._data.channels[channelid]) return false;
+        if (!channelid || !relateid) { return false; }
+        if (!this._data.channels || !this._data.channels[channelid]) { return false; }
         if (!this._data.channels[channelid][collection]) {
             this._data.channels[channelid][collection] = [];
         }
@@ -726,22 +727,22 @@ export default class DiscordReactionChannels extends Behavior {
     }
 
     channelRoleUnrelate(channelid, relateid) {
-        if (!channelid || !relateid) return false;
-        if (!this._data.channels || !this._data.channels[channelid]) return false;
+        if (!channelid || !relateid) { return false; }
+        if (!this._data.channels || !this._data.channels[channelid]) { return false; }
         this.deleteRelation(channelid, "represent", relateid);
         this.deleteRelation(channelid, "require", relateid);
         return true;
     }
 
     deleteRelation(channelid, collection, relateid) {
-        if (!channelid || !relateid) return false;
-        if (!this._data.channels || !this._data.channels[channelid]) return false;
-        if (!this._data.channels[channelid][collection]) return true;
+        if (!channelid || !relateid) { return false; }
+        if (!this._data.channels || !this._data.channels[channelid]) { return false; }
+        if (!this._data.channels[channelid][collection]) { return true; }
         if (Array.isArray(relateid)) {
             this._data.channels[channelid][collection] = this._data.channels[channelid][collection].filter(checkid => !relateid.includes(checkid));
         } else {
-            if (!this._data.channels[channelid][collection].includes(relateid)) return true;
-            this._data.channels[channelid][collection] = this._data.channels[channelid][collection].filter(checkid => checkid != relateid);
+            if (!this._data.channels[channelid][collection].includes(relateid)) { return true; }
+            this._data.channels[channelid][collection] = this._data.channels[channelid][collection].filter(checkid => checkid !== relateid);
         }
         this._data.save();
         return true;
@@ -762,15 +763,15 @@ export default class DiscordReactionChannels extends Behavior {
     }
 
     checkRelation(channelid, collection, relateid) {
-        if (!channelid || !relateid) return false;
-        if (!this._data.channels || !this._data.channels[channelid] || !this._data.channels[channelid][collection]) return false;
+        if (!channelid || !relateid) { return false; }
+        if (!this._data.channels || !this._data.channels[channelid] || !this._data.channels[channelid][collection]) { return false; }
         return this._data.channels[channelid][collection].includes(relateid);
     }
 
     getChannelsByRequire(relateid) {
-        if (!relateid) return [];
-        let result = [];
-        for (let channelid in this._data.channels) {
+        if (!relateid) { return []; }
+        const result = [];
+        for (const channelid in this._data.channels) {
             if (this.isChannelRoleRelateRequire(channelid, relateid)) {
                 result.push(channelid);
             }
@@ -779,17 +780,17 @@ export default class DiscordReactionChannels extends Behavior {
     }
 
     allChannels() {
-        if (!this._data.channels) return [];
-        let channels = [];
-        for (let channelid in this._data.channels) {
+        if (!this._data.channels) { return []; }
+        const channels = [];
+        for (const channelid in this._data.channels) {
             channels.push(this.denv.server.channels.cache.get(channelid));
         }
         return channels;
     }
 
     async addMemberToChannel(member, channel, reason) {
-        let data = this.getChannel(channel.id);
-        if (!data) throw {error: "Channel not found."};
+        const data = this.getChannel(channel.id);
+        if (!data) { throw {error: "Channel not found."}; }
 
         await channel.permissionOverwrites.edit(member.id, {ViewChannel: true}, {reason: reason});
         if (data.represent) {
@@ -798,8 +799,8 @@ export default class DiscordReactionChannels extends Behavior {
     }
 
     async removeMemberFromChannel(member, channel, reason) {
-        let data = this.getChannel(channel.id);
-        if (!data) throw {error: "Channel not found."};
+        const data = this.getChannel(channel.id);
+        if (!data) { throw {error: "Channel not found."}; }
         
         await channel.permissionOverwrites.edit(member.id, {ViewChannel: null}, {reason: reason});
         if (data.represent) {
@@ -808,16 +809,16 @@ export default class DiscordReactionChannels extends Behavior {
     }
 
     isMemberInChannel(member, channel) {
-        if (!member || !channel) return false;
+        if (!member || !channel) { return false; }
         return channel.members.get(member.id) && channel.permissionOverwrites.cache.get(member.id)?.allow.has("ViewChannel");
     }
 
     hasMemberChannelRequirements(member, channel) {
-        let data = this.getChannel(channel?.id);
-        if (!member || !data) return false;
-        if (!data.require) return true;
+        const data = this.getChannel(channel?.id);
+        if (!member || !data) { return false; }
+        if (!data.require) { return true; }
 
-        for (let roleid of data.require) {
+        for (const roleid of data.require) {
             if (!member.roles.cache.get(roleid)) {
                 return false;
             }
@@ -834,8 +835,8 @@ export default class DiscordReactionChannels extends Behavior {
     //Embed
 
     setEmbedMessageData(color, label) {
-        if (!label) label = "";
-        if (!color) color = "#808080";
+        if (!label) { label = ""; }
+        if (!color) { color = "#808080"; }
         this._data.embed = {
             label: label,
             color: color,
@@ -847,7 +848,7 @@ export default class DiscordReactionChannels extends Behavior {
     }
 
     setEmbedMessageAttach(channelid, messageid) {
-        if (!channelid || !messageid || !this._data.embed) return false;
+        if (!channelid || !messageid || !this._data.embed) { return false; }
         this._data.embed.channel = channelid;
         this._data.embed.message = messageid;
         this._data.save();
@@ -855,7 +856,7 @@ export default class DiscordReactionChannels extends Behavior {
     }
 
     unsetEmbedMessage() {
-        if (!this._data.embed) return true;
+        if (!this._data.embed) { return true; }
         this._data.embed = null;
         this._data.save();
     }
@@ -865,8 +866,8 @@ export default class DiscordReactionChannels extends Behavior {
     }
 
     isEmbedMessage(message) {
-        let data = this.getEmbedMessage();
-        return data && message && data.channel == message.channel.id && data.message == message.id;
+        const data = this.getEmbedMessage();
+        return data && message && data.channel === message.channel.id && data.message === message.id;
     }
 
     channelLabel(channel) {
@@ -874,17 +875,17 @@ export default class DiscordReactionChannels extends Behavior {
     }
 
     generateMessageEmbed() {
-        let env = this.denv;
-        let data = this.getEmbedMessage();
+        const env = this.denv;
+        const data = this.getEmbedMessage();
 
-        let embed = new EmbedBuilder();
+        const embed = new EmbedBuilder();
 
         embed.setTitle(data.label);
         embed.setColor(data.color);
 
-        let channels = this.allChannels();
-        let description = channels.map(channel => {
-            let channeldata = this.getChannel(channel.id);
+        const channels = this.allChannels();
+        const description = channels.map(channel => {
+            const channeldata = this.getChannel(channel.id);
             let result = channeldata.emoji + " **" + this.channelLabel(channel) + "**" + (channel.topic ? " " + channel.topic : "");
             if (channeldata.require && channeldata.require.length) {
                 result += (" (Req.: " + channeldata.require.map(reqroleid => env.server.roles.cache.get(reqroleid)?.name || reqroleid) + ")");
@@ -898,25 +899,25 @@ export default class DiscordReactionChannels extends Behavior {
     }
 
     async setupMessageReactions(message) {
-        if (!message || !this._data.embed) return false;
-        let channels = this.allChannels();
-        if (!channels.length) return;
+        if (!message || !this._data.embed) { return false; }
+        const channels = this.allChannels();
+        if (!channels.length) { return; }
         return message.reactions.removeAll()
             .then(() => {
-                for (let channel of channels) {
-                    let channeldata = this.getChannel(channel.id);
+                for (const channel of channels) {
+                    const channeldata = this.getChannel(channel.id);
                     message.react(channeldata.emoji);
                 }
             });
     }
 
     async updateMessage() {
-        let embeddata = this.getEmbedMessage();
-        if (!embeddata) return false;
-        let channel = this.denv.server.channels.cache.get(embeddata.channel);
+        const embeddata = this.getEmbedMessage();
+        if (!embeddata) { return false; }
+        const channel = this.denv.server.channels.cache.get(embeddata.channel);
         try {
-            let message = await channel.messages.fetch(embeddata.message);
-            let embed = await this.generateMessageEmbed();
+            const message = await channel.messages.fetch(embeddata.message);
+            const embed = await this.generateMessageEmbed();
             message.edit({embeds: [embed]});
             this.setupMessageReactions(message);
         } catch (e) {
@@ -926,7 +927,7 @@ export default class DiscordReactionChannels extends Behavior {
     }
 
     messageURL() {
-        let data = this.getEmbedMessage();
+        const data = this.getEmbedMessage();
         if (data?.channel && data?.message) {
             return "https://discord.com/channels/" + this.denv.server.id + "/" + data.channel + "/" + data.message;
         }
@@ -941,7 +942,7 @@ export default class DiscordReactionChannels extends Behavior {
     }
 
     setParent(channelid) {
-        if (!channelid) return false;
+        if (!channelid) { return false; }
         this._data.parent = channelid;
         this._data.save();
         return true;
@@ -960,8 +961,8 @@ export default class DiscordReactionChannels extends Behavior {
     }
 
     setDefaultRequirements(roleids) {
-        if (!roleids || !roleids.length) roleids = null;
-        if (!this._data.defs) this._data.defs = {};
+        if (!roleids || !roleids.length) { roleids = null; }
+        if (!this._data.defs) { this._data.defs = {}; }
         this._data.defs.require = roleids;
         this._data.save();
         return true;
@@ -972,8 +973,8 @@ export default class DiscordReactionChannels extends Behavior {
     
     emojiFromReaction(reaction) {
         //Returns the string that produces the emoji or emote in the actual message
-        if (!reaction || !reaction.emoji.identifier) return null;
-        if (reaction.emoji.identifier.indexOf(":") > -1) return "<:" + reaction.emoji.identifier + ">";
+        if (!reaction || !reaction.emoji.identifier) { return null; }
+        if (reaction.emoji.identifier.indexOf(":") > -1) { return "<:" + reaction.emoji.identifier + ">"; }
         return reaction.emoji.name;
     }
 

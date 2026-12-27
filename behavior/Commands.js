@@ -61,7 +61,7 @@ export default class Commands extends Behavior {
 
 
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
         this._config = opt.config;
         this._core = opt.core;
@@ -72,7 +72,7 @@ export default class Commands extends Behavior {
         if (!this.param('allowedenvs')) {
             this.env().on('message', this.onCommandMessage, this);
         } else {
-            for (let name of allowedenvs) {
+            for (const name of this.param('allowedenvs')) {
                 opt.envProxy(name).on('message', this.onCommandMessage, this);
             }
         }
@@ -87,9 +87,9 @@ export default class Commands extends Behavior {
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
         
             if (args.command.length > 0) {
-                let command = args.command.join(" ");
-                let descriptor = this._index[command.toLowerCase()];
-                let subcommands = this.findSubcommands(command);
+                const command = args.command.join(" ");
+                const descriptor = this._index[command.toLowerCase()];
+                const subcommands = this.findSubcommands(command);
                 
                 if (!descriptor && !subcommands.length) {
                     ep.reply('No such command!');
@@ -99,13 +99,15 @@ export default class Commands extends Behavior {
                 if (!descriptor) {
                     ep.reply('  **' + command + '** *SUBCOMMAND* [...]');
                     
-                    let parts = command.toLowerCase().match(/^([^ ]+)/);
+                    const parts = command.toLowerCase().match(/^([^ ]+)/);
                     if (parts && this._rootDetails[parts[1]]) {
-                        let rootdetails = this._rootDetails[parts[1]];
-                        if (rootdetails.description) ep.reply('    ' + rootdetails.description);
+                        const rootdetails = this._rootDetails[parts[1]];
+                        if (rootdetails.description) {
+                            ep.reply('    ' + rootdetails.description);
+                        }
                         if (rootdetails.details && rootdetails.details.length) {
                             ep.reply('  ');
-                            for (let line of rootdetails.details) {
+                            for (const line of rootdetails.details) {
                                 ep.reply('    ' + line);
                             }
                         }
@@ -117,7 +119,7 @@ export default class Commands extends Behavior {
                     
                     if (descriptor.details && descriptor.details.length) {
                         ep.reply('  ');
-                        for (let line of descriptor.details) {
+                        for (const line of descriptor.details) {
                             ep.reply('    ' + line);
                         }
                     }
@@ -136,12 +138,12 @@ export default class Commands extends Behavior {
                     
                     if (descriptor.permissions) {
                         let permstring = '';
-                        if (descriptor.permissions.length == 0) {
+                        if (descriptor.permissions.length === 0) {
                             permstring = 'LOCKED';
                         } else {
                             if (descriptor.permissions.length > 1) {
-                                if (descriptor.requireAllPermissions) permstring = 'All of: ';
-                                else permstring = 'One of: ';
+                                if (descriptor.requireAllPermissions) { permstring = 'All of: '; }
+                                else { permstring = 'One of: '; }
                             }
                             permstring = permstring + '*' + descriptor.permissions.join('*, *') + '*';
                         }
@@ -153,7 +155,7 @@ export default class Commands extends Behavior {
                 if (subcommands.length) {
                     ep.reply('  ');  //Blank line
                     ep.reply('    __Subcommands:__');
-                    for (let subcommand of subcommands) {
+                    for (const subcommand of subcommands) {
                         
                         if (subcommand.environments && subcommand.environments.indexOf(env.type) < 0) {
                             continue;
@@ -177,13 +179,13 @@ export default class Commands extends Behavior {
             
                 ep.priv('Available commands (use help COMMAND for more information):');
                 
-                let groups = {};  //Command has subcommands, display aggregate help line if it's virtual
-                let perfectmatch = {};  //Command is not virtual, so never display aggregate help line
+                const groups = {};  //Command has subcommands, display aggregate help line if it's virtual
+                const perfectmatch = {};  //Command is not virtual, so never display aggregate help line
 
-                let commands = this._commands.slice();
+                const commands = this._commands.slice();
                 commands.sort((a, b) => a.command.localeCompare(b.command));
                 
-                for (let descriptor of commands) {
+                for (const descriptor of commands) {
                 
                     if (descriptor.environments && descriptor.environments.indexOf(env.type) < 0) {
                         continue;
@@ -199,8 +201,8 @@ export default class Commands extends Behavior {
                         }
                     }
                     
-                    if (descriptor.command.toLowerCase() != descriptor.commandroot) {
-                        if (perfectmatch[descriptor.commandroot]) continue;
+                    if (descriptor.command.toLowerCase() !== descriptor.commandroot) {
+                        if (perfectmatch[descriptor.commandroot]) { continue; }
                         if (!groups[descriptor.commandroot]) {
                             groups[descriptor.commandroot] = 1;
                         } else {
@@ -209,16 +211,18 @@ export default class Commands extends Behavior {
                         continue;
                     } else {
                         perfectmatch[descriptor.commandroot] = true;
-                        if (groups[descriptor.commandroot]) delete groups[descriptor.commandroot];
+                        if (groups[descriptor.commandroot]) {
+                            delete groups[descriptor.commandroot];
+                        }
                     }
                     
                     ep.priv('    **' + descriptor.command + '** - ' + descriptor.description);
                 }
                 
-                for (let descriptor of commands) {
-                    if (descriptor.command.toLowerCase() == descriptor.commandroot) continue;
-                    if (!groups[descriptor.commandroot]) continue;
-                    let description = 'Contains ' + groups[descriptor.commandroot] + ' subcommand' + (groups[descriptor.commandroot] == 1 ? '' : 's') + '.';
+                for (const descriptor of commands) {
+                    if (descriptor.command.toLowerCase() === descriptor.commandroot) { continue; }
+                    if (!groups[descriptor.commandroot]) { continue; }
+                    let description = 'Contains ' + groups[descriptor.commandroot] + ' subcommand' + (groups[descriptor.commandroot] === 1 ? '' : 's') + '.';
                     if (this._rootDetails[descriptor.commandroot] && this._rootDetails[descriptor.commandroot].description) {
                         description = this._rootDetails[descriptor.commandroot].description;
                     }
@@ -272,14 +276,14 @@ export default class Commands extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let allenvs = this._core.getAllEnvironments();
+            const allenvs = this._core.getAllEnvironments();
             if (!allenvs || !Object.keys(allenvs).length) {
                 ep.reply ("No environments found.");
                 return true;
             }
             
-            for (let name in allenvs) {
-                let thatenv = allenvs[name];
+            for (const name in allenvs) {
+                const thatenv = allenvs[name];
                 ep.reply ("  {**" + name + "**} - " + thatenv.type);
             }
         
@@ -292,28 +296,28 @@ export default class Commands extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let allbes = this._core.getAllBehaviors();
+            const allbes = this._core.getAllBehaviors();
             if (!allbes || !Object.keys(allbes).length) {
                 ep.reply ("No behaviors found.");
                 return true;
             }
             
-            let display = {};
+            const display = {};
             
-            for (let name in allbes) {
-                let thatbe = allbes[name];
+            for (const name in allbes) {
+                const thatbe = allbes[name];
                 if (!display[thatbe.type]) {
                     display[thatbe.type] = [];
                 }
                 display[thatbe.type].push(thatbe);
             }
             
-            for (let type in display) {
+            for (const type in display) {
                 if (!display[type][0].isMultiInstanceable) {
                     ep.reply ("  |**" + type + "**|");
                 } else {
-                    let line = [];
-                    for (let be of display[type]) {
+                    const line = [];
+                    for (const be of display[type]) {
                         line.push("|" + be.name + "|");
                     }
                     ep.reply ("  **" + type + "**: " + line.join(", "));
@@ -333,36 +337,36 @@ export default class Commands extends Behavior {
 
     //Register a command that can be invoked by users.
     registerCommand(behavior, command, options, callback) {
-        if (arguments.length == 3) {
+        if (arguments.length === 3) {
             callback = options;
             options = {};
         }
-        if (!options) options = {};
-        if (!command || !callback) return false;
+        if (!options) { options = {}; }
+        if (!command || !callback) { return false; }
         
-        let commandid = command.toLowerCase();
+        const commandid = command.toLowerCase();
         let commandroot = commandid;
         let commandtail = null;
-        let parts = commandid.match(/^([^ ]+) (.+)/);
+        const parts = commandid.match(/^([^ ]+) (.+)/);
         if (parts) {
             commandroot = parts[1];
             commandtail = parts[2];
         }
         
-        if (commandid.split(" ").find(item => item == "command")) {
+        if (commandid.split(" ").find(item => item === "command")) {
             this.log('error', 'Unable to register the command ID "' + commandid + '" because the token "command" is reserved and cannot be used here.');
             return false;
         }
 
-        let aliases = this.param('aliases')[commandid];
+        const aliases = this.param('aliases')[commandid];
         if (Array.isArray(aliases)) {
-            for (let alias of aliases) {
+            for (const alias of aliases) {
                 this.log('-> Registering alias for the command ID "' + commandid +'": "' + alias + '"');
                 this.registerCommand(behavior, alias, options, callback);
             }
         }
         
-        let descriptor = {
+        const descriptor = {
             behavior: behavior.type,
             command: command,
             commandroot: commandroot,
@@ -383,18 +387,18 @@ export default class Commands extends Behavior {
         descriptor.callback[behavior.name] = callback;
         
         if (options) {
-            if (options.args) descriptor.args = options.args;
-            if (options.minArgs !== undefined) descriptor.minArgs = options.minArgs;
-            if (options.description) descriptor.description = options.description;
-            if (options.details) descriptor.details = options.details;
-            if (options.environments) descriptor.environments = options.environments;
-            if (options.types) descriptor.types = options.types;
-            if (options.permissions) descriptor.permissions = options.permissions;
-            if (options.requireAllPermissions) descriptor.requireAllPermissions = options.requireAllPermissions;
-            if (options.unobtrusive) descriptor.unobtrusive = options.unobtrusive;
+            if (options.args) { descriptor.args = options.args; }
+            if (options.minArgs !== undefined) { descriptor.minArgs = options.minArgs; }
+            if (options.description) { descriptor.description = options.description; }
+            if (options.details) { descriptor.details = options.details; }
+            if (options.environments) { descriptor.environments = options.environments; }
+            if (options.types) { descriptor.types = options.types; }
+            if (options.permissions) { descriptor.permissions = options.permissions; }
+            if (options.requireAllPermissions) { descriptor.requireAllPermissions = options.requireAllPermissions; }
+            if (options.unobtrusive) { descriptor.unobtrusive = options.unobtrusive; }
         }
-        
-        let po = this.param('permissions')[commandid];
+
+        const po = this.param('permissions')[commandid];
         if (po === true) {
             this.log('Permission override for the command ID "' + commandid + '": Always allow');
             descriptor.permissions = null;
@@ -409,21 +413,21 @@ export default class Commands extends Behavior {
             descriptor.requireAllPermissions = false;
         }
         
-        let deets = this._rootDetails[commandroot];
+        const deets = this._rootDetails[commandroot];
         if (deets) {
-            if (deets.behavior != behavior.type && !deets.extensions[behavior.type]) {
+            if (deets.behavior !== behavior.type && !deets.extensions[behavior.type]) {
                 this.log('warn', 'Unable to register the command ID "' + commandid + '" because the root "' + commandroot + '" was previously claimed by |' + deets.type + '|.');
                 return false;
             }
         } else {
-            let existsroot = this.findFirstCommandByRoot(commandroot);
-            if (existsroot && existsroot.behavior != behavior.type) {
+            const existsroot = this.findFirstCommandByRoot(commandroot);
+            if (existsroot && existsroot.behavior !== behavior.type) {
                 this.log('warn', 'Unable to register the command ID "' + commandid + '" because the root "' + commandroot + '" was previously registered by |' + existsroot.behavior + '|.');
                 return false;
             }
         }
         
-        let exists = this.getCommand(commandid);
+        const exists = this.getCommand(commandid);
         if (exists) {
             exists.callback[behavior.name] = callback;
         } else {
@@ -438,13 +442,15 @@ export default class Commands extends Behavior {
     }
     
     unregisterCommand(command) {
-        let descriptor = this.getCommand(command);
-        if (!descriptor) return false;
+        const descriptor = this.getCommand(command);
+        if (!descriptor) { return false; }
     
-        let commandid = command.toLowerCase();
+        const commandid = command.toLowerCase();
         
-        this._commands = this._commands.filter((item) => (item.command.toLowerCase() != commandid));
-        if (this._index[commandid]) delete this._index[commandid];
+        this._commands = this._commands.filter((item) => (item.command.toLowerCase() !== commandid));
+        if (this._index[commandid]) {
+            delete this._index[commandid];
+        }
         
         this.log('Unregistered command: ' + command);
         
@@ -456,15 +462,15 @@ export default class Commands extends Behavior {
     registerRootDetails(behavior, commandroot, options) {
         commandroot = commandroot.toLowerCase();
 
-        let aliases = this.param('aliases')[commandroot];
+        const aliases = this.param('aliases')[commandroot];
         if (Array.isArray(aliases)) {
-            for (let alias of aliases) {
+            for (const alias of aliases) {
                 this.log('-> Registering alias for the root "' + commandroot +'": "' + alias + '"');
                 this.registerRootDetails(behavior, alias, options);
             }
         }
 
-        let rootdescriptor = {
+        const rootdescriptor = {
             behavior: behavior.type,
             commandroot: commandroot,
             description: "",
@@ -473,8 +479,8 @@ export default class Commands extends Behavior {
         };
         
         if (options) {
-            if (options.description) rootdescriptor.description = options.description;
-            if (options.details) rootdescriptor.details = options.details;
+            if (options.description) { rootdescriptor.description = options.description; }
+            if (options.details) { rootdescriptor.details = options.details; }
         }
         
         this._rootDetails[commandroot] = rootdescriptor;
@@ -485,7 +491,7 @@ export default class Commands extends Behavior {
     
     unregisterRootDetails(commandroot) {
         commandroot = commandroot.toLowerCase();
-        if (!this._rootDetails[commandroot]) return false;
+        if (!this._rootDetails[commandroot]) { return false; }
         delete this._rootDetails[commandroot];
         this.log('Unregistered details for root: ' + commandroot);
         return true;
@@ -493,21 +499,21 @@ export default class Commands extends Behavior {
     
 
     getCommand(command) {
-        if (!command) return null;
+        if (!command) { return null; }
         return this._index[command.toLowerCase()];
     }
     
     findFirstCommandByRoot(commandroot) {
-        if (!commandroot) return null;
-        return this._commands.find(item => item.commandroot == commandroot);
+        if (!commandroot) { return null; }
+        return this._commands.find(item => item.commandroot === commandroot);
     }
     
     findSubcommands(commandpath) {
-        if (!commandpath) return null;
+        if (!commandpath) { return null; }
         commandpath = commandpath.toLowerCase();
-        let cplength = commandpath.split(" ").length;
+        const cplength = commandpath.split(" ").length;
         return this._commands.filter(
-            (item) => item.command.toLowerCase().split(" ").slice(0, cplength).join(" ") == commandpath && item.command.toLowerCase() != commandpath
+            (item) => item.command.toLowerCase().split(" ").slice(0, cplength).join(" ") === commandpath && item.command.toLowerCase() !== commandpath
         );
     }
     
@@ -521,7 +527,7 @@ export default class Commands extends Behavior {
             return false;
         }
         
-        if (this._rootDetails[commandroot].behavior != rootBehaviorType) {
+        if (this._rootDetails[commandroot].behavior !== rootBehaviorType) {
             this.log('warn', 'Could not register an extension behavior on root "' + commandroot + '" because it was not claimed by |' + rootBehaviorType + '| but by |' + this._rootDetails[commandroot].behavior + '|.');
             return false;
         }
@@ -538,9 +544,9 @@ export default class Commands extends Behavior {
     async onCommandMessage(env, type, message, authorid, channelid, rawobject) {
 
         let prefix = this.param('defaultprefix');
-        let prefixes = this.param('prefixes');
-        if (prefixes[env.name]) prefix = prefixes[env.name];
-        if (!message.startsWith(prefix)) return;
+        const prefixes = this.param('prefixes');
+        if (prefixes[env.name]) { prefix = prefixes[env.name]; }
+        if (!message.startsWith(prefix)) { return; }
         
         
         //Identify command being used
@@ -548,11 +554,11 @@ export default class Commands extends Behavior {
         let command = null;
         let cmdwords = 0;
         
-        let cmdline = message.substr(prefix.length);
-        for (let commandid in this._index) {
-            if (cmdline.toLowerCase().indexOf(commandid) !== 0) continue;
-            if (cmdline.length !== commandid.length && cmdline.substr(commandid.length, 1) != ' ') continue;
-            let thesewords = commandid.split(' ').length;
+        const cmdline = message.substr(prefix.length);
+        for (const commandid in this._index) {
+            if (cmdline.toLowerCase().indexOf(commandid) !== 0) { continue; }
+            if (cmdline.length !== commandid.length && cmdline.substr(commandid.length, 1) !== ' ') { continue; }
+            const thesewords = commandid.split(' ').length;
             if (thesewords > cmdwords) {
                 command = commandid;
                 cmdwords = thesewords;
@@ -561,9 +567,9 @@ export default class Commands extends Behavior {
 
         if (!command) {
             //Not a known comand; Try to find subcommands
-            let subcommands = this.findSubcommands(cmdline);
-            if (!subcommands) return;
-            for (let subcommand of subcommands) {
+            const subcommands = this.findSubcommands(cmdline);
+            if (!subcommands) { return; }
+            for (const subcommand of subcommands) {
             
                 if (subcommand.environments && subcommand.environments.indexOf(env.type) < 0) {
                     continue;
@@ -586,7 +592,7 @@ export default class Commands extends Behavior {
         }
 
         let args = cmdline.trim().split(/ +/).slice(cmdwords);        
-        let descriptor = this._index[command];
+        const descriptor = this._index[command];
         
         //Validate context against command descriptor
         
@@ -598,8 +604,8 @@ export default class Commands extends Behavior {
             return true;
         }
 
-        let handles = await this.be('Users').getHandlesById(env.name, authorid, true);
-        let handle = (handles.length ? handles[0] : null);
+        const handles = await this.be('Users').getHandlesById(env.name, authorid, true);
+        const handle = (handles.length ? handles[0] : null);
 
         if (descriptor.permissions) {
             if (!await this.be('Users').testPermissions(env.name, authorid, channelid, descriptor.permissions, descriptor.requireAllPermissions, handle)) {
@@ -614,13 +620,13 @@ export default class Commands extends Behavior {
             args.splice(0, 1);
         }
 
-        let knownmods = Object.keys(descriptor.callback);
-        if (!targetmod && knownmods.length == 1) {
+        const knownmods = Object.keys(descriptor.callback);
+        if (!targetmod && knownmods.length === 1) {
             targetmod = knownmods[0];
         }
         
         if (!targetmod || !descriptor.callback[targetmod]) {
-            let baseerror = (targetmod ? 'No callback for target behavior |' + targetmod + '|' : 'Target behavior not found');
+            const baseerror = (targetmod ? 'No callback for target behavior |' + targetmod + '|' : 'Target behavior not found');
             if (descriptor.unobtrusive) {
                 env.notice(authorid, env.applyFormatting(baseerror + '; Please choose one of: ' + knownmods.join(', ')));
             } else {
@@ -639,14 +645,14 @@ export default class Commands extends Behavior {
         }
 
         for (let i = 0; i < args.length; i++) {
-            let m = args[i].match(/^"(.*)"$/);
-            if (m) args[i] = m[1];
+            const m = args[i].match(/^"(.*)"$/);
+            if (m) { args[i] = m[1]; }
         }
         
         args = args.filter((arg) => !!arg);
 
         
-        if (typeof descriptor.minArgs != "number") {
+        if (typeof descriptor.minArgs !== "number") {
             descriptor.minArgs = descriptor.args.length;
             if (descriptor.args[descriptor.args.length - 1] === true) {
                 descriptor.minArgs -= 1;
@@ -665,10 +671,10 @@ export default class Commands extends Behavior {
         
         //Prepare args map
         
-        let passargs = {};
+        const passargs = {};
         for (let i = 0; i < descriptor.args.length; i++) {
-            let argname = descriptor.args[i];
-            if (i == descriptor.args.length - 2 && descriptor.args[descriptor.args.length - 1] === true) {
+            const argname = descriptor.args[i];
+            if (i === descriptor.args.length - 2 && descriptor.args[descriptor.args.length - 1] === true) {
                 passargs[argname] = args.slice(i);
                 break;
             } else {
@@ -682,30 +688,30 @@ export default class Commands extends Behavior {
         try {
             if (!descriptor.callback[targetmod](env, type, authorid, channelid, command, passargs, handle, {
                     reply: function(msg) {
-                        let options = {};
-                        if (env.type == DISCORD_ENVIRONMENT) {
+                        const options = {};
+                        if (env.type === DISCORD_ENVIRONMENT) {
                             options.reply = {
                                 messageReference: rawobject.id,
                                 failIfNotExists: false
                             };
                         }
-                        if (env.type == STOAT_ENVIRONMENT) {
+                        if (env.type === STOAT_ENVIRONMENT) {
                             options.replies = [{
                                 id: rawobject.id,
                                 fail_if_not_exists: false,
                                 mention: false
                             }];
                         }
-                        env.msg(channelid, (typeof msg == "object" ? msg : env.applyFormatting(msg)), options);
+                        env.msg(channelid, (typeof msg === "object" ? msg : env.applyFormatting(msg)), options);
                     },
                     pub: function(msg) {
-                        env.msg((channelid == authorid ? null : channelid), (typeof msg == "object" ? msg : env.applyFormatting(msg)));
+                        env.msg((channelid === authorid ? null : channelid), (typeof msg === "object" ? msg : env.applyFormatting(msg)));
                     },
                     priv: function(msg) {
                         if (descriptor.unobtrusive) {
-                            env.notice(authorid, (typeof msg == "object" ? msg : env.applyFormatting(msg)));
+                            env.notice(authorid, (typeof msg === "object" ? msg : env.applyFormatting(msg)));
                         } else {
-                            env.msg(authorid, (typeof msg == "object" ? msg : env.applyFormatting(msg)));
+                            env.msg(authorid, (typeof msg === "object" ? msg : env.applyFormatting(msg)));
                         }
                     },
                     react: function(emoji) {
@@ -741,7 +747,7 @@ export default class Commands extends Behavior {
     
     
     eventLog(env, userid, channelid, message) {
-        if (!this.optBeExists("EventLogger")) return;
+        if (!this.optBeExists("EventLogger")) { return; }
         this.be("EventLogger").templateWrite('command', this.param('logTemplateCommand'), {
             env: env.name,
             userid: userid,
@@ -756,13 +762,13 @@ export default class Commands extends Behavior {
     //Helper functions for... help
 
     buildCommandSyntax(command) {
-        if (!this._index[command]) return "";
-        let descriptor = this._index[command];
+        if (!this._index[command]) { return ""; }
+        const descriptor = this._index[command];
         let syntax = '**' + command + '**';
         let optionals = false;
         for (let i = 0; i < descriptor.args.length; i++) {
             syntax += ' ';
-            if (descriptor.minArgs !== null && i == descriptor.minArgs && descriptor.args[i] !== true) {
+            if (descriptor.minArgs !== null && i === descriptor.minArgs && descriptor.args[i] !== true) {
                 syntax += '[';
                 optionals = true;
             }
@@ -772,13 +778,13 @@ export default class Commands extends Behavior {
                 syntax += '*' + descriptor.args[i].toUpperCase() + '*';
             }
         }
-        if (optionals) syntax += ']';
+        if (optionals) { syntax += ']'; }
         return syntax;
     }
     
     
     buildSubcommandLine(subcommand, prefixlength) {
-        let command = subcommand.command.split(" ").slice(prefixlength).join(" ");
+        const command = subcommand.command.split(" ").slice(prefixlength).join(" ");
         return '    **' + command + '** - ' + subcommand.description;
     }
     

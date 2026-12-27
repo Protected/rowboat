@@ -39,22 +39,22 @@ export default class Activity extends Behavior {
 
 
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
        
         //Load data
         
         this._activitydata = this.loadData(null, null, {quiet: true});
-        if (this._activitydata === false) return false;
+        if (this._activitydata === false)  { return false; }
         
-        for (let envname in this._activitydata) {
-            for (let nicknamelc in this._activitydata[envname]) {
-                let register = this._activitydata[envname][nicknamelc];
+        for (const envname in this._activitydata) {
+            for (const nicknamelc in this._activitydata[envname]) {
+                const register = this._activitydata[envname][nicknamelc];
                 this.authorSeen(envname, register);
                 this.authorSpoke(envname, register);
             }
         }
 
-        var self = this;
+        const self = this;
         this._activitysaver = setInterval(() => {
             self._activitydata.save();
         }, 30000);
@@ -85,11 +85,11 @@ export default class Activity extends Behavior {
                 
             let register = null;
             
-            if (args.nickname[0] == "=") {
+            if (args.nickname[0] === "=") {
                 //Lookup by handle
             
-                for (let id in this._authorseen[envname]) {
-                    let validate = await this.be("Users").isIdHandle(args.nickname.substr(1), envname, id);
+                for (const id in this._authorseen[envname]) {
+                    const validate = await this.be("Users").isIdHandle(args.nickname.substr(1), envname, id);
                     if (validate) {
                         if (!register || this._authorseen[envname][id].seen[2] > register.seen[2]) {
                             register = this._authorseen[envname][id];
@@ -101,8 +101,8 @@ export default class Activity extends Behavior {
                 //Lookup by nickname
                 
                 if (this._activitydata[envname]) {
-                    let check = this._activitydata[envname][args.nickname.toLowerCase()];
-                    if (check) register = check;
+                    const check = this._activitydata[envname][args.nickname.toLowerCase()];
+                    if (check) { register = check; }
                 }
                 
             }
@@ -115,9 +115,11 @@ export default class Activity extends Behavior {
                 ep.reply("__" + args.nickname + "__ talked in *" + envobj.channelIdToDisplayName(register.seen[0]) + "* " + moment.unix(register.seen[2]).fromNow() + ".");
             } else {
                 let reason = 'unknown';
-                if (typeof register.seenreason == "object") {
+                if (typeof register.seenreason === "object") {
                     reason = register.seenreason[0];
-                    if (register.seenreason[1]) reason += ' (' + register.seenreason[1] + ')';
+                    if (register.seenreason[1]) {
+                        reason += ' (' + register.seenreason[1] + ')';
+                    }
                 }
                 ep.reply("__" + args.nickname + "__ left *" + envobj.channelIdToDisplayName(register.seen[0]) + "* " + moment.unix(register.seen[2]).fromNow() + " (reason: " + reason + ").");
             }
@@ -144,13 +146,13 @@ export default class Activity extends Behavior {
             
             let entries = [];
             
-            if (args.nickname[0] == "=") {
+            if (args.nickname[0] === "=") {
                 //Lookup by handle
             
-                for (let id in this._authorspoke[envname]) {
-                    let validate = await this.be("Users").isIdHandle(args.nickname.substr(1), envname, id);
+                for (const id in this._authorspoke[envname]) {
+                    const validate = await this.be("Users").isIdHandle(args.nickname.substr(1), envname, id);
                     if (validate) {
-                        for (let entry of this._authorspoke[envname][id]) {
+                        for (const entry of this._authorspoke[envname][id]) {
                             entries.push(entry);
                         }
                     }
@@ -160,8 +162,8 @@ export default class Activity extends Behavior {
                 //Lookup by nickname
                 
                 if (this._activitydata[envname]) {
-                    let check = this._activitydata[envname][args.nickname.toLowerCase()];
-                    if (check) entries = check.last;
+                    const check = this._activitydata[envname][args.nickname.toLowerCase()];
+                    if (check) { entries = check.last; }
                 }
                 
             }
@@ -172,7 +174,7 @@ export default class Activity extends Behavior {
                 ep.reply("I have never read anything by " + args.nickname + " in " + envname + ".");
             } else {
                 ep.reply('Latest lines of ' + args.nickname + ' in ' + envname + ':');
-                for (let entry of entries) {
+                for (const entry of entries) {
                     ep.reply('[' + envobj.channelIdToDisplayName(entry[0]) + '] (' + moment.unix(entry[2]).format('ddd YYYY-MM-DD HH:mm:ss') + ') ' + entry[3]);
                 }
             }
@@ -187,20 +189,23 @@ export default class Activity extends Behavior {
             environments: ["Discord"]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
             
-            let role = env.server.roles.cache.find(r => r.name == args.role);
-            let registers = {};
+            const role = env.server.roles.cache.find(r => r.name === args.role);
+            const registers = {};
             
-            for (let member of role.members.values()) {
+            for (const member of role.members.values()) {
                 if (this._authorseen[env.name]) {
-                    let nickname = (member.nickname || member.user.username);
-                    let check = this._authorseen[env.name][member.id];
-                    if (check) registers[nickname] = check;
-                    else registers[nickname] = null;
+                    const nickname = (member.nickname || member.user.username);
+                    const check = this._authorseen[env.name][member.id];
+                    if (check) {
+                        registers[nickname] = check;
+                    } else {
+                        registers[nickname] = null;
+                    }
                 }
             }
             
-            for (let nickname in registers) {
-                let register = registers[nickname];
+            for (const nickname in registers) {
+                const register = registers[nickname];
                 if (!register) {
                     ep.reply("__" + nickname + "__: Never seen.");
                 } else if (register.seenreason === true) {
@@ -208,12 +213,14 @@ export default class Activity extends Behavior {
                 } else if (register.seenreason === false) {
                     ep.reply("__" + nickname + "__: Talked in *" + env.channelIdToDisplayName(register.seen[0]) + "* " + moment.unix(register.seen[2]).fromNow() + ".");
                 } else {
-                    let reason = 'unknown';
-                    if (typeof register.seenreason == "object") {
+                    let reason = null;
+                    if (typeof register.seenreason === "object") {
                         reason = register.seenreason[0];
-                        if (register.seenreason[1]) reason += ' (' + register.seenreason[1] + ')';
+                        if (register.seenreason[1]) {
+                            reason += ' (' + register.seenreason[1] + ')';
+                        }
                     }
-                    ep.reply("__" + nickname + "__: Left *" + env.channelIdToDisplayName(register.seen[0]) + "* " + moment.unix(register.seen[2]).fromNow() + ".");
+                    ep.reply("__" + nickname + "__: Left *" + env.channelIdToDisplayName(register.seen[0]) + "* " + moment.unix(register.seen[2]).fromNow() + (reason ? " " + reason : "") + ".");
                 }
             }
             
@@ -232,22 +239,28 @@ export default class Activity extends Behavior {
     
     getNickRegister(env, nickname) {
         let envregister = this._activitydata[env];
-        if (!envregister) envregister = this._activitydata[env] = {};
+        if (!envregister) {
+            envregister = this._activitydata[env] = {};
+        }
         
         let nickregister = envregister[nickname.toLowerCase()];
-        if (!nickregister) nickregister = envregister[nickname.toLowerCase()] = {
-            nickname: nickname,
-            seen: null,  //[channelid, authorid, timestamp]
-            seenreason: null,
-            last: []  //Each entry: [channelid, authorid, timestamp, message]
-        };
+        if (!nickregister) {
+            nickregister = envregister[nickname.toLowerCase()] = {
+                nickname: nickname,
+                seen: null,  //[channelid, authorid, timestamp]
+                seenreason: null,
+                last: []  //Each entry: [channelid, authorid, timestamp, message]
+            };
+        }
         
         return nickregister;
     }
 
     getAllNickRegisters(env) {
         let envregister = this._activitydata[env];
-        if (!envregister) envregister = this._activitydata[env] = {};
+        if (!envregister) {
+            envregister = this._activitydata[env] = {};
+        }
         return Object.values(envregister);
     }
 
@@ -256,11 +269,13 @@ export default class Activity extends Behavior {
     //Helpers for indexing registers by author (used only in runtime)
     
     authorSeen(env, register) {
-        if (!register || !register.seen) return false;
-        let authorid = register.seen[1];
+        if (!register || !register.seen) { return false; }
+        const authorid = register.seen[1];
         
         let envindex = this._authorseen[env];
-        if (!envindex) envindex = this._authorseen[env] = {};
+        if (!envindex) {
+            envindex = this._authorseen[env] = {};
+        }
         
         if (!envindex[authorid] || register.seen[2] > envindex[authorid].seen[2]) {
             envindex[authorid] = register;
@@ -269,14 +284,18 @@ export default class Activity extends Behavior {
     }
     
     authorSpoke(env, register) {
-        if (!register || !register.last || !register.last.length) return false;
+        if (!register || !register.last || !register.last.length) { return false; }
         
         let envindex = this._authorspoke[env];
-        if (!envindex) envindex = this._authorspoke[env] = {};
+        if (!envindex) {
+            envindex = this._authorspoke[env] = {};
+        }
         
-        for (let entry of register.last) {
-            let authorid = entry[1];
-            if (!envindex[authorid]) envindex[authorid] = [];
+        for (const entry of register.last) {
+            const authorid = entry[1];
+            if (!envindex[authorid]) {
+                envindex[authorid] = [];
+            }
             envindex[authorid].push(entry);
         }
         return true;
@@ -286,10 +305,10 @@ export default class Activity extends Behavior {
     //Event handlers
     
     onJoin(env, authorid, channelid, rawobj) {
-        if (this.param('channelblacklist').find(item => item[0] == env.name && item[1] == channelid)) return;
+        if (this.param('channelblacklist').find(item => item[0] === env.name && item[1] === channelid)) { return; }
         
-        let nickname = env.idToDisplayName(authorid);
-        let register = this.getNickRegister(env.name, nickname);
+        const nickname = env.idToDisplayName(authorid);
+        const register = this.getNickRegister(env.name, nickname);
         
         register.seen = [channelid, authorid, moment().unix()];
         register.seenreason = true;
@@ -299,10 +318,10 @@ export default class Activity extends Behavior {
     
     
     onPart(env, authorid, channelid, rawobj) {
-        if (this.param('channelblacklist').find(item => item[0] == env.name && item[1] == channelid)) return;
+        if (this.param('channelblacklist').find(item => item[0] === env.name && item[1] === channelid)) { return; }
         
-        let nickname = env.idToDisplayName(authorid);
-        let register = this.getNickRegister(env.name, nickname);
+        const nickname = env.idToDisplayName(authorid);
+        const register = this.getNickRegister(env.name, nickname);
         
         register.seen = [channelid, authorid, moment().unix()];
         register.seenreason = rawobj.reason;
@@ -312,11 +331,11 @@ export default class Activity extends Behavior {
     
     
     onMessage(env, type, message, authorid, channelid, rawobj) {
-        if (this.param('channelblacklist').find(item => item[0] == env.name && item[1] == channelid)) return;
+        if (this.param('channelblacklist').find(item => item[0] === env.name && item[1] === channelid)) { return; }
         
-        let nickname = env.idToDisplayName(authorid);
-        let register = this.getNickRegister(env.name, nickname);
-        let ts = moment().unix();
+        const nickname = env.idToDisplayName(authorid);
+        const register = this.getNickRegister(env.name, nickname);
+        const ts = moment().unix();
         
         register.seen = [channelid, authorid, ts];
         register.seenreason = false;

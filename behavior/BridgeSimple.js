@@ -40,12 +40,12 @@ export default class BridgeSimple extends Behavior {
     
 
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
         
         //Register callbacks
         
         this.envA.on('message', this.onMessage, this);
-        if (this.envA.name != this.envB.name) {
+        if (this.envA.name !== this.envB.name) {
             this.envB.on('message', this.onMessage, this);
         }
         
@@ -59,31 +59,31 @@ export default class BridgeSimple extends Behavior {
     //Event handler
 
     onMessage(env, type, message, authorid, channelid) {
-        if (type != "action" && type != "regular") return;
+        if (type !== "action" && type !== "regular") { return; }
         
         let targetenv = null;
         let targetchan = null;
         
-        if (env.name == this.param('envA')) {
-            if (!this.param('chanA') || channelid == this.param('chanA')) {
-                if (this.param('oneWay') == 'B') return;
+        if (env.name === this.param('envA')) {
+            if (!this.param('chanA') || channelid === this.param('chanA')) {
+                if (this.param('oneWay') === 'B') { return; }
                 targetenv = this.envB;
                 targetchan = this.param('chanB');
             }        
         } 
-        if (env.name == this.param('envB')) {
-            if (!this.param('chanB') || channelid == this.param('chanB')) {
-                if (this.param('oneWay') == 'A') return;
+        if (env.name === this.param('envB')) {
+            if (!this.param('chanB') || channelid === this.param('chanB')) {
+                if (this.param('oneWay') === 'A') { return; }
                 targetenv = this.envA;
                 targetchan = this.param('chanA');
              }
         }
-        if (!targetenv) return;
+        if (!targetenv) { return; }
         
         let finalmsg = '<' + env.idToDisplayName(authorid) + '> ' + targetenv.applyFormatting(env.normalizeFormatting(message));
         
-        if (this.param('tagChannel')) finalmsg = '[' + env.channelIdToDisplayName(channelid) + '] ' + finalmsg;
-        if (this.param('tagEnvironment')) finalmsg = '{' + env.name + '} ' + finalmsg;
+        if (this.param('tagChannel')) { finalmsg = '[' + env.channelIdToDisplayName(channelid) + '] ' + finalmsg; }
+        if (this.param('tagEnvironment')) { finalmsg = '{' + env.name + '} ' + finalmsg; }
         
         targetenv.msg(targetchan, finalmsg);
     }

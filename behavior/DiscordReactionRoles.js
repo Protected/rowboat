@@ -27,7 +27,7 @@ export default class DiscordReactionRoles extends Behavior {
     }
 
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
       
         //Initialize
@@ -38,9 +38,9 @@ export default class DiscordReactionRoles extends Behavior {
 
         //Register callbacks
 
-        let roleDeleteHandler = async (role) => {
-            let roledata = this.getRole(role.id);
-            if (!roledata) return;
+        const roleDeleteHandler = async (role) => {
+            const roledata = this.getRole(role.id);
+            if (!roledata) { return; }
 
             if (this._emoji[roledata.emoji]) {
                 delete this._emoji[roledata.emoji];
@@ -48,67 +48,67 @@ export default class DiscordReactionRoles extends Behavior {
             
             this.unsetRole(role.id);
 
-            let group = this.getGroup(role.hexColor);
+            const group = this.getGroup(role.hexColor);
             if (group) {
-                let channel = this.denv.server.channels.cache.get(group.channel);
-                let message = await channel.messages.fetch(group.message);
-                let embed = await this.generateGroupMessageEmbed(role.hexColor);
+                const channel = this.denv.server.channels.cache.get(group.channel);
+                const message = await channel.messages.fetch(group.message);
+                const embed = await this.generateGroupMessageEmbed(role.hexColor);
                 message.edit({embeds: [embed]});
                 this.setupGroupReactions(role.hexColor, message);
             }
 
-            for (let roleid in this._data.roles) {
+            for (const roleid in this._data.roles) {
                 this.roleUnrelate(roleid, role.id);
             }
 
         }
 
-        let roleUpdateHandler = async (oldRole, role) => {
-            if (oldRole.hexColor == role.hexColor) return;
+        const roleUpdateHandler = async (oldRole, role) => {
+            if (oldRole.hexColor === role.hexColor) { return; }
 
-            let oldGroup = this.getGroup(oldRole.hexColor);
+            const oldGroup = this.getGroup(oldRole.hexColor);
             if (oldGroup && oldGroup.message) {
-                let channel = this.denv.server.channels.cache.get(oldGroup.channel);
-                let message = await channel.messages.fetch(oldGroup.message);
-                let embed = await this.generateGroupMessageEmbed(oldRole.hexColor);
+                const channel = this.denv.server.channels.cache.get(oldGroup.channel);
+                const message = await channel.messages.fetch(oldGroup.message);
+                const embed = await this.generateGroupMessageEmbed(oldRole.hexColor);
                 message.edit({embeds: [embed]});
                 this.setupGroupReactions(oldRole.hexColor, message);
             }
 
-            let group = this.getGroup(role.hexColor);
+            const group = this.getGroup(role.hexColor);
             if (group) {
-                let channel = this.denv.server.channels.cache.get(group.channel);
-                let message = await channel.messages.fetch(group.message);
-                let embed = await this.generateGroupMessageEmbed(role.hexColor);
+                const channel = this.denv.server.channels.cache.get(group.channel);
+                const message = await channel.messages.fetch(group.message);
+                const embed = await this.generateGroupMessageEmbed(role.hexColor);
                 message.edit({embeds: [embed]});
                 this.setupGroupReactions(role.hexColor, message);
             }
 
         }
 
-        let channelDeleteHandler = (channel) => {
+        const channelDeleteHandler = (channel) => {
 
             this.resetGroupMessagesByChannel(channel.id);
 
         }
 
-        let messageDeleteHandler = (message) => {
+        const messageDeleteHandler = (message) => {
         
             this.resetGroupMessageByMessage(message.id);
             
         };
 
-        let messageReactionAddHandler = async (messageReaction, user) => {
-            if (user.id == this.denv.server.members.me.id) return;
+        const messageReactionAddHandler = async (messageReaction, user) => {
+            if (user.id === this.denv.server.members.me.id) { return; }
 
-            let color = this.getGroupColorByMessage(messageReaction.message.channel.id, messageReaction.message.id);
-            if (!color) return;
+            const color = this.getGroupColorByMessage(messageReaction.message.channel.id, messageReaction.message.id);
+            if (!color) { return; }
 
-            let emoji = this.emojiFromReaction(messageReaction);
+            const emoji = this.emojiFromReaction(messageReaction);
 
             if (this._emoji[emoji]) {
-                let role = await this.denv.server.roles.fetch(this._emoji[emoji]);
-                let member = this.denv.server.members.cache.get(user.id);
+                const role = await this.denv.server.roles.fetch(this._emoji[emoji]);
+                const member = this.denv.server.members.cache.get(user.id);
                 if (role && member) {
 
                     let effects;
@@ -136,18 +136,19 @@ export default class DiscordReactionRoles extends Behavior {
 
             //Validate roles
 
-            for (let roleid in this._data.roles) {
-                let role = await this.denv.server.roles.fetch(roleid);
-                if (!role) this.unsetRole(roleid);
+            for (const roleid in this._data.roles) {
+                const role = await this.denv.server.roles.fetch(roleid);
+                if (!role) { this.unsetRole(roleid); }
             }
 
             //Validate group messages
 
-            for (let color in this._data.groups) {
-                let group = this.getGroup(color);
-                if (!group.message) continue;
-                let message, channel = this.denv.server.channels.cache.get(group.channel);
-                if (channel) message = await channel.messages.fetch(group.message);
+            for (const color in this._data.groups) {
+                const group = this.getGroup(color);
+                if (!group.message) { continue; }
+                let message;
+                const channel = this.denv.server.channels.cache.get(group.channel);
+                if (channel) { message = await channel.messages.fetch(group.message); }
                 if (!channel || !message) {
                      this.delGroup(color);
                 }
@@ -176,27 +177,27 @@ export default class DiscordReactionRoles extends Behavior {
             environments: ['Discord']
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
             
-            let intersect = args.role.join(" ").split("&").map(el => el.trim());
+            const intersect = args.role.join(" ").split("&").map(el => el.trim());
 
             if (intersect.length < 1) {
                 ep.reply("Specify at least one role.");
                 return true;
             }
 
-            let roles = await env.server.roles.fetch();
+            const roles = await env.server.roles.fetch();
 
             let resultids = null;
 
-            for (let role of intersect) {
+            for (const role of intersect) {
                 let roleobj = roles.get(role);
-                if (!roleobj) roleobj = roles.find(checkrole => checkrole.name.toLowerCase() == role.toLowerCase());
+                if (!roleobj) { roleobj = roles.find(checkrole => checkrole.name.toLowerCase() === role.toLowerCase()); }
 
                 if (!roleobj) {
                     ep.reply("The role \"" + role + "\" doesn't currently exist in this environment.");
                     return true;
                 }
 
-                let members = roleobj.members.map(member => member.id);
+                const members = roleobj.members.map(member => member.id);
                 if (!resultids) {
                     resultids = members;
                 } else {
@@ -205,13 +206,13 @@ export default class DiscordReactionRoles extends Behavior {
             }
 
             let results = [];
-            for (let id of resultids) {
+            for (const id of resultids) {
                 results.push(env.idToDisplayName(id));
             }
             
             if (results.length) {
                 while (results.length) {
-                    let outbound = results.slice(0, 10).join(', ');
+                    const outbound = results.slice(0, 10).join(', ');
                     ep.reply(outbound);
                     results = results.slice(10);
                 }
@@ -243,15 +244,15 @@ export default class DiscordReactionRoles extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
     
-            let roleid = this.denv.extractRoleId(args.roleid);
+            const roleid = this.denv.extractRoleId(args.roleid);
 
-            let emoji = args.emoji;
+            const emoji = args.emoji;
             if (!emoji) {
                 ep.reply("You must specify an emoji to be used in reactions that manipulate this role.");
                 return true;
             }
 
-            if (this._emoji[emoji] && this._emoji[emoji] != roleid) {
+            if (this._emoji[emoji] && this._emoji[emoji] !== roleid) {
                 ep.reply("This emoji is already in used by another role (" + roleid + ").");
                 return true;
             }
@@ -260,7 +261,7 @@ export default class DiscordReactionRoles extends Behavior {
 
             env.server.roles.fetch(roleid)
                 .then(role => {
-                    if (!description) description = role.name;
+                    if (!description) { description = role.name; }
                     this.setRole(role.id, emoji, description);
                     this._emoji[emoji] = role.id;
                     ep.ok();
@@ -278,9 +279,9 @@ export default class DiscordReactionRoles extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
     
-            let roleid = this.denv.extractRoleId(args.roleid);
+            const roleid = this.denv.extractRoleId(args.roleid);
 
-            let roledata = this.getRole(roleid);
+            const roledata = this.getRole(roleid);
             if (this._emoji[roledata.emoji]) {
                 delete this._emoji[roledata.emoji];
             }
@@ -297,7 +298,7 @@ export default class DiscordReactionRoles extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let roleid = this.denv.extractRoleId(args.roleid);
+            const roleid = this.denv.extractRoleId(args.roleid);
 
             env.server.roles.fetch(roleid)
                 .then(role => {
@@ -311,15 +312,15 @@ export default class DiscordReactionRoles extends Behavior {
         });
 
 
-        let relateMultipleRoles = (env, args, ep, relateMethod) => {
-            let roleid = env.extractRoleId(args.roleid);
-            let targetroleids = env.extractRoleIdsFromCollection(args.targetroleid);
+        const relateMultipleRoles = (env, args, ep, relateMethod) => {
+            const roleid = env.extractRoleId(args.roleid);
+            const targetroleids = env.extractRoleIdsFromCollection(args.targetroleid);
             let checkroles = targetroleids.slice();
             checkroles.unshift(roleid);
             checkroles = checkroles.map(checkroleid => env.server.roles.fetch(checkroleid));
             Promise.all(checkroles)
                 .then(roles => {
-                    for (let relateid of targetroleids) {
+                    for (const relateid of targetroleids) {
                         if (this.isRoleSomehowRelated(roleid, relateid)) {
                             ep.reply(roleid + " already has a prior relationship with " + relateid + ".");
                             continue;
@@ -370,8 +371,8 @@ export default class DiscordReactionRoles extends Behavior {
             permissions: [permAdmin]
         }, (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let roleid = this.denv.extractRoleId(args.roleid);
-            let targetroleids = this.denv.extractRoleIdsFromCollection(args.targetroleid);
+            const roleid = this.denv.extractRoleId(args.roleid);
+            const targetroleids = this.denv.extractRoleIdsFromCollection(args.targetroleid);
 
             if (this.roleUnrelate(roleid, targetroleids)) {
                 ep.ok(); 
@@ -383,14 +384,14 @@ export default class DiscordReactionRoles extends Behavior {
         });
 
 
-        let addCollectionToEmbed = async (env, embed, roledata, collection, label) => {
+        const addCollectionToEmbed = async (env, embed, roledata, collection, label) => {
             let roles = roledata[collection];
-            if (!roles || !roles.length) return;
+            if (!roles || !roles.length) { return; }
             try {
-                let checkroles = roles.map(relationroleid => env.server.roles.fetch(relationroleid));
-                let checkedroles = await Promise.all(checkroles)
+                const checkroles = roles.map(relationroleid => env.server.roles.fetch(relationroleid));
+                const checkedroles = await Promise.all(checkroles)
                 roles = checkedroles.map(role => role.name);
-            } catch (e) {}
+            } catch (e) { /* Intentionally ignored. */ }
             embed.addFields({name: label, value: roles.join(", ")});
         };
         
@@ -400,16 +401,16 @@ export default class DiscordReactionRoles extends Behavior {
             permissions: [permAdmin]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let roleid = this.denv.extractRoleId(args.roleid);
-            let roledata = this.getRole(roleid);
+            const roleid = this.denv.extractRoleId(args.roleid);
+            const roledata = this.getRole(roleid);
             if (!roledata) {
                 ep.reply("Role not known.");
                 return true;
             }
 
-            let role = await env.server.roles.fetch(roleid);
+            const role = await env.server.roles.fetch(roleid);
 
-            let embed = new EmbedBuilder();
+            const embed = new EmbedBuilder();
 
             embed.setTitle(role.name);
             embed.setColor(role.color);
@@ -439,7 +440,7 @@ export default class DiscordReactionRoles extends Behavior {
             }
             color = color.toLowerCase();
 
-            let label = args.label.join(" ");
+            const label = args.label.join(" ");
 
             this.addGroup(color, label, args.joiner);
             ep.ok();
@@ -476,10 +477,10 @@ export default class DiscordReactionRoles extends Behavior {
                 return true;
             }
 
-            let results = [];
-            for (let color in this._data.groups) {
-                let group = this.getGroup(color);
-                let url = this.groupMessageURL(color);
+            const results = [];
+            for (const color in this._data.groups) {
+                const group = this.getGroup(color);
+                const url = this.groupMessageURL(color);
                 results.push(color + " " + group.label + (url ? " (" + url + ")" : ""));
             }
 
@@ -500,21 +501,21 @@ export default class DiscordReactionRoles extends Behavior {
                 return true;
             }
             color = color.toLowerCase();
-            let group = this.getGroup(color);
+            const group = this.getGroup(color);
             if (!group) {
                 ep.reply("There is no group with this color.");
                 return true;
             }
 
-            let embed = new EmbedBuilder();
+            const embed = new EmbedBuilder();
 
             embed.setTitle(group.label || null);
             embed.setColor(color);
 
-            let roles = await this.rolesByColor(color);
+            const roles = await this.rolesByColor(color);
             let description = roles.map(role => {
-                let roledata = this.getRole(role.id);
-                return roledata.emoji + " " + role.name + " (" + role.id + ")" + (role.name != roledata.desc ? ": " + roledata.desc : "");
+                const roledata = this.getRole(role.id);
+                return roledata.emoji + " " + role.name + " (" + role.id + ")" + (role.name !== roledata.desc ? ": " + roledata.desc : "");
             }).join("\n");
 
             if (group.channel && group.message) {
@@ -536,7 +537,7 @@ export default class DiscordReactionRoles extends Behavior {
             permissions: [permAdmin]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let targetchannelid = this.denv.extractChannelId(args.targetchannelid) || channelid;
+            const targetchannelid = this.denv.extractChannelId(args.targetchannelid) || channelid;
 
             let color = args.color;
             if (!this.isValidColor(color)) {
@@ -545,7 +546,7 @@ export default class DiscordReactionRoles extends Behavior {
             }
             color = color.toLowerCase();
 
-            let group = this.getGroup(color);
+            const group = this.getGroup(color);
             if (!group) {
                 ep.reply("There is no group with this color.");
                 return true;
@@ -556,14 +557,14 @@ export default class DiscordReactionRoles extends Behavior {
                 return true;
             }
 
-            let channel = env.server.channels.cache.get(targetchannelid);
-            if (!channel || channel.type != ChannelType.GuildText) {
+            const channel = env.server.channels.cache.get(targetchannelid);
+            if (!channel || channel.type !== ChannelType.GuildText) {
                 ep.reply("Text channel not found.");
                 return true;
             }
 
-            let embed = await this.generateGroupMessageEmbed(color);
-            let message = await channel.send({embeds: [embed]});
+            const embed = await this.generateGroupMessageEmbed(color);
+            const message = await channel.send({embeds: [embed]});
             this.setGroupMessage(color, channel.id, message.id);
             this.setupGroupReactions(color, message);
             ep.ok();
@@ -578,7 +579,7 @@ export default class DiscordReactionRoles extends Behavior {
             permissions: [permAdmin]
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
 
-            let targetchannelid = this.denv.extractChannelId(args.targetchannelid) || channelid;
+            const targetchannelid = this.denv.extractChannelId(args.targetchannelid) || channelid;
 
             let color = args.color;
             if (!this.isValidColor(color)) {
@@ -587,7 +588,7 @@ export default class DiscordReactionRoles extends Behavior {
             }
             color = color.toLowerCase();
 
-            let group = this.getGroup(color);
+            const group = this.getGroup(color);
             if (!group) {
                 ep.reply("There is no group with this color.");
                 return true;
@@ -598,15 +599,15 @@ export default class DiscordReactionRoles extends Behavior {
                 return true;
             }
 
-            let channel = await env.server.channels.fetch(targetchannelid);
-            if (!channel || channel.type != ChannelType.GuildText) {
+            const channel = await env.server.channels.fetch(targetchannelid);
+            if (!channel || channel.type !== ChannelType.GuildText) {
                 ep.reply("Text channel not found.");
                 return true;
             }
 
             try {
-                let message = await channel.messages.fetch(args.messageid);
-                let embed = await this.generateGroupMessageEmbed(color);
+                const message = await channel.messages.fetch(args.messageid);
+                const embed = await this.generateGroupMessageEmbed(color);
                 message.edit({embeds: [embed]});
                 this.setGroupMessage(color, channel.id, args.messageid);
                 this.setupGroupReactions(color, message);
@@ -631,7 +632,7 @@ export default class DiscordReactionRoles extends Behavior {
             }
             color = color.toLowerCase();
 
-            let group = this.getGroup(color);
+            const group = this.getGroup(color);
             if (!group) {
                 ep.reply("There is no group with this color.");
                 return true;
@@ -642,11 +643,11 @@ export default class DiscordReactionRoles extends Behavior {
                 return true;
             }
 
-            let channel = env.server.channels.cache.get(group.channel);
+            const channel = env.server.channels.cache.get(group.channel);
 
             try {
-                let message = await channel.messages.fetch(group.message);
-                let embed = await this.generateGroupMessageEmbed(color);
+                const message = await channel.messages.fetch(group.message);
+                const embed = await this.generateGroupMessageEmbed(color);
                 message.edit({embeds: [embed]});
                 this.setupGroupReactions(color, message);
                 ep.ok();
@@ -674,7 +675,7 @@ export default class DiscordReactionRoles extends Behavior {
             }
             color = color.toLowerCase();
 
-            let group = this.getGroup(color);
+            const group = this.getGroup(color);
             if (!group) {
                 ep.reply("There is no group with this color.");
                 return true;
@@ -694,9 +695,9 @@ export default class DiscordReactionRoles extends Behavior {
     // # Module code below this line #
     
     initializeEmojiIndex() {
-        if (!this._data.roles) return;
+        if (!this._data.roles) { return; }
         this._emoji = {};
-        for (let roleid in this._data.roles) {
+        for (const roleid in this._data.roles) {
             this._emoji[this._data.roles[roleid].emoji] = roleid;
         }
     }
@@ -705,7 +706,7 @@ export default class DiscordReactionRoles extends Behavior {
     //Registered roles
 
     setRole(roleid, emoji, description) {
-        if (!roleid || !emoji || !description) return false;
+        if (!roleid || !emoji || !description) { return false; }
         if (!this._data.roles) {
             this._data.roles = {};
         }
@@ -718,15 +719,15 @@ export default class DiscordReactionRoles extends Behavior {
     }
 
     unsetRole(roleid) {
-        if (!roleid) return false;
-        if (!this._data.roles || !this._data.roles[roleid]) return true;
+        if (!roleid) { return false; }
+        if (!this._data.roles || !this._data.roles[roleid]) { return true; }
         delete this._data.roles[roleid];
         this._data.save();
         return true;
     }
 
     getRole(roleid) {
-        if (!roleid) return null;
+        if (!roleid) { return null; }
         return this._data.roles[roleid];
     }
 
@@ -743,8 +744,8 @@ export default class DiscordReactionRoles extends Behavior {
     }
 
     pushRelation(roleid, collection, relateid) {
-        if (!roleid || !relateid || roleid == relateid) return false;
-        if (!this._data.roles || !this._data.roles[roleid]) return false;
+        if (!roleid || !relateid || roleid === relateid) { return false; }
+        if (!this._data.roles || !this._data.roles[roleid]) { return false; }
         if (!this._data.roles[roleid][collection]) {
             this._data.roles[roleid][collection] = [];
         }
@@ -756,9 +757,9 @@ export default class DiscordReactionRoles extends Behavior {
     }
 
     roleUnrelate(roleid, relateid) {
-        if (!roleid || !relateid) return false;
-        if (Array.isArray(relateid) && relateid.includes(roleid) || !Array.isArray(relateid) && roleid == relateid) return false;
-        if (!this._data.roles || !this._data.roles[roleid]) return false;
+        if (!roleid || !relateid) { return false; }
+        if (Array.isArray(relateid) && relateid.includes(roleid) || !Array.isArray(relateid) && roleid === relateid) { return false; }
+        if (!this._data.roles || !this._data.roles[roleid]) { return false; }
         this.deleteRelation(roleid, "add", relateid);
         this.deleteRelation(roleid, "remove", relateid);
         this.deleteRelation(roleid, "require", relateid);
@@ -766,15 +767,15 @@ export default class DiscordReactionRoles extends Behavior {
     }
 
     deleteRelation(roleid, collection, relateid) {
-        if (!roleid || !relateid) return false;
-        if (Array.isArray(relateid) && relateid.includes(roleid) || !Array.isArray(relateid) && roleid == relateid) return false;
-        if (!this._data.roles || !this._data.roles[roleid]) return false;
-        if (!this._data.roles[roleid][collection]) return true;
+        if (!roleid || !relateid) { return false; }
+        if (Array.isArray(relateid) && relateid.includes(roleid) || !Array.isArray(relateid) && roleid === relateid) { return false; }
+        if (!this._data.roles || !this._data.roles[roleid]) { return false; }
+        if (!this._data.roles[roleid][collection]) { return true; }
         if (Array.isArray(relateid)) {
             this._data.roles[roleid][collection] = this._data.roles[roleid][collection].filter(checkid => !relateid.includes(checkid));
         } else {
-            if (!this._data.roles[roleid][collection].includes(relateid)) return true;
-            this._data.roles[roleid][collection] = this._data.roles[roleid][collection].filter(checkid => checkid != relateid);
+            if (!this._data.roles[roleid][collection].includes(relateid)) { return true; }
+            this._data.roles[roleid][collection] = this._data.roles[roleid][collection].filter(checkid => checkid !== relateid);
         }
         this._data.save();
         return true;
@@ -800,15 +801,15 @@ export default class DiscordReactionRoles extends Behavior {
     }
 
     checkRelation(roleid, collection, relateid) {
-        if (!roleid || !relateid || roleid == relateid) return false;
-        if (!this._data.roles || !this._data.roles[roleid] || !this._data.roles[roleid][collection]) return false;
+        if (!roleid || !relateid || roleid === relateid) { return false; }
+        if (!this._data.roles || !this._data.roles[roleid] || !this._data.roles[roleid][collection]) { return false; }
         return this._data.roles[roleid][collection].includes(relateid);
     }
 
     getRolesByRequire(relateid) {
-        if (!relateid) return [];
-        let result = [];
-        for (let roleid in this._data.roles) {
+        if (!relateid) { return []; }
+        const result = [];
+        for (const roleid in this._data.roles) {
             if (this.isRoleRelateRequire(roleid, relateid)) {
                 result.push(roleid);
             }
@@ -817,34 +818,35 @@ export default class DiscordReactionRoles extends Behavior {
     }
 
     async rolesByColor(color) {  //throws
-        if (!color || !this.isValidColor(color) || !this._data.roles) return [];
-        let rolepromises = [];
-        for (let roleid in this._data.roles) {
+        if (!color || !this.isValidColor(color) || !this._data.roles) { return []; }
+        const rolepromises = [];
+        for (const roleid in this._data.roles) {
             rolepromises.push(this.denv.server.roles.fetch(roleid));
         }
-        let roles = await Promise.all(rolepromises);
-        return roles.filter(role => role.hexColor == color);
+        const roles = await Promise.all(rolepromises);
+        return roles.filter(role => role.hexColor === color);
     }
 
     resolveGrantEffects(roleid, member) {
         //Add role and add and remove its add/remove relations trees, except for adds for which not all requires are present
-        let result = {
+        const result = {
             add: {},
             remove: {}
         };
-        if (!member || !roleid) return result;
-        let stack = [roleid];  //Roles to be added
-        let missingreq =  {};
-        let processed = {};
-        let processing = null;
-        while (processing = stack.pop()) {
-            let roledata = this.getRole(processing);
-            if (!roledata) continue;
+        if (!member || !roleid) { return result; }
+        const stack = [roleid];  //Roles to be added
+        const missingreq =  {};
+        const processed = {};
+        while (stack.length) {
+            const processing = stack.pop();
+            if (!processing) { break; }
+            const roledata = this.getRole(processing);
+            if (!roledata) { continue; }
 
             //Validate requirements
             let allowed = true;
             if (roledata.require && roledata.require.length) {
-                for (let reqroleid of roledata.require) {
+                for (const reqroleid of roledata.require) {
                     if (!result.add[reqroleid] && !member.roles.cache.get(reqroleid)) {
                         missingreq[processing] = reqroleid;
                         allowed = false;
@@ -853,7 +855,7 @@ export default class DiscordReactionRoles extends Behavior {
                 }
             }
 
-            if (!allowed) continue;
+            if (!allowed) { continue; }
 
             //Add to result. Override removal if present.
             result.add[processing] = true;  
@@ -862,16 +864,16 @@ export default class DiscordReactionRoles extends Behavior {
             }
 
             //Requirement is now present for previously rejected role; retry
-            for (let blockedroleid in missingreq) {
-                if (missingreq[blockroleid] == processing) {
-                    delete missingreq[blockroleid];
-                    stack.push(blockroleid);
+            for (const blockedroleid in missingreq) {
+                if (missingreq[blockedroleid] === processing) {
+                    delete missingreq[blockedroleid];
+                    stack.push(blockedroleid);
                 }
             }
 
             //Removes for accepted add; these don't chain so just put them in result
             if (roledata.remove && roledata.remove.length) {
-                for (let relateid of roledata.remove) {
+                for (const relateid of roledata.remove) {
                     if (!result.add[relateid]) {
                         result.remove[relateid] = true;
                     }
@@ -880,7 +882,7 @@ export default class DiscordReactionRoles extends Behavior {
 
             //Adds for accepted add; put in stack
             if (roledata.add && roledata.add.length) {
-                for (let relateid of roledata.add) {
+                for (const relateid of roledata.add) {
                     if (!processed[relateid]) {
                         stack.push(relateid);
                     }
@@ -894,19 +896,20 @@ export default class DiscordReactionRoles extends Behavior {
 
     resolveRevokeEffects(roleid) {
         //Remove role and its dependent tree
-        let result = {
+        const result = {
             add: {},  //Always empty
             remove: {}
         };
-        if (!roleid) return result;
-        let stack = [roleid];  //Roles to be removed
-        let processed = {};
-        let processing = null;
-        while (processing = stack.pop()) {
-            let roledata = this.getRole(processing);
-            if (!roledata) continue;
+        if (!roleid) { return result; }
+        const stack = [roleid];  //Roles to be removed
+        const processed = {};
+        while (stack.length) {
+            const processing = stack.pop();
+            if (!processing) { break; }
+            const roledata = this.getRole(processing);
+            if (!roledata) { continue; }
 
-            for (let deproleid of this.getRolesByRequire(processing)) {
+            for (const deproleid of this.getRolesByRequire(processing)) {
                 if (!processed[deproleid]) {
                     stack.push(deproleid);
                 }
@@ -926,8 +929,8 @@ export default class DiscordReactionRoles extends Behavior {
     }
 
     addGroup(color, label) {
-        if (!color) return false;
-        if (!label) label = "";
+        if (!color) { return false; }
+        if (!label) { label = ""; }
         if (!this._data.groups) {
             this._data.groups = {};
         }
@@ -941,22 +944,22 @@ export default class DiscordReactionRoles extends Behavior {
     }
 
     delGroup(color) {
-        if (!color) return false;
-        if (!this._data.groups || !this._data.groups[color]) return true;
+        if (!color) { return false; }
+        if (!this._data.groups || !this._data.groups[color]) { return true; }
         delete this._data.groups[color];
         this._data.save();
         return true;
     }
 
     getGroup(color) {
-        if (!color) return null;
+        if (!color) { return null; }
         return this._data.groups[color];
     }
 
     getGroupColorByMessage(channelid, messageid) {
-        if (!this._data.groups || !channelid || !messageid) return null;
-        for (let color in this._data.groups) {
-            if (this._data.groups[color].channel == channelid && this._data.groups[color].message == messageid) {
+        if (!this._data.groups || !channelid || !messageid) { return null; }
+        for (const color in this._data.groups) {
+            if (this._data.groups[color].channel === channelid && this._data.groups[color].message === messageid) {
                 return color;
             }
         }
@@ -964,7 +967,7 @@ export default class DiscordReactionRoles extends Behavior {
     }
 
     setGroupMessage(color, channelid, messageid) {
-        if (!color || !this._data.groups || !this._data.groups[color]) return false;
+        if (!color || !this._data.groups || !this._data.groups[color]) { return false; }
         this._data.groups[color].channel = channelid;
         this._data.groups[color].message = messageid;
         this._data.save();
@@ -972,7 +975,7 @@ export default class DiscordReactionRoles extends Behavior {
     }
 
     resetGroupMessage(color) {
-        if (!color || !this._data.groups || !this._data.groups[color]) return false;
+        if (!color || !this._data.groups || !this._data.groups[color]) { return false; }
         this._data.groups[color].channel = null;
         this._data.groups[color].message = null;
         this._data.save();
@@ -980,9 +983,9 @@ export default class DiscordReactionRoles extends Behavior {
     }
 
     resetGroupMessageByMessage(messageid) {
-        if (!messageid || !this._data.groups) return false;
-        for (let color in this._data.groups) {
-            if (this._data.groups[color].message && this._data.groups[color].message == messageid) {
+        if (!messageid || !this._data.groups) { return false; }
+        for (const color in this._data.groups) {
+            if (this._data.groups[color].message && this._data.groups[color].message === messageid) {
                 return this.resetGroupMessage(color);
             }
         }
@@ -990,10 +993,10 @@ export default class DiscordReactionRoles extends Behavior {
     }
 
     resetGroupMessagesByChannel(channelid) {
-        if (!channelid || !this._data.groups) return 0;
+        if (!channelid || !this._data.groups) { return 0; }
         let count = 0;
-        for (let color in this._data.groups) {
-            if (this._data.groups[color].channel && this._data.groups[color].channel == channelid) {
+        for (const color in this._data.groups) {
+            if (this._data.groups[color].channel && this._data.groups[color].channel === channelid) {
                 this._data.groups[color].channel = null;
                 this._data.groups[color].message = null;
                 count += 1;
@@ -1004,17 +1007,17 @@ export default class DiscordReactionRoles extends Behavior {
     }
 
     async generateGroupMessageEmbed(color) {
-        let env = this.denv;
-        let group = this.getGroup(color);
+        const env = this.denv;
+        const group = this.getGroup(color);
 
-        let embed = new EmbedBuilder();
+        const embed = new EmbedBuilder();
 
         embed.setTitle(group.label || null);
         embed.setColor(color);
 
-        let roles = await this.rolesByColor(color);
-        let description = roles.map(role => {
-            let roledata = this.getRole(role.id);
+        const roles = await this.rolesByColor(color);
+        const description = roles.map(role => {
+            const roledata = this.getRole(role.id);
             let result = roledata.emoji + " " + roledata.desc;
             if (roledata.require && roledata.require.length) {
                 result += (" (Req.: " + roledata.require.map(reqroleid => env.server.roles.cache.get(reqroleid)?.name || reqroleid) + ")");
@@ -1028,20 +1031,20 @@ export default class DiscordReactionRoles extends Behavior {
     }
 
     async setupGroupReactions(color, message) {
-        if (!color || !message || !this._data.groups || !this._data.groups[color]) return false;
-        let roles = await this.rolesByColor(color);
-        if (!roles.length) return;
+        if (!color || !message || !this._data.groups || !this._data.groups[color]) { return false; }
+        const roles = await this.rolesByColor(color);
+        if (!roles.length) { return; }
         return message.reactions.removeAll()
             .then(() => {
-                for (let role of roles) {
-                    let roledata = this.getRole(role.id);
+                for (const role of roles) {
+                    const roledata = this.getRole(role.id);
                     message.react(roledata.emoji);
                 }
             });
     }
 
     groupMessageURL(color) {
-        let group = this.getGroup(color);
+        const group = this.getGroup(color);
         if (group.channel && group.message) {
             return "https://discord.com/channels/" + this.denv.server.id + "/" + group.channel + "/" + group.message;
         }
@@ -1054,8 +1057,8 @@ export default class DiscordReactionRoles extends Behavior {
     
     emojiFromReaction(reaction) {
         //Returns the string that produces the emoji or emote in the actual message
-        if (!reaction || !reaction.emoji.identifier) return null;
-        if (reaction.emoji.identifier.indexOf(":") > -1) return "<:" + reaction.emoji.identifier + ">";
+        if (!reaction || !reaction.emoji.identifier) { return null; }
+        if (reaction.emoji.identifier.indexOf(":") > -1) { return "<:" + reaction.emoji.identifier + ">"; }
         return reaction.emoji.name;
     }
 

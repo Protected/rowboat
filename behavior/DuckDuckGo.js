@@ -11,10 +11,10 @@ const COLORS = {
     image: [141, 157, 227]
 };
 
-var EmbedBuilder;
+let EmbedBuilder;
 try {
     EmbedBuilder = await import('discord.js').then(ns => ns.EmbedBuilder);
-} catch (err) {}
+} catch (err) { /* Intentionally ignored. */ }
 
 export default class DuckDuckGo extends Behavior {
 
@@ -40,15 +40,15 @@ export default class DuckDuckGo extends Behavior {
     }
     
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
       
         //Register callbacks
         
         const duckCommand = async (env, type, userid, channelid, command, args, handle, ep) => {
         
-            let isDiscord = (env.type == "Discord");
-            let options = this.parseQuery(args.query);
+            const isDiscord = (env.type === "Discord");
+            const options = this.parseQuery(args.query);
 
             if (options.error) {
                 ep.reply("Query error: " + options.error);
@@ -72,7 +72,7 @@ export default class DuckDuckGo extends Behavior {
 
             let count = 0;
 
-            for (let result of outcome.results) {
+            for (const result of outcome.results) {
                 let presentation;
 
                 if (typeof result.duration === "string") {
@@ -88,28 +88,28 @@ export default class DuckDuckGo extends Behavior {
                 ep.reply(presentation);
 
                 count += 1;
-                if (count >= options.count) break;
+                if (count >= options.count) { break; }
             }
 
             if (outcome.news?.length) {
-                for (let result of outcome.news) {
-                    if (count >= options.count) break;
+                for (const result of outcome.news) {
+                    if (count >= options.count) { break; }
                     ep.reply(this.buildNews(result, isDiscord));
                     count += 1;
                 }
             }
 
             if (outcome.images?.length) {
-                for (let result of outcome.images) {
-                    if (count >= options.count) break;
+                for (const result of outcome.images) {
+                    if (count >= options.count) { break; }
                     ep.reply(this.buildImage(result, isDiscord));
                     count += 1;
                 }
             }
 
             if (outcome.videos?.length) {
-                for (let result of outcome.videos) {
-                    if (count >= options.count) break;
+                for (const result of outcome.videos) {
+                    if (count >= options.count) { break; }
                     ep.reply(this.buildVideo(result, isDiscord));
                     count += 1;
                 }
@@ -171,7 +171,7 @@ export default class DuckDuckGo extends Behavior {
 
 
     parseQuery(words) {
-        let options = {
+        const options = {
             query: "",
             func: DDG.search,
             count: this.param("results"),
@@ -181,10 +181,10 @@ export default class DuckDuckGo extends Behavior {
             },
             error: null
         };
-        if (!words || !words.length) return {query, options};
+        if (!words || !words.length) { return options; }
 
         while (words.length) {
-            let next = words[0];
+            const next = words[0];
             if (next.length < 2 || next.substring(0, 2) !== "--") {
                 break;
             }
@@ -193,7 +193,7 @@ export default class DuckDuckGo extends Behavior {
                 break;
             }
 
-            let param = words.shift();
+            const param = words.shift();
             if (param === undefined) {
                 options.error = "No argument for " + next;
                 break;
@@ -253,7 +253,7 @@ export default class DuckDuckGo extends Behavior {
             }
 
             if (next === "--count") {
-                let count = parseInt(param);
+                const count = parseInt(param);
                 if (!isNaN(count) && count > 0 && count <= this.param("maxResults")) {
                     options.count = count;
                 } else {
@@ -381,7 +381,7 @@ export default class DuckDuckGo extends Behavior {
             return "**" + result.title + "**: " + result.url + " (" + result.width + " x " + result.height + ")";
         }
 
-        let embed = new EmbedBuilder()
+        const embed = new EmbedBuilder()
             .setColor(COLORS.image)
             .setTitle(result.title)
             .setURL(result.url)
@@ -401,7 +401,7 @@ export default class DuckDuckGo extends Behavior {
             return "**" + result.title + "**: " + result.url + " (" + result.duration + ")\n" + result.description;
         }
 
-        let embed = new EmbedBuilder()
+        const embed = new EmbedBuilder()
             .setColor(COLORS.video)
             .setTitle(result.title)
             .setDescription(this.stylesHtmlToMarkdown(result.description))
@@ -421,7 +421,7 @@ export default class DuckDuckGo extends Behavior {
     }
 
     stylesHtmlToMarkdown(text) {
-        if (!text) return text;
+        if (!text) { return text; }
         
         const stylemap = [
             {html: /<b>(.*?)<\/b>/i, md: "**$1**"},
@@ -436,11 +436,11 @@ export default class DuckDuckGo extends Behavior {
         
         let modify = text;
         
-        for (let item of stylemap) {
+        for (const item of stylemap) {
             do {
                 text = modify;
                 modify = text.replace(item.html, item.md);
-            } while (text != modify);
+            } while (text !== modify);
         }
         
         return text;

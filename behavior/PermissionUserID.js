@@ -9,10 +9,10 @@ export default class PermissionUserID extends PermissionProvider {
     }
     
     async permissionProvider({userid, permissions}) {
-        let result = [];
+        const result = [];
     
-        for (let permission of permissions) {
-            if (permission == userid) result.push(permission);
+        for (const permission of permissions) {
+            if (permission === userid) { result.push(permission); }
         }
     
         return result;

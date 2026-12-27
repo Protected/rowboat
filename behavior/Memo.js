@@ -47,7 +47,7 @@ export default class Memo extends Behavior {
 
 
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
        
         this._envExists = opt.envExists;
         this._envProxy = opt.envProxy;
@@ -55,7 +55,7 @@ export default class Memo extends Behavior {
         //Load data
         
         this._memo = this.loadData();
-        if (this._memo === false) return false;
+        if (this._memo === false) { return false; }
 
         //Next ID
         
@@ -63,8 +63,8 @@ export default class Memo extends Behavior {
         
         //Build indices
         
-        for (let id in this._memo) {
-            let register = this._memo[id];
+        for (const id in this._memo) {
+            const register = this._memo[id];
             this.indexFromHandle(register);
             this.indexFromUserid(register);
             this.indexToHandle(register);
@@ -82,7 +82,7 @@ export default class Memo extends Behavior {
 
         const permAdmin = this.be("Users").defaultPermAdmin;
         
-        let ssoptions = {
+        const ssoptions = {
             description: "Leaves a message for another user.",
             args: ["args", true],
             details: [
@@ -96,7 +96,7 @@ export default class Memo extends Behavior {
             unobtrusive: true
         };
         
-        let sscallback = (strong) => async (env, type, userid, channelid, command, args, handle, ep) => {
+        const sscallback = (strong) => async (env, type, userid, channelid, command, args, handle, ep) => {
             if (!await env.idIsAuthenticated(userid)) {
                 ep.reply("Your environment (" + env.name + ") ID is not authenticated. Only authenticated users can use this command.");
                 return true;
@@ -104,12 +104,12 @@ export default class Memo extends Behavior {
             
             //Send a memo to one or more recipients
         
-            let elements = await this.parseDescriptor(env.name, args.args);
+            const elements = await this.parseDescriptor(env.name, args.args);
             
             if (elements.error) {
-                if (elements.error == 1) {
+                if (elements.error === 1) {
                     ep.priv("Malformed recipient: Environment doesn't exist or missing target user.");
-                } else if (elements.error == 2) {
+                } else if (elements.error === 2) {
                     ep.priv("User account not found: " + elements.subject);
                 } else {
                     ep.priv("Parse error " + elements.error);
@@ -127,7 +127,7 @@ export default class Memo extends Behavior {
                 return true;
             }
             
-            let register = {
+            const register = {
                 id: this._nextId++,
                 ts: moment().unix(),
                 delay: elements.delay,
@@ -171,28 +171,28 @@ export default class Memo extends Behavior {
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
             //Cancel a memo or remove all undelivered recipients
         
-            let id = parseInt(args.id);
+            const id = parseInt(args.id);
             if (isNaN(id)) {
                 ep.priv("Please provide the numeric ID of the message you wish to cancel.");
                 return true;
             }
             
-            let register = this._memo[id];
+            const register = this._memo[id];
             if (!register
-                    || (register.from.env != env.name || register.from.userid != userid)
-                        && (!register.from.handle || register.from.handle != handle)
+                    || (register.from.env !== env.name || register.from.userid !== userid)
+                        && (!register.from.handle || register.from.handle !== handle)
                         && !await this.be("Users").testPermissions(env.name, userid, channelid, [permAdmin], false, handle)) {
                 ep.priv("You do not have a message with the ID " + id);
                 return true;
             }
             
-            let delivered = register.to.filter((recipient) => recipient.done);
+            const delivered = register.to.filter((recipient) => recipient.done);
             
-            if (delivered.length == register.to.length) {
+            if (delivered.length === register.to.length) {
                 ep.priv("The message with the ID **" + id + "** has already been delivered!");
             } else if (delivered.length) {
                 register.to = delivered;
-                ep.priv("The message with the ID **" + id + "** had already been delivered to " + delivered.length + " recipient" + (delivered.length != 1 ? "s" : "") + ". All undelivered recipients were removed.");
+                ep.priv("The message with the ID **" + id + "** had already been delivered to " + delivered.length + " recipient" + (delivered.length !== 1 ? "s" : "") + ". All undelivered recipients were removed.");
                 this.log('Removed undelivered recipients from message ' + id + ' by request from ' + userid + ' on ' + env.name);
             } else {
                 this.removeFromIndices(register);
@@ -218,7 +218,7 @@ export default class Memo extends Behavior {
         }, async (env, type, userid, channelid, command, args, handle, ep) => {
             //Obtain information on memos I sent
         
-            let id = parseInt(args.id[0]);
+            const id = parseInt(args.id[0]);
             if (isNaN(id)) {
             
                 let target_envname = env.name;
@@ -231,21 +231,21 @@ export default class Memo extends Behavior {
                     target_handle = args.id[3];
                 }
         
-                let outbox = this.createOutbox(target_envname, target_userid, target_handle).slice(0, this.param("outboxSize"));
+                const outbox = this.createOutbox(target_envname, target_userid, target_handle).slice(0, this.param("outboxSize"));
                 
                 if (outbox.length) {
-                    for (let register of outbox) {
-                        let delivered = register.to.filter((recipient) => recipient.done).length;
+                    for (const register of outbox) {
+                        const delivered = register.to.filter((recipient) => recipient.done).length;
                         ep.priv("(**" + register.id + "**) " + moment.unix(register.ts).format(this.param('tsFormat')) + " " + (register.msg.length <= 100 ? register.msg : register.msg.substr(0, 97) + "...") + " [Delivery: " + delivered + "/" + register.to.length + "]");
                     }
-                } else ep.priv("Your outbox is empty.");
+                } else { ep.priv("Your outbox is empty."); }
                 
             } else {
             
-                let register = this._memo[id];
+                const register = this._memo[id];
                 if (!register
-                        || (register.from.env != env.name || register.from.userid != userid)
-                            && (!register.from.handle || register.from.handle != handle)
+                        || (register.from.env !== env.name || register.from.userid !== userid)
+                            && (!register.from.handle || register.from.handle !== handle)
                             && !await this.be("Users").testPermissions(env.name, userid, channelid, [permAdmin], false, handle)) {
                     ep.priv("You have not sent a message with the ID " + id);
                     return true;
@@ -259,8 +259,8 @@ export default class Memo extends Behavior {
                 ep.priv("(**" + register.id + "**) " + (register.strong ? "[S] " : "") + register.msg);
                 ep.priv("Sent by " + (register.from.handle ? "=__" + register.from.handle + "__" : "__" + register.from.display + "___ (" + register.from.userid + ")") + " at " + moment.unix(register.ts).format(this.param('tsFormat')) + delaypart);
                 
-                for (let recipient of register.to) {
-                    ep.priv("  " + (recipient.done ? "**DELIVERED**" : "Pending") + " To: " + (recipient.handle ? "=__" + recipient.handle + "__" : (recipient.auth ? "+" : "") + "__" + recipient.display + "__" + (recipient.display != recipient.userid ? " (" + recipient.userid + ")" : "") + " on " + recipient.env));
+                for (const recipient of register.to) {
+                    ep.priv("  " + (recipient.done ? "**DELIVERED**" : "Pending") + " To: " + (recipient.handle ? "=__" + recipient.handle + "__" : (recipient.auth ? "+" : "") + "__" + recipient.display + "__" + (recipient.display !== recipient.userid ? " (" + recipient.userid + ")" : "") + " on " + recipient.env));
                 }
             
             }
@@ -281,42 +281,42 @@ export default class Memo extends Behavior {
             //Obtain information on memos I received
         
             let changes = 0;
-            let display = await env.idToDisplayName(userid);
-            let isauth = await env.idIsAuthenticated(userid);
+            const display = await env.idToDisplayName(userid);
+            const isauth = await env.idIsAuthenticated(userid);
 
         
-            let id = parseInt(args.id);
+            const id = parseInt(args.id);
             if (isNaN(id)) {
             
-                let inbox = this.createInbox(env.name, userid, display, handle, isauth, this.param("inboxTsCutoff")).slice(0, this.param("inboxDisplaySize"));
+                const inbox = this.createInbox(env.name, userid, display, handle, isauth, this.param("inboxTsCutoff")).slice(0, this.param("inboxDisplaySize"));
                 
                 if (inbox.length) {
-                    for (let register of inbox) {
-                        let isnew = this.markMemoAsDelivered(register, env.name, userid, display, handle, isauth);
+                    for (const register of inbox) {
+                        const isnew = this.markMemoAsDelivered(register, env.name, userid, display, handle, isauth);
                         if (isnew) {
                             changes += 1;
                             this.log('Delivered message ' + register.id + ' to ' + userid + ' on environment ' + env.name + ' while listing inbox.');
                         }
                         ep.priv("(**" + register.id + "**) " + moment.unix(register.ts).format(this.param('tsFormat')) + " " + (register.msg.length <= 100 ? register.msg : register.msg.substr(0, 97) + "...") + (isnew ? " [NEW]" : ""));
                     }
-                } else ep.priv("Your inbox is empty.");
+                } else { ep.priv("Your inbox is empty."); }
                 
             } else {
             
-                let register = this._memo[id];
+                const register = this._memo[id];
                 if (!register) {
                     ep.priv("You have not received a message with the ID " + id);
                     return true;
                 }
 
-                let recipients = this.getMatchingRecipients(register, env.name, userid, display, handle, isauth);
+                const recipients = this.getMatchingRecipients(register, env.name, userid, display, handle, isauth);
                 if (!recipients.length) {
                     ep.priv("You have not received a message with the ID " + id);
                     return true;
                 }
             
                 let isnew = false;
-                for (let recipient of recipients) {
+                for (const recipient of recipients) {
                     if (!recipient.done) {
                         isnew = true;
                         changes += 1;
@@ -327,13 +327,13 @@ export default class Memo extends Behavior {
                 ep.priv("(**" + register.id + "**) " + (register.strong ? "[S] " : "") + register.msg);
                 ep.priv("Sent by " + (register.from.handle ? "=__" + register.from.handle + "__" : "__" + register.from.display + "___ (" + register.from.userid + ")") + " at " + moment.unix(register.ts).format(this.param('tsFormat')));
                 
-                for (let recipient of recipients) {
-                    ep.priv("  (Delivered " + moment.unix(recipient.done).format(this.param('tsFormat')) + ") To: " + (recipient.handle ? "=__" + recipient.handle + "__" : (recipient.auth ? "+" : "") + "__" + recipient.display + "__" + (recipient.display != recipient.userid ? " (" + recipient.userid + ")" : "") + " on " + recipient.env));
+                for (const recipient of recipients) {
+                    ep.priv("  (Delivered " + moment.unix(recipient.done).format(this.param('tsFormat')) + ") To: " + (recipient.handle ? "=__" + recipient.handle + "__" : (recipient.auth ? "+" : "") + "__" + recipient.display + "__" + (recipient.display !== recipient.userid ? " (" + recipient.userid + ")" : "") + " on " + recipient.env));
                 }
             
             }
             
-            if (changes) this._memo.save();
+            if (changes) { this._memo.save(); }
             
             return true;
         });
@@ -349,9 +349,9 @@ export default class Memo extends Behavior {
     //Miscellaneous
     
     objectValues(obj) {
-        let vals = [];
-        for (let key in obj) {
-            if (obj.propertyIsEnumerable(key)) {
+        const vals = [];
+        for (const key in obj) {
+            if (Object.prototype.propertyIsEnumerable.call(obj, key)) {
                 vals.push(obj[key]);
             }
         }
@@ -359,17 +359,17 @@ export default class Memo extends Behavior {
     }
     
     userFriendlyDelay(delay) {
-        let days = Math.floor(delay / 86400.0);
+        const days = Math.floor(delay / 86400.0);
         delay -= days * 86400;
-        let hours = Math.floor(delay / 3600.0);
+        const hours = Math.floor(delay / 3600.0);
         delay -= hours * 3600;
-        let minutes = Math.floor(delay / 60.0);
+        const minutes = Math.floor(delay / 60.0);
         delay -= minutes * 60;
         let result = "";
-        if (days) result += (days + "d") + " ";
-        if (hours) result += (hours + "h") + " ";
-        if (minutes) result += (minutes + "m") + " ";
-        if (delay) result += (delay + "s") + " ";
+        if (days) { result += (days + "d") + " "; }
+        if (hours) { result += (hours + "h") + " "; }
+        if (minutes) { result += (minutes + "m") + " "; }
+        if (delay) { result += (delay + "s") + " "; }
         return result.trim();
     }
     
@@ -377,11 +377,11 @@ export default class Memo extends Behavior {
     //Indexation helpers
     
     indexFromHandle(register) {
-        if (!register || !register.id || !register.from || !register.from.handle) return false;
+        if (!register || !register.id || !register.from || !register.from.handle) { return false; }
 
         if (!this._memoFromHandle[register.from.handle]) {
             this._memoFromHandle[register.from.handle] = [];
-        } else if (this._memoFromHandle[register.from.handle].find(indexed => indexed.id == register.id)) {
+        } else if (this._memoFromHandle[register.from.handle].find(indexed => indexed.id === register.id)) {
             return true;
         }
         
@@ -391,14 +391,14 @@ export default class Memo extends Behavior {
     }
     
     indexFromUserid(register) {
-        if (!register || !register.id || !register.from || !register.from.env || !register.from.userid) return false;
+        if (!register || !register.id || !register.from || !register.from.env || !register.from.userid) { return false; }
 
         let envindex = this._memoFromUserid[register.from.env];
-        if (!envindex) envindex = this._memoFromUserid[register.from.env] = {};
+        if (!envindex) { envindex = this._memoFromUserid[register.from.env] = {}; }
         
         if (!envindex[register.from.userid]) {
             envindex[register.from.userid] = [];
-        } else if (envindex[register.from.userid].find(indexed => indexed.id == register.id)) {
+        } else if (envindex[register.from.userid].find(indexed => indexed.id === register.id)) {
             return true;
         }
         
@@ -408,16 +408,16 @@ export default class Memo extends Behavior {
     }
     
     indexToHandle(register) {
-        if (!register || !register.id || !register.to || !register.to.length) return false;
+        if (!register || !register.id || !register.to || !register.to.length) { return false; }
 
         let succ = 0;
 
-        for (let recipient of register.to) {
-            if (!recipient.handle) continue;
+        for (const recipient of register.to) {
+            if (!recipient.handle) { continue; }
         
             if (!this._memoToHandle[recipient.handle]) {
                 this._memoToHandle[recipient.handle] = [];
-            } else if (this._memoToHandle[recipient.handle].find(indexed => indexed.id == register.id)) {
+            } else if (this._memoToHandle[recipient.handle].find(indexed => indexed.id === register.id)) {
                 continue;
             }
         
@@ -430,22 +430,22 @@ export default class Memo extends Behavior {
     }
     
     indexToDisplay(register) {
-        if (!register || !register.id || !register.to || !register.to.length) return false;
+        if (!register || !register.id || !register.to || !register.to.length) { return false; }
 
         let succ = 0;
 
-        for (let recipient of register.to) {
+        for (const recipient of register.to) {
         
             let envindex = this._memoToDisplay[recipient.env];
-            if (!envindex) envindex = this._memoToDisplay[recipient.env] = {};
+            if (!envindex) { envindex = this._memoToDisplay[recipient.env] = {}; }
             
             let lcdisplay = recipient.display;
-            if (!lcdisplay) continue;
+            if (!lcdisplay) { continue; }
             lcdisplay = lcdisplay.toLowerCase();
             
             if (!envindex[lcdisplay]) {
                 envindex[lcdisplay] = [];
-            } else if (envindex[lcdisplay].find(indexed => indexed.id == register.id)) {
+            } else if (envindex[lcdisplay].find(indexed => indexed.id === register.id)) {
                 continue;
             }
             
@@ -458,18 +458,18 @@ export default class Memo extends Behavior {
     }
     
     indexToUserid(register) {
-        if (!register || !register.id || !register.to || !register.to.length) return false;
+        if (!register || !register.id || !register.to || !register.to.length) { return false; }
 
         let succ = 0;
 
-        for (let recipient of register.to) {
+        for (const recipient of register.to) {
 
             let envindex = this._memoToUserid[recipient.env];
-            if (!envindex) envindex = this._memoToUserid[recipient.env] = {};
+            if (!envindex) { envindex = this._memoToUserid[recipient.env] = {}; }
             
             if (!envindex[recipient.userid]) {
                 envindex[recipient.userid] = [];
-            } else if (envindex[recipient.userid].find(indexed => indexed.id == register.id)) {
+            } else if (envindex[recipient.userid].find(indexed => indexed.id === register.id)) {
                 continue;
             }
             
@@ -482,34 +482,34 @@ export default class Memo extends Behavior {
     }
     
     removeFromIndices(register) {
-        if (!register || !register.id) return false;
+        if (!register || !register.id) { return false; }
         
         if (register.from && register.from.handle && this._memoFromHandle[register.from.handle]) {
-            this._memoFromHandle[register.from.handle] = this._memoFromHandle[register.from.handle].filter((indexed) => (indexed.id != register.id));
+            this._memoFromHandle[register.from.handle] = this._memoFromHandle[register.from.handle].filter((indexed) => (indexed.id !== register.id));
         }
         
         if (register.from && register.from.env && register.from.userid && this._memoFromUserid[register.from.env] && this._memoFromUserid[register.from.env][register.from.userid]) {
             this._memoFromUserid[register.from.env][register.from.userid]
-                    = this._memoFromUserid[register.from.env][register.from.userid].filter((indexed) => (indexed.id != register.id));
+                    = this._memoFromUserid[register.from.env][register.from.userid].filter((indexed) => (indexed.id !== register.id));
         }
         
         if (register.to && register.to.length) {
-            for (let recipient of register.to) {
+            for (const recipient of register.to) {
                 
                 if (recipient.handle && this._memoToHandle[recipient.handle]) {
-                    this._memoToHandle[recipient.handle] = this._memoToHandle[recipient.handle].filter((indexed) => (indexed.id != register.id));
+                    this._memoToHandle[recipient.handle] = this._memoToHandle[recipient.handle].filter((indexed) => (indexed.id !== register.id));
                 }
                 
                 let lcdisplay = recipient.display;
                 if (lcdisplay) {
                     lcdisplay = lcdisplay.toLowerCase();
                     if (recipient.env && this._memoToDisplay[recipient.env] && this._memoToDisplay[recipient.env][lcdisplay]) {
-                        this._memoToDisplay[recipient.env][lcdisplay] = this._memoToDisplay[recipient.env][lcdisplay].filter((indexed) => (indexed.id != register.id));
+                        this._memoToDisplay[recipient.env][lcdisplay] = this._memoToDisplay[recipient.env][lcdisplay].filter((indexed) => (indexed.id !== register.id));
                     }
                 }
                 
                 if (recipient.env && recipient.userid && this._memoToUserid[recipient.env] && this._memoToUserid[recipient.env][recipient.userid]) {
-                    this._memoToUserid[recipient.env][recipient.userid] = this._memoToUserid[recipient.env][recipient.userid].filter((indexed) => (indexed.id != register.id));
+                    this._memoToUserid[recipient.env][recipient.userid] = this._memoToUserid[recipient.env][recipient.userid].filter((indexed) => (indexed.id !== register.id));
                 }
                 
             }
@@ -522,7 +522,7 @@ export default class Memo extends Behavior {
     //Descriptor parser - Input is "[<delay>] [{env}] (=handle|[+]displayname|[+]id) [& ...] message ...", return {delay: seconds, to: [{env, handle, display, userid, auth}, ...], message}
     
     async parseDescriptor(currentenv, descriptor) {
-        let result = {
+        const result = {
             delay: 0,
             to: [],
             message: null
@@ -539,10 +539,10 @@ export default class Memo extends Behavior {
                 result.delay = parseInt(parts[5]) + (parseInt(parts[4])||0) * 60 + (parseInt(parts[3])||0) * 3600;
             } else {
                 parts = delaydescriptor.replace(/ /g, "").match(/(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s?)?/);
-                if (parts[8]) result.delay = parts[8];
-                if (parts[6]) result.delay += parts[6] * 60;
-                if (parts[4]) result.delay += parts[4] * 3600;
-                if (parts[2]) result.delay += parts[2] * 86400;
+                if (parts[8]) { result.delay = parts[8]; }
+                if (parts[6]) { result.delay += parts[6] * 60; }
+                if (parts[4]) { result.delay += parts[4] * 3600; }
+                if (parts[2]) { result.delay += parts[2] * 86400; }
             }
         
             descriptor.shift();
@@ -555,7 +555,7 @@ export default class Memo extends Behavior {
             let env = currentenv;
             let recipient = descriptor.shift();
         
-            let checkenv = recipient.match(/^\{(.*)\}$/);
+            const checkenv = recipient.match(/^\{(.*)\}$/);
             if (checkenv) {
                 env = (this._envExists(checkenv[1]) ? checkenv[1] : null);
                 recipient = descriptor.shift();
@@ -565,12 +565,12 @@ export default class Memo extends Behavior {
                 return {error: 1};
             }
             
-            let checkhandle = /^=(.*)$/.exec(recipient);
+            const checkhandle = /^=(.*)$/.exec(recipient);
             if (checkhandle) {
                 //=handle
             
-                let handle = checkhandle[1];
-                if (!await this.be('Users').getUser(handle)) return {error: 2, subject: handle};
+                const handle = checkhandle[1];
+                if (!await this.be('Users').getUser(handle)) { return {error: 2, subject: handle}; }
                 
                 result.to.push({
                     env: env,
@@ -585,7 +585,7 @@ export default class Memo extends Behavior {
                 //+name_or_id
                 
                 let auth = false;
-                let checkauth = /^\+(.*)$/.exec(recipient);
+                const checkauth = /^\+(.*)$/.exec(recipient);
                 if (checkauth) {
                     auth = true;
                     recipient = checkauth[1];
@@ -595,10 +595,10 @@ export default class Memo extends Behavior {
                     recipient = recipient + ' ' + descriptor.shift();
                 }
                 
-                let m = recipient.match(/^"([^ ]* .*)"$/);
-                if (m) recipient = m[1];
+                const m = recipient.match(/^"([^ ]* .*)"$/);
+                if (m) { recipient = m[1]; }
                 
-                let item = {
+                const item = {
                     env: env,
                     handle: null,
                     display: null,
@@ -607,10 +607,10 @@ export default class Memo extends Behavior {
                     done: 0
                 };
                 
-                let envobj = this._envProxy(env);
+                const envobj = this._envProxy(env);
                 
-                let otherid = await envobj.displayNameToId(recipient);
-                let otherdisplay = await envobj.idToDisplayName(recipient);
+                const otherid = await envobj.displayNameToId(recipient);
+                const otherdisplay = await envobj.idToDisplayName(recipient);
                 
                 item.display = otherdisplay || recipient;
                 item.userid = otherid || recipient;
@@ -618,7 +618,7 @@ export default class Memo extends Behavior {
                 result.to.push(item);
             }
             
-            if (descriptor[0] != "&") break;
+            if (descriptor[0] !== "&") { break; }
         
             descriptor.shift();
         }
@@ -633,10 +633,10 @@ export default class Memo extends Behavior {
     
     createOutbox(env, userid, handle) {
     
-        let outbox = {};
+        const outbox = {};
         
         if (this._memoFromHandle[handle]) {
-            for (let register of this._memoFromHandle[handle]) {
+            for (const register of this._memoFromHandle[handle]) {
                 if (register.to.filter((recipient) => !recipient.done).length) {
                     outbox[register.id] = register;
                 }
@@ -644,7 +644,7 @@ export default class Memo extends Behavior {
         }
         
         if (this._memoFromUserid[env] && this._memoFromUserid[env][userid]) {
-            for (let register of this._memoFromUserid[env][userid]) {
+            for (const register of this._memoFromUserid[env][userid]) {
                 if (register.to.filter((recipient) => !recipient.done).length) {
                     outbox[register.id] = register;
                 }
@@ -658,18 +658,18 @@ export default class Memo extends Behavior {
     //Inbox generation and memo reception helpers
     
     getMatchingRecipients(register, env, userid, display, handle, isauth, notdone) {
-        if (!register) return [];
+        if (!register) { return []; }
 
-        let result = [];
+        const result = [];
 
-        for (let recipient of register.to) {
-            if (handle && recipient.handle == handle
+        for (const recipient of register.to) {
+            if (handle && recipient.handle === handle
                     && (!notdone || !recipient.done)) {
                 
                 result.push(recipient);
                 
-            } else if (env && recipient.env == env
-                    && (userid && recipient.userid == userid || display && recipient.display && recipient.display.toLowerCase() == display.toLowerCase())
+            } else if (env && recipient.env === env
+                    && (userid && recipient.userid === userid || display && recipient.display && recipient.display.toLowerCase() === display.toLowerCase())
                     && (isauth || !recipient.auth)
                     && (!notdone || !recipient.done)) {
                     
@@ -684,19 +684,19 @@ export default class Memo extends Behavior {
     
     createInbox(env, userid, display, handle, isauth, tscutoff) {
     
-        let tsthreshold = moment().unix() - tscutoff;
+        const tsthreshold = moment().unix() - tscutoff;
     
-        let inbox = {};
+        const inbox = {};
         
         if (this._memoToHandle[handle]) {
-            for (let register of this._memoToHandle[handle]) {
-                if (register.ts < tsthreshold) continue;
+            for (const register of this._memoToHandle[handle]) {
+                if (register.ts < tsthreshold) { continue; }
                 inbox[register.id] = register;
             }
         }
         
         if (this._memoToUserid[env] && this._memoToUserid[env][userid]) {
-            for (let register of this._memoToUserid[env][userid]) {
+            for (const register of this._memoToUserid[env][userid]) {
             
                 if (register.ts > tsthreshold && this.getMatchingRecipients(register, env, userid, display, handle, isauth).length) {
                     inbox[register.id] = register;
@@ -706,9 +706,9 @@ export default class Memo extends Behavior {
         }
         
         if (display) {
-            let lcdisplay = display.toLowerCase();
+            const lcdisplay = display.toLowerCase();
             if (this._memoToDisplay[env] && this._memoToDisplay[env][lcdisplay]) {
-                for (let register of this._memoToDisplay[env][lcdisplay]) {
+                for (const register of this._memoToDisplay[env][lcdisplay]) {
                 
                     if (register.ts < tsthreshold && this.getMatchingRecipients(register, env, userid, display, handle, isauth).length) {
                         inbox[register.id] = register;
@@ -727,7 +727,7 @@ export default class Memo extends Behavior {
     markMemoAsDelivered(register, env, userid, display, handle, isauth) {
         let changed = 0;
     
-        for (let recipient of this.getMatchingRecipients(register, env, userid, display, handle, isauth, true)) {
+        for (const recipient of this.getMatchingRecipients(register, env, userid, display, handle, isauth, true)) {
             changed += 1;
             recipient.done = moment().unix();
         }
@@ -736,7 +736,7 @@ export default class Memo extends Behavior {
     }
     
     async deliverMemo(register, envobj, targetid, channelid) {
-        let targetdisplay = await envobj.idToMention(targetid);
+        const targetdisplay = await envobj.idToMention(targetid);
         let delaypart = '';
         if (register.delay) {
             delaypart = ' (w/ ' + this.userFriendlyDelay(register.delay) + ' delay)';
@@ -754,48 +754,48 @@ export default class Memo extends Behavior {
     }
     
     async triggerMemoDelivery(env, authorid, channelid, strong) {
-        let handles = await this.be('Users').getHandlesById(env.name, authorid, true);
-        let display = await env.idToDisplayName(authorid);
-        let isauth = await env.idIsAuthenticated(authorid);
+        const handles = await this.be('Users').getHandlesById(env.name, authorid, true);
+        const display = await env.idToDisplayName(authorid);
+        const isauth = await env.idIsAuthenticated(authorid);
         let receive = {};
         
-        let now = moment().unix();
+        const now = moment().unix();
         
-        for (let handle of handles) {
-            if (!this._memoToHandle[handle]) continue;
-            for (let register of this._memoToHandle[handle]) {
-                if (register.strong && !strong) continue;
-                if (register.delay && now < register.ts + register.delay) continue;
-                if (!this.getMatchingRecipients(register, env.name, authorid, display, handle, true, true).length) continue;
+        for (const handle of handles) {
+            if (!this._memoToHandle[handle]) { continue; }
+            for (const register of this._memoToHandle[handle]) {
+                if (register.strong && !strong) { continue; }
+                if (register.delay && now < register.ts + register.delay) { continue; }
+                if (!this.getMatchingRecipients(register, env.name, authorid, display, handle, true, true).length) { continue; }
                 receive[register.id] = register;
             }
         }
         
         if (display) {
-            let lcdisplay = display.toLowerCase();
+            const lcdisplay = display.toLowerCase();
             if (this._memoToDisplay[env.name] && this._memoToDisplay[env.name][lcdisplay]) {
-                for (let register of this._memoToDisplay[env.name][lcdisplay]) {
-                    if (register.strong && !strong) continue;
-                    if (register.delay && now < register.ts + register.delay) continue;
-                    if (!this.getMatchingRecipients(register, env.name, authorid, display, null, isauth, true).length) continue;
+                for (const register of this._memoToDisplay[env.name][lcdisplay]) {
+                    if (register.strong && !strong) { continue; }
+                    if (register.delay && now < register.ts + register.delay) { continue; }
+                    if (!this.getMatchingRecipients(register, env.name, authorid, display, null, isauth, true).length) { continue; }
                     receive[register.id] = register;
                 }
             }
         }
         
         if (this._memoToUserid[env.name] && this._memoToUserid[env.name][authorid]) {
-            for (let register of this._memoToUserid[env.name][authorid]) {
-                if (register.strong && !strong) continue;
-                if (register.delay && now < register.ts + register.delay) continue;
-                if (!this.getMatchingRecipients(register, env.name, authorid, display, null, isauth, true).length) continue;
+            for (const register of this._memoToUserid[env.name][authorid]) {
+                if (register.strong && !strong) { continue; }
+                if (register.delay && now < register.ts + register.delay) { continue; }
+                if (!this.getMatchingRecipients(register, env.name, authorid, display, null, isauth, true).length) { continue; }
                 receive[register.id] = register;
             }
         }
         
         receive = this.objectValues(receive).sort((a, b) => (a.id - b.id));
         let changed = 0;
-        for (let register of receive) {
-            let deliveries = this.markMemoAsDelivered(register, env.name, authorid, display, handles[0], isauth);
+        for (const register of receive) {
+            const deliveries = this.markMemoAsDelivered(register, env.name, authorid, display, handles[0], isauth);
             if (deliveries) {
                 await this.deliverMemo(register, env, authorid, channelid);
                 this.log('Delivered message ' + register.id + ' to ' + authorid + ' on environment ' + env.name + ' and channel ' + channelid);
@@ -803,7 +803,7 @@ export default class Memo extends Behavior {
             }
         }
         
-        if (changed) this._memo.save();
+        if (changed) { this._memo.save(); }
     }
     
     

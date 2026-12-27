@@ -11,16 +11,16 @@ export default class PermissionDiscordRole extends PermissionProvider {
     }
     
     async permissionProvider({env, userid, permissions}) {
-        if (env.type != "Discord") return [];
+        if (env.type !== "Discord") { return []; }
 
-        let member = env.server.members.cache.get(userid);
-        if (!member) return [];
+        const member = env.server.members.cache.get(userid);
+        if (!member) { return []; }
 
-        let result = [];
+        const result = [];
     
-        for (let permission of permissions) {
-            let role = member.roles.cache.find(r => r.name == permission);
-            if (role) result.push(permission);
+        for (const permission of permissions) {
+            const role = member.roles.cache.find(r => r.name === permission);
+            if (role) { result.push(permission); }
         }
     
         return result;

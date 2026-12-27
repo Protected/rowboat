@@ -62,18 +62,18 @@ export default class DiscordPresenceTracker extends Behavior {
     }
 
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
-        let presenceUpdateHandler = (oldPresence, presence) => {
-            if (this.param("roleid") && !presence.member.roles.cache.get(this.param("roleid"))) return;
-            let now = moment().unix();
+        const presenceUpdateHandler = (oldPresence, presence) => {
+            if (this.param("roleid") && !presence.member.roles.cache.get(this.param("roleid"))) { return; }
+            const now = moment().unix();
 
-            for (let name of this.param("activities")) {
-                let oldActivity = (oldPresence ? this.presenceGetActivity(oldPresence, name) : null);
-                let activity = (presence ? this.presenceGetActivity(presence, name) : null);
+            for (const name of this.param("activities")) {
+                const oldActivity = (oldPresence ? this.presenceGetActivity(oldPresence, name) : null);
+                const activity = (presence ? this.presenceGetActivity(presence, name) : null);
 
-                if (!oldActivity && !activity) continue;
-                let info = this.actinfo(name);
+                if (!oldActivity && !activity) { continue; }
+                const info = this.actinfo(name);
 
                 if (!oldActivity && activity) {
                     if (!this.isPendingOffline(presence.userId, name)) {
@@ -96,13 +96,15 @@ export default class DiscordPresenceTracker extends Behavior {
         });
 
         this._timer = setInterval(async function () {
-            let now = moment().unix();
+            const now = moment().unix();
 
-            for (let userid in this._pendingoffline) {
+            for (const userid in this._pendingoffline) {
                 let member = null;
-                for (let name in this._pendingoffline[userid]) {
-                    if (this.isPendingOffline(userid, name, now)) continue;
-                    if (!member) member = await this.denv.server.members.fetch(userid);
+                for (const name in this._pendingoffline[userid]) {
+                    if (this.isPendingOffline(userid, name, now)) { continue; }
+                    if (!member) {
+                        member = await this.denv.server.members.fetch(userid);
+                    }
                     this.activityEnd(member, this.actinfo(name));
                     this.clearOffline(userid, name);
                 }
@@ -122,9 +124,9 @@ export default class DiscordPresenceTracker extends Behavior {
     }
 
     activityIs(activity, name) {
-        if (!activity || !name) return false;
-        for (let field in this.actinfo(name).filter) {
-            if (this.actinfo(name).filter[field] != activity[field]) {
+        if (!activity || !name) { return false; }
+        for (const field in this.actinfo(name).filter) {
+            if (this.actinfo(name).filter[field] !== activity[field]) {
                 return false;
             }
         }
@@ -132,8 +134,8 @@ export default class DiscordPresenceTracker extends Behavior {
     }
 
     presenceGetActivity(presence, name) {
-        if (!presence) return null;
-        for (let activity of presence.activities) {
+        if (!presence) { return null; }
+        for (const activity of presence.activities) {
             if (this.activityIs(activity, name)) {
                 return activity;
             }
@@ -142,8 +144,8 @@ export default class DiscordPresenceTracker extends Behavior {
     }
 
     scheduleOffline(userid, activityname, now) {
-        if (!userid || !activityname) return false;
-        if (!now) now = moment().unix();
+        if (!userid || !activityname) { return false; }
+        if (!now) { now = moment().unix(); }
         if (!this._pendingoffline[userid]) {
             this._pendingoffline[userid] = {};
         }
@@ -152,7 +154,7 @@ export default class DiscordPresenceTracker extends Behavior {
     }
 
     clearOffline(userid, activityname) {
-        if (!userid || !activityname || !this._pendingoffline[userid]) return false;
+        if (!userid || !activityname || !this._pendingoffline[userid]) { return false; }
         if (this._pendingoffline[userid][activityname]) {
             delete this._pendingoffline[userid][activityname];
         }
@@ -163,13 +165,13 @@ export default class DiscordPresenceTracker extends Behavior {
     }
 
     isPendingOffline(userid, activityname, now) {
-        if (!userid || !activityname || !this._pendingoffline[userid]) return false;
-        if (!now) now = moment().unix();
+        if (!userid || !activityname || !this._pendingoffline[userid]) { return false; }
+        if (!now) { now = moment().unix(); }
         return this._pendingoffline[userid][activityname] && now - this._pendingoffline[userid][activityname] < this.param("reconnecttolerance");
     }
     
     activityStart(member, info, activity) {
-        let embed = new EmbedBuilder();
+        const embed = new EmbedBuilder();
         
         if (!this.param("usewebhook")) {
             embed.setAuthor({name: member.displayName, iconURL: member.user.displayAvatarURL()});
@@ -182,13 +184,13 @@ export default class DiscordPresenceTracker extends Behavior {
             embed.setURL(activity.url);
         }
         
-        let image = activity.assets.largeImageURL() || activity.assets.smallImageURL();
+        const image = activity.assets.largeImageURL() || activity.assets.smallImageURL();
         if (image) {
             embed.setThumbnail(image);
         }
 
-        for (let field in info.fieldLabels) {
-            if (field == info.fieldTitle) continue;
+        for (const field in info.fieldLabels) {
+            if (field === info.fieldTitle) { continue; }
             embed.addFields({name: info.fieldLabels[field], value: activity[field]});
         }
 
@@ -202,7 +204,7 @@ export default class DiscordPresenceTracker extends Behavior {
     }
 
     activityUpdate(member, info, oldActivity, activity) {
-        let embed = new EmbedBuilder();
+        const embed = new EmbedBuilder();
         
         if (!this.param("usewebhook")) {
             embed.setAuthor({name: member.displayName, iconURL: member.user.displayAvatarURL()});
@@ -210,9 +212,9 @@ export default class DiscordPresenceTracker extends Behavior {
 
         embed.setColor(info.color);
 
-        let changes = [];
-        for (let field in info.fieldLabels) {
-            if (oldActivity[field] != activity[field]) {
+        const changes = [];
+        for (const field in info.fieldLabels) {
+            if (oldActivity[field] !== activity[field]) {
                 changes.push("**" + info.fieldLabels[field] + "**: " + oldActivity[field] + " ➡️ " + activity[field]);
             }
         }
@@ -228,7 +230,7 @@ export default class DiscordPresenceTracker extends Behavior {
     }
 
     activityEnd(member, info) {
-        let embed = new EmbedBuilder();
+        const embed = new EmbedBuilder();
         
         if (!this.param("usewebhook")) {
             embed.setAuthor({name: member.displayName, iconURL: member.user.displayAvatarURL()});

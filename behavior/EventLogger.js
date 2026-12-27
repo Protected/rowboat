@@ -47,20 +47,20 @@ export default class EventLogger extends Behavior {
     
     
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
 
         //Index channels
         
         this._logs = this.param('logs');
-        for (let log of this._logs) {
-            if (!log.outputFile || !log.outputFile.match(/\.log\]$/)) continue;
-            if (!log.channels || !log.channels.length) continue;
+        for (const log of this._logs) {
+            if (!log.outputFile || !log.outputFile.match(/\.log\]$/)) { continue; }
+            if (!log.channels || !log.channels.length) { continue; }
             
             log.logger = null;
             log.openPath = null;
             
-            for (let channel of log.channels) {
+            for (const channel of log.channels) {
                 if (!this._channels[channel]) {
                     this._channels[channel] = [];
                 }
@@ -84,7 +84,7 @@ export default class EventLogger extends Behavior {
             let filepattern = null;
             if (args.filepattern) {
                 filepattern = args.filepattern;
-                let m = filepattern.match(/^\/(.*)\/$/);
+                const m = filepattern.match(/^\/(.*)\/$/);
                 if (m) {
                     filepattern = m[1];
                 } else {
@@ -94,7 +94,7 @@ export default class EventLogger extends Behavior {
             }
             
             let pattern = args.pattern;
-            let m = pattern.match(/^\/(.*)\/$/);
+            const m = pattern.match(/^\/(.*)\/$/);
             if (m) {
                 pattern = m[1];
             } else {
@@ -102,34 +102,34 @@ export default class EventLogger extends Behavior {
             }
             
             let maxResults = this.param('maxResults');
-            if (args.results) maxResults = Math.min(maxResults, args.results);
+            if (args.results) { maxResults = Math.min(maxResults, args.results); }
         
             let results = 0;
         
-            for (let loginfo of this.getLogPaths(filepattern)) {
-                let logpath = loginfo[0];
-                let logname = loginfo[1];
+            for (const loginfo of this.getLogPaths(filepattern)) {
+                const logpath = loginfo[0];
+                const logname = loginfo[1];
 
                 let lines = "";
                 try {
-                    lines = cp.execSync('grep -E ' + escapeShell(pattern) + ' -- ' + escapeShell(logpath) + ' 2>/dev/null');
-                } catch (e) {}
+                    lines = cp.execFileSync('grep', ['-E', '--', pattern, logpath], {stdio: ['ignore', 'pipe', 'ignore']});
+                } catch (e) { /* Intentionally ignored. */ }
                 lines = lines.toString().split("\n").reverse();
 
-                for (let line of lines) {
-                    if (!line.trim()) continue;
+                for (const line of lines) {
+                    if (!line.trim()) { continue; }
                 
                     ep.reply(logname + ' ' + line);
                 
                     results += 1;
-                    if (maxResults && results >= maxResults) break;
+                    if (maxResults && results >= maxResults) { break; }
                 }
                     
-                if (maxResults && results >= maxResults) break;
+                if (maxResults && results >= maxResults) { break; }
             }
             
             if (results) {
-                ep.reply('Found ' + results + ' result' + (results != 1 ? 's' : '') + (results == maxResults ? ' (max)' : '') + '.');
+                ep.reply('Found ' + results + ' result' + (results !== 1 ? 's' : '') + (results === maxResults ? ' (max)' : '') + '.');
             } else {
                 ep.reply('Found nothing.');
             }
@@ -147,10 +147,10 @@ export default class EventLogger extends Behavior {
     //Write to log; call this from dependent modules to log custom events
     
     write(logchannel, message) {
-        if (!logchannel || !this._channels[logchannel]) return 0;
+        if (!logchannel || !this._channels[logchannel]) { return 0; }
         
         let writes = 0;
-        for (let log of this._channels[logchannel]) {
+        for (const log of this._channels[logchannel]) {
             
             if (!this.ready(log)) {
                 if (!log.warned) {
@@ -171,8 +171,8 @@ export default class EventLogger extends Behavior {
     //Write to log using a template and placeholder values
     
     templateWrite(logchannel, template, fields) {
-        if (!fields) fields = {};
-        if (!template) template = "";
+        if (!fields) { fields = {}; }
+        if (!template) { template = ""; }
         let message = template;
         
         message = message.replace(/%\(([^)]+)\)%/g, (match, format) => {
@@ -180,7 +180,7 @@ export default class EventLogger extends Behavior {
         });
         
         message = message.replace(/%([^%]+)%/g, (match, placeholder) => {
-            if (fields[placeholder]) return fields[placeholder];
+            if (fields[placeholder]) { return fields[placeholder]; }
             return "";
         });
         
@@ -191,10 +191,10 @@ export default class EventLogger extends Behavior {
     //Write to log using a template informally defined in this module's config; call from dependent modules if desired
     
     templateNameWrite(logchannel, templatename, fields) {
-        if (!templatename) return false;
+        if (!templatename) { return false; }
         
-        let param = 'template' + templatename.charAt(0).toUpperCase() + templatename.slice(1);
-        if (!this.param(param)) return false;
+        const param = 'template' + templatename.charAt(0).toUpperCase() + templatename.slice(1);
+        if (!this.param(param)) { return false; }
         
         return this.templateWrite(logchannel, this.param(param), fields);
     }
@@ -208,12 +208,12 @@ export default class EventLogger extends Behavior {
     
     
     onPart(env, authorid, channelid, rawobj) {
-        let reason = rawobj.reason;
+        const reason = rawobj.reason;
         let reasonstr = null;
-        if (typeof reason == "object") {
+        if (typeof reason === "object") {
             reasonstr = reason[0];
-            if (reason[2]) reasonstr += ' by ' + reason[2];
-            if (reason[1]) reasonstr += ' (' + reason[1] + ')';
+            if (reason[2]) { reasonstr += ' by ' + reason[2]; }
+            if (reason[1]) { reasonstr += ' (' + reason[1] + ')'; }
         }
         this.templateWrite("part", this.param("templatePart"), {env: env.name, userid: authorid, user: env.idToDisplayName(authorid), channelid: channelid, channel: env.channelIdToDisplayName(channelid), reason: reasonstr});
     }
@@ -221,8 +221,8 @@ export default class EventLogger extends Behavior {
     
     onMessage(env, type, message, authorid, channelid, rawobj) {
         let channel = 'default';
-        if (type == "regular" || type == "action") channel = 'public';
-        if (type == "private" || type == "privateaction") channel = 'private';
+        if (type === "regular" || type === "action") { channel = 'public'; }
+        if (type === "private" || type === "privateaction") { channel = 'private'; }
         this.templateWrite(channel, this.param("templateMessage"), {env: env.name, userid: authorid, user: env.idToDisplayName(authorid), channelid: channelid, channel: env.channelIdToDisplayName(channelid), type: type, message: env.normalizeFormatting(message)});
     }
     
@@ -230,10 +230,10 @@ export default class EventLogger extends Behavior {
     //Auxiliary - Open or reopen a logger
     
     ready(log) {
-        if (!log.outputFile) return false;
+        if (!log.outputFile) { return false; }
         
-        let desiredPath = this.param('basePath') + '/' + moment().format(log.outputFile);
-        if (!log.logger || log.openPath != desiredPath) {
+        const desiredPath = this.param('basePath') + '/' + moment().format(log.outputFile);
+        if (!log.logger || log.openPath !== desiredPath) {
             log.openPath = desiredPath;
             this.log('Log open: ' + desiredPath);
 
@@ -254,14 +254,14 @@ export default class EventLogger extends Behavior {
     //Auxiliary - List existing log files
     
     getLogPaths(filter) {
-        let result = [];
-        let paths = [this.param('basePath')];
-        let path;
-        while (path = paths.shift()) {
-            for (let file of fs.readdirSync(path)) {
-                if (file.match(/^\./)) continue;
-                let filepath = path + '/' + file;
-                if (filter && !filter.exec(filepath)) continue;
+        const result = [];
+        const paths = [this.param('basePath')];
+        while (paths.length) {
+            const path = paths.shift();
+            for (const file of fs.readdirSync(path)) {
+                if (file.match(/^\./)) { continue; }
+                const filepath = path + '/' + file;
+                if (filter && !filter.exec(filepath)) { continue; }
                 if (fs.statSync(filepath).isDirectory()) {
                     paths.push(filepath);
                 } else if (file.match(/\.log$/)) {

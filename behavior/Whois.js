@@ -37,7 +37,7 @@ export default class Whois extends Behavior {
     
     
     initialize(opt) {
-        if (!super.initialize(opt)) return false;
+        if (!super.initialize(opt)) { return false; }
 
       
         //Register callbacks
@@ -52,13 +52,13 @@ export default class Whois extends Behavior {
                 .then((result) => {
                     let display = ""
                     let excerpt = false;
-                    if (type == "private") {
+                    if (type === "private") {
                         display = result.data;
                     } else {
 
                         //Remove comments
-                        let prelines = [];
-                        for (let line of result.data.split("\n")) {
+                        const prelines = [];
+                        for (const line of result.data.split("\n")) {
                             if (!line.match(/^%/)) {
                                 prelines.push(line);
                             }
@@ -68,7 +68,7 @@ export default class Whois extends Behavior {
                         display = prelines.join("\n").substr(0, 2000);
 
                         let lines = display.split("\n");
-                        if (display.length != result.data.length) {
+                        if (display.length !== result.data.length) {
                             lines = lines.slice(0, lines.length - 1);
                         }
                         if (lines.length > 20) {
@@ -76,13 +76,13 @@ export default class Whois extends Behavior {
                         }
 
                         display = lines.join("\n").trim();
-                        if (display.length != result.data.length) {
+                        if (display.length !== result.data.length) {
                             excerpt = true;
                         }
                     }
 
                     ep.reply("**WHOIS lookup " + (excerpt ? "excerpt" : "result") + " for __" + args.string + "__** (" + moment.unix(result.ts).format(TSFORMAT) + ")");
-                    if (env.type == "Discord") display = "```\n" + display + "\n```";
+                    if (env.type === "Discord") { display = "```\n" + display + "\n```"; }
                     ep.reply(display);
 
                     this.log('Successful whois lookup for "' + args.string + '" (Requested by ' + userid + ')');
@@ -101,7 +101,7 @@ export default class Whois extends Behavior {
 
 
     lookup(query) {
-        let now = moment().unix();
+        const now = moment().unix();
 
         if (this._cache[query]) {
             if (this._cache[query].ts < now - this.param('expire')) {
