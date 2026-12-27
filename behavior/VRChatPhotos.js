@@ -102,7 +102,7 @@ export default class VRChatPhotos extends Behavior {
         const messageReactionAddHandler = async (messageReaction, user) => {
             if (user.id === this.denv.server.members.me.id) { return; }
 
-            if (this.photochan && messageReaction.message.channel.id === this.photochan.id) {
+            if (this.photochan && messageReaction.message.channelId === this.photochan.id) {
 
                 if (messageReaction.message.partial) { await messageReaction.message.fetch(); }
 
@@ -148,7 +148,7 @@ export default class VRChatPhotos extends Behavior {
 
             }
             
-            if (this.contestchan && messageReaction.message.channel.id === this.contestchan.id) {
+            if (this.contestchan && messageReaction.message.channelId === this.contestchan.id) {
 
                 if (messageReaction.message.partial) { await messageReaction.message.fetch(); }
 
@@ -192,6 +192,7 @@ export default class VRChatPhotos extends Behavior {
 
 
         const messageUpdateHandler = (oldMessage, message) => {
+            if (oldMessage.partial || message.partial) { return; }
             if (!this.messageHasPhotos(oldMessage) && this.messageHasPhotos(message)) {
                 this._index[message.id] = message;
             }

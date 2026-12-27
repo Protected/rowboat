@@ -101,7 +101,7 @@ export default class DiscordReactionRoles extends Behavior {
         const messageReactionAddHandler = async (messageReaction, user) => {
             if (user.id === this.denv.server.members.me.id) { return; }
 
-            const color = this.getGroupColorByMessage(messageReaction.message.channel.id, messageReaction.message.id);
+            const color = this.getGroupColorByMessage(messageReaction.message.channelId, messageReaction.message.id);
             if (!color) { return; }
 
             const emoji = this.emojiFromReaction(messageReaction);

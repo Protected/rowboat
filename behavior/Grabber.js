@@ -2,11 +2,11 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { readFile, rename, unlink } from 'node:fs/promises';
 import { Readable } from 'node:stream';
-import ytdl from '@distube/ytdl-core';
-import FFmpeg from 'fluent-ffmpeg';
+import { Ytdl, Quality } from '@distube/ytdl-core';
+import FFmpeg from 'ffmpeg-fluent/compat';
 import moment from 'moment';
 
-import { analyzeVolume } from './Grabber/loudness.js';
+import { analyzeVolume, resolveFfmpegPath } from './Grabber/loudness.js';
 
 import Behavior from '../src/Behavior.js';
 
@@ -113,7 +113,8 @@ export default class Grabber extends Behavior {
         this._scanTimer = null;
         this._downloads = 0;
         
-        this._cache = {};  //{url: {ongoinginfo: boolean, info, ongoing: boolean, data}} Temporary cache
+        this._cache = {};  //YouTube metadata and downloaded audio by URL
+        this._youtube = new Ytdl();
         
     }
     
@@ -124,9 +125,7 @@ export default class Grabber extends Behavior {
         const permAdmin = this.be('Users').defaultPermAdmin;
         const permMod =  this.be('Users').defaultPermMod;
 
-        if (this.param("ffmpegPath")) {
-            FFmpeg.setFfmpegPath(this.param("ffmpegPath"));
-        }
+        FFmpeg.setFfmpegPath(resolveFfmpegPath(this.param("ffmpegPath")));
 
         if (this.param("ffprobePath")) {
             FFmpeg.setFfprobePath(this.param("ffprobePath"));
@@ -1231,74 +1230,87 @@ export default class Grabber extends Behavior {
         }
     }
 
-    youtubeInfo(url) {
+    youtubeCache(url) {
         if (!this._cache[url]) {
             this._cache[url] = {
                 ongoinginfo: false,
                 info: null,
                 ongoing: false,
-                data: null
+                data: null,
+                infoPromise: null,
+                downloadPromise: null
             };
         }
-        if (this._cache[url].info) {
-            return Promise.resolve(this._cache[url].info);
-        } else {
-            this._cache[url].ongoinginfo = true;
-            return ytdl.getInfo(url)
+        return this._cache[url];
+    }
+
+    youtubeInfo(url) {
+        const cache = this.youtubeCache(url);
+        if (cache.info) { return Promise.resolve(cache.info); }
+        if (!cache.infoPromise) {
+            cache.ongoinginfo = true;
+            cache.infoPromise = this._youtube.getInfo(url)
                 .then((info) => {
-                    this._cache[url].info = info;
+                    cache.info = info;
                     return info;
                 })
-                .finally(()=> {
-                    this._cache[url].ongoinginfo = false;
+                .finally(() => {
+                    cache.ongoinginfo = false;
+                    cache.infoPromise = null;
                 });
         }
+        return cache.infoPromise;
     }
 
     async youtubeChapters(url) {
         const info = await this.youtubeInfo(url);
-        const chapters = info.videoDetails?.chapters || [];
-        for (let i = 0; i < chapters.length - 1; i++) {
-            chapters[i].end_time = chapters[i + 1].start_time;
-        }
-        if (chapters.length) {
-            chapters[chapters.length - 1].end_time = parseInt(info.videoDetails?.lengthSeconds);
-        }
-        return chapters;
+        const chapters = info.videoDetails.chapters || [];
+        return chapters.map((chapter, index) => ({
+            title: chapter.title,
+            start_time: chapter.startTime,
+            end_time: chapters[index + 1]?.startTime ?? info.videoDetails.lengthSeconds
+        }));
     }
 
     youtubeDownload(url) {
-        if (!this._cache[url]) {
-            this._cache[url] = {
-                ongoinginfo: false,
-                info: null,
-                ongoing: false,
-                data: null
+        const cache = this.youtubeCache(url);
+        if (cache.data) { return Readable.from([cache.data]); }
+        if (cache.downloadPromise) {
+            const pending = cache.downloadPromise;
+            return Readable.from((async function*() { yield await pending; })());
+        }
+        const stream = this._youtube.download(cache.info || url, {
+            quality: Quality.HighestAudio,
+            filter: {hasAudio: true, hasVideo: false}
+        });
+        cache.ongoing = true;
+        const chunks = [];
+        cache.downloadPromise = new Promise((resolve, reject) => {
+            let settled = false;
+            const fail = (error) => {
+                if (settled) { return; }
+                settled = true;
+                cache.ongoing = false;
+                cache.downloadPromise = null;
+                reject(error);
             };
-        }
-        if (this._cache[url].data) {
-            const stream = new Readable({});
-            stream.push(this._cache[url].data);
-            stream.push(null);
-            return stream;
-        } else if (!this._cache[url].ongoing) {
-            this._cache[url].ongoing = true;
-            this._cache[url].data = [];
-            const stream = ytdl(url, {filter: 'audioonly'});
-            stream.on("data", (data) => {
-                this._cache[url].data.push(data);
+            stream.on('data', chunk => chunks.push(chunk));
+            stream.once('end', () => {
+                if (settled) { return; }
+                settled = true;
+                cache.data = Buffer.concat(chunks);
+                cache.ongoing = false;
+                cache.downloadPromise = null;
+                resolve(cache.data);
             });
-
-            stream.on("end", () => {
-                this._cache[url].data = Buffer.concat(this._cache[url].data);
-                this._cache[url].ongoing = false;
+            stream.once('error', fail);
+            stream.once('close', () => {
+                if (!settled) { fail(new Error('YouTube download closed before completion.')); }
             });
-
-            stream.on("error", () => {
-                this._cache[url].ongoing = false;
-            });
-            return stream;
-        }
+        });
+        // The first reader consumes the stream directly, so it may have no waiting reader.
+        cache.downloadPromise.catch(() => {});
+        return stream;
     }
     
     async grabFromYoutube(mp, url, messageObj, callbacks, readOnly) {
@@ -1310,8 +1322,8 @@ export default class Grabber extends Behavior {
         this.youtubeInfo(url)
             .then((info) => {
             
-                const videoId = info.videoDetails.videoId || info.player_response.videoDetails.videoId;
-                const length = info.videoDetails.lengthSeconds || info.player_response.videoDetails.lengthSeconds || 0;
+                const videoId = info.videoDetails.id;
+                const length = info.videoDetails.lengthSeconds;
                 
                 if (mp.interval && mp.interval[1] > length) {
                     mp.interval[1] = length;
@@ -1330,19 +1342,16 @@ export default class Grabber extends Behavior {
                 }
                 
                 const keywords = [];
-                if (typeof info.videoDetails?.keywords === "object") {
-                    for (const keyword of info.videoDetails.keywords) {
-                        keywords.push(keyword);
-                    }
+                for (const keyword of info.videoDetails.keywords || []) {
+                    keywords.push(keyword);
                 }
-                for (const dkeyword of mp.info.keywords) {
+                for (const dkeyword of mp.info.keywords || []) {
                     keywords.push(dkeyword);
                 }
                 
-                let loudness = null;
-                if (typeof info.player_response?.playerConfig?.audioConfig === "object") {
-                    loudness = parseFloat(info.player_response.playerConfig.audioConfig.perceptualLoudnessDb);
-                }
+                const rawLoudness = info.playerResponse?.playerConfig?.audioConfig?.perceptualLoudnessDb
+                    ?? info.formats?.find(format => format.hasAudio && Number.isFinite(format.loudnessDb))?.loudnessDb;
+                const loudness = rawLoudness !== null && rawLoudness !== undefined && Number.isFinite(Number(rawLoudness)) ? Number(rawLoudness) : null;
                 
                 this.log('Grabbing from youtube: ' + url);
                 this._downloads += 1;
@@ -1726,7 +1735,7 @@ export default class Grabber extends Behavior {
         
         await rename(temppath, realpath);
 
-        const { mean_volume } = await analyzeVolume(realpath);
+        const { mean_volume } = await analyzeVolume(realpath, this.param('ffmpegPath'));
         entry.loudness = mean_volume;
         
         //If this was a regrab, recover previous metadata, otherwise...
@@ -2235,7 +2244,7 @@ export default class Grabber extends Behavior {
     queueAnalyze(song, callbacks) {
         this._scanQueue.push(["Analyze", function() {
             this.log('Analyzing ' + song.hash);
-            analyzeVolume(this.songPathByHash(song.hash))
+            analyzeVolume(this.songPathByHash(song.hash), this.param('ffmpegPath'))
                 .then(({mean_volume}) => {
                     this._index[song.hash].loudness = mean_volume;
                     this._index.save();

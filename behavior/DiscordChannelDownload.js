@@ -77,8 +77,11 @@ export default class DiscordChannelDownload extends Behavior {
         //# Register callbacks for cache updates
 
         const messageUpdateHandler = async (oldMessage, message) => {
-            
-            const channelid = message.channel.id;
+            if (message.partial) {
+                try { message = await message.fetch(); } catch { return; }
+            }
+            const channelid = message.channelId;
+            if (!channelid) { return; }
             await this.updateLatestCached(channelid);
 
             if (this._latestCached[channelid] && message.createdTimestamp / 1000 < this._latestCached[channelid]) {
@@ -90,7 +93,8 @@ export default class DiscordChannelDownload extends Behavior {
         
         const messageDeleteHandler = async (message) => {
 
-            const channelid = message.channel.id;
+            const channelid = message.channelId;
+            if (!channelid) { return; }
             await this.updateLatestCached(channelid);
 
             if (this._latestCached[channelid] && message.createdTimestamp / 1000 < this._latestCached[channelid]) {

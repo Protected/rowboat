@@ -89,7 +89,7 @@ export default class EnvDiscord extends Environment {
                 }
                 
                 this._localClient.on("messageCreate", (message) => {
-                    if (message.author.id === client.user.id) { return; }
+                    if (!message.author || !message.channel || message.author.id === client.user.id) { return; }
                     
                     let type = "regular";
                     let channelid = message.channel.id;
@@ -99,7 +99,7 @@ export default class EnvDiscord extends Environment {
                         type = "private";
                         channelid = message.author.id;
                     } else {
-                        if (message.channel.guild.id !== this._server.id) { return; }
+                        if (message.channel.guild?.id !== this._server?.id) { return; }
                     }
 
                     this.emit('message', this, type, message.content, message.author.id, channelid, message);
@@ -168,14 +168,14 @@ export default class EnvDiscord extends Environment {
                     //Roles
                     
                     had = {};
-                    for (const role of oldMember.roles.cache) {
+                    for (const role of oldMember.roles.cache.values()) {
                         had[role.id] = role;
                     }
                     
                     const toget = [];
                     const tolose = [];
                     
-                    for (const role of newMember.roles.cache) {
+                    for (const role of newMember.roles.cache.values()) {
                         if (!had[role.id]) {
                             toget.push(role);
                         } else {
@@ -200,7 +200,7 @@ export default class EnvDiscord extends Environment {
                 this._localClient.on("presenceUpdate", (oldPresence, newPresence) => {
                     let reason = null;
 
-                    if (!oldPresence) { return; }
+                    if (!oldPresence || !newPresence || newPresence.guild?.id !== this._server?.id) { return; }
 
                     if (oldPresence.status === "offline" && newPresence.status !== "offline") {
                         reason = "join";
@@ -210,7 +210,7 @@ export default class EnvDiscord extends Environment {
                     }
                     if (!reason) { return; }
                     
-                    const member = this._server.members.cache.get(newPresence.userID);
+                    const member = this._server.members.cache.get(newPresence.userId);
                     if (!member) { return; }
                     const chans = this.findAccessChannels(member);
                     

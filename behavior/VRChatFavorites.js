@@ -94,7 +94,7 @@ export default class VRChatFavorites extends Behavior {
             if (user.id === this.denv.server.members.me.id) { return; }
 
             //Delete favorites
-            if (this.pinnedchan && messageReaction.message.channel.id === this.pinnedchan.id) {
+            if (this.pinnedchan && messageReaction.message.channelId === this.pinnedchan.id) {
 
                 if (messageReaction.message.partial) { await messageReaction.message.fetch(); }
 

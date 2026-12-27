@@ -873,7 +873,7 @@ export default class DiscordReactionChannels extends Behavior {
 
     isEmbedMessage(message) {
         const data = this.getEmbedMessage();
-        return data && message && data.channel === message.channel.id && data.message === message.id;
+        return data && message && data.channel === message.channelId && data.message === message.id;
     }
 
     channelLabel(channel) {

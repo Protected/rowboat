@@ -94,14 +94,14 @@ export default class EmbyPartyBridge extends Behavior {
 
 
         const messageHandler = (env, type, message, authorid, channelid, messageObject) => {
-            if (type !== "regular" || messageObject.webhookId) { return; }
+            if (type !== "regular" || messageObject.webhookId || !messageObject.author) { return; }
 
             const parties = this.linkedPartiesByChannelId(channelid);
             if (!parties.length) { return; }
 
             const payload = {
-                Name: messageObject.member.displayName,
-                AvatarUrl: messageObject.member.displayAvatarURL({extension: "png", size: 64}),
+                Name: messageObject.member?.displayName ?? messageObject.author.displayName,
+                AvatarUrl: (messageObject.member ?? messageObject.author).displayAvatarURL({extension: "png", size: 64}),
                 Message: messageObject.cleanContent
             };
 

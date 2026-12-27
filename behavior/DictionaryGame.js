@@ -488,7 +488,7 @@ export default class DictionaryGame extends Behavior {
     prepareDb() {
         return new Promise((resolve, reject) => {
             const db = new sqlite3.Database(
-                this.dataPath() + this.params('datafile'),
+                this.dataPath() + this.param('datafile'),
                 sqlite3.OPEN_READWRITE | sqlite3.OPEN_CREATE,
                 (err) => {
                     if (err) {
@@ -532,7 +532,7 @@ export default class DictionaryGame extends Behavior {
             params['$right' + i] = maps[i].right;
         }
         return new Promise((resolve, reject) => {
-            if (!this._db) { reject('Database connection not found.'); }
+            if (!this._db) { reject('Database connection not found.'); return; }
             this._db.run(`
                 INSERT INTO dictionary (envname, userid, language, category, left, right)
                 VALUES ${values.join(', ')}

@@ -92,8 +92,9 @@ export default class BridgeDiscordIRC extends Behavior {
         
         this.discord.on('connected', (env) => {
             env.client.on('messageUpdate', (oldMessage, newMessage) => {
+                if (oldMessage.partial || newMessage.partial || !oldMessage.author || !oldMessage.channel) { return; }
                 if (oldMessage.channel.type === ChannelType.DM) { return; }
-                if (oldMessage.channel.guild.id !== env.server.id) { return; }
+                if (oldMessage.channel.guild?.id !== env.server.id) { return; }
                 if (this.param('discordBlacklist').indexOf(oldMessage.channel.id) > -1) { return; }
                 if (oldMessage.content === newMessage.content) { return; }
                 
@@ -164,7 +165,7 @@ export default class BridgeDiscordIRC extends Behavior {
         
         const roles = [...env.server.roles.cache.values()].sort((a, b) => (b.position - a.position));
         for (const role of roles) {
-            if (rawobject.member.roles.cache.get(role.id)) {
+            if (rawobject.member?.roles.cache.get(role.id)) {
                 authorname = "" + this.closestTtyColor(role.hexColor) + authorname + "";
                 break;
             }
@@ -211,7 +212,7 @@ export default class BridgeDiscordIRC extends Behavior {
         
         const roles = [...env.server.roles.cache.values()].sort((a, b) => (b.position - a.position));
         for (const role of roles) {
-            if (oldMessage.member.roles.cache.get(role.id)) {
+            if (oldMessage.member?.roles.cache.get(role.id)) {
                 authorname = "" + this.closestTtyColor(role.hexColor) + authorname + "";
                 break;
             }

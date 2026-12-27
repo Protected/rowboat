@@ -118,7 +118,7 @@ export default new class DiscordClient extends AsyncEventEmitter {
         }
 
         const self = this;
-        this._realClient.once('ready', () => {
+        this._realClient.once(Events.ClientReady, () => {
             this._carrier = setInterval(() => {
                 self.deliverMsgs.apply(self, null);
             }, this._sendDelay);
@@ -255,9 +255,9 @@ export default new class DiscordClient extends AsyncEventEmitter {
                 i = outboxToPackage(pack, entry, i, this._outbox[i]);
             } else if (now - this._outbox[i].ts > EXPIRE_QUEUED_MESSAGE * 1000) {
                 //If the message failed to be packaged for delivery on time, discard it
-                this._outbox.splice(i, 1);
+                const expired = this._outbox.splice(i, 1)[0];
                 i -= 1;
-                this._outbox[i].reject("Expired in queue.");
+                expired.reject("Expired in queue.");
             }
         }
         
@@ -304,7 +304,7 @@ export default new class DiscordClient extends AsyncEventEmitter {
             const notifyEnvironments = [];
             for (const name in this._environments) {
                 const env = this._environments[name];
-                if (env.param('server') === pack.targetchan.guild.id) {
+                if (env.param('server') === pack.targetchan.guild?.id) {
                     notifyEnvironments.push(env);
                 }
             }
