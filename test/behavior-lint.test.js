@@ -9,6 +9,15 @@ import Users from '../behavior/Users.js';
 import Radio from '../behavior/Radio.js';
 import Memo from '../behavior/Memo.js';
 import VRChatGroups from '../behavior/VRChatGroups.js';
+import { encodeForm } from '../src/Behavior.js';
+
+test('form encoding preserves repeated fields and legacy escaping', () => {
+    assert.equal(
+        encodeForm({a: " !'()*~+/%", b: [null, undefined, 1, true, {}, 1n]}),
+        "a=%20!'()*~%2B%2F%25&b=&b=&b=1&b=true&b=&b=1"
+    );
+    assert.equal(encodeForm({empty: [], invalid: Infinity}), 'invalid=');
+});
 
 test('permission providers run concurrently', async () => {
     const users = Object.create(Users.prototype);

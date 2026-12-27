@@ -1,6 +1,6 @@
 import moment from 'moment';
 import { ExactNumber as N, log, log10, pow as exactPow } from 'exactnumber';
-import { randomInt } from 'crypto';
+import { randomInt } from 'node:crypto';
 import emoji from 'emoji-toolkit';
 import { ActivityType, ChannelType } from 'discord.js';
 import prism from 'prism-media';
@@ -1033,9 +1033,9 @@ export default class Radio extends Behavior {
                     let mode = true;
                     curcandidate = curcandidate.trimLeft().trimRight();
                     if (!curcandidate) { continue; }
-                    if (curcandidate.substr(0, 1) === '-') { mode = false; }
-                    if (curcandidate.substr(0, 1) === '-' || curcandidate.substr(0, 1) === '+') {
-                        curcandidate = curcandidate.substr(1);
+                    if (curcandidate.slice(0, 1) === '-') { mode = false; }
+                    if (curcandidate.slice(0, 1) === '-' || curcandidate.slice(0, 1) === '+') {
+                        curcandidate = curcandidate.slice(1);
                     }
 
                     let targetid = values[index];

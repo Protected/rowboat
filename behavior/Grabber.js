@@ -1,7 +1,7 @@
-import fs from 'fs';
-import crypto from 'crypto';
-import { promisify } from 'util';
-import { Readable } from 'stream';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import { readFile, rename, unlink } from 'node:fs/promises';
+import { Readable } from 'node:stream';
 import ytdl from '@distube/ytdl-core';
 import FFmpeg from 'fluent-ffmpeg';
 import moment from 'moment';
@@ -1654,7 +1654,7 @@ export default class Grabber extends Behavior {
     async persistTempDownload(temppath, originalname, mp, info, messageObj, callbacks, readOnly) {
         
         //Compute hash
-        const data = await promisify(fs.readFile)(temppath);
+        const data = await readFile(temppath);
             
         const hash = crypto.createHash('md5').update(data).digest('hex');
         const realpath = this.param('downloadPath') + '/' + hash + '.' + mp.info.format;
@@ -1724,7 +1724,7 @@ export default class Grabber extends Behavior {
         tweak = Math.max(tweak, this.param("loudCustomTweak") * -1);
         entry.tweak = tweak;
         
-        await promisify(fs.rename)(temppath, realpath);
+        await rename(temppath, realpath);
 
         const { mean_volume } = await analyzeVolume(realpath);
         entry.loudness = mean_volume;
@@ -2002,17 +2002,17 @@ export default class Grabber extends Behavior {
             });
             
             stream.on('finish', async () => {
-                const data = await promisify(fs.readFile)(temppath);
+                const data = await readFile(temppath);
                 if (!data) { throw "Converted file is empty."; }
                     
                 const hash = crypto.createHash('md5').update(data).digest('hex');
                 const newpath = this.param('downloadPath') + '/' + hash + '.' + format;
 
-                await promisify(fs.rename)(temppath, newpath);
+                await rename(temppath, newpath);
                 this._usage += fs.statSync(newpath).size;
 
                 this._usage -= fs.statSync(oldpath).size;
-                await promisify(fs.unlink)(oldpath);
+                await unlink(oldpath);
                 
                 const newsong = Object.assign({}, song);
                 newsong.format = format;

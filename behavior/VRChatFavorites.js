@@ -1,6 +1,6 @@
 import { AttachmentBuilder, EmbedBuilder } from 'discord.js';
-import { randomInt } from 'crypto';
-import fs from 'fs';
+import { randomInt } from 'node:crypto';
+import fs from 'node:fs';
 import moment from 'moment';
 import jszip from 'jszip';
 

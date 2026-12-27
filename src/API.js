@@ -5,8 +5,8 @@
 
 import express from 'express';
 import helmet from 'helmet';
-import http from 'http';
-import https from 'https';
+import http from 'node:http';
+import https from 'node:https';
 
 const router = express();
 router.use(helmet());
@@ -102,7 +102,7 @@ export function localModule(mod) {
         
         if (desc.set) {
             //Setter converted into function setProp because setters can't be asynchronous.
-            Object.defineProperty(promiseproxy, 'set' + prop[0].toUpperCase() + prop.substr(1), {
+            Object.defineProperty(promiseproxy, 'set' + prop[0].toUpperCase() + prop.slice(1), {
                 writable: false,
                 value: function(value) {
                     mod[prop] = value;
@@ -185,7 +185,7 @@ export function remoteModule(mod, baseurl) {
         
         if (desc.set) {
             //Setter converted into function setProp because setters can't be asynchronous.
-            Object.defineProperty(promiseproxy, 'set' + prop[0].toUpperCase() + prop.substr(1), {
+            Object.defineProperty(promiseproxy, 'set' + prop[0].toUpperCase() + prop.slice(1), {
                 writable: false,
                 value: function(value) {
                     return jsonrequest(baseurl + '/' + mod.name + '/' + prop, 'PUT', value);

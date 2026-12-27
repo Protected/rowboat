@@ -1,5 +1,5 @@
 import emoji from 'emoji-toolkit';
-import { randomInt } from 'crypto';
+import { randomInt } from 'node:crypto';
 
 import Behavior from '../src/Behavior.js';
 

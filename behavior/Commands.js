@@ -570,10 +570,10 @@ export default class Commands extends Behavior {
         let command = null;
         let cmdwords = 0;
         
-        const cmdline = message.substr(prefix.length);
+        const cmdline = message.slice(prefix.length);
         for (const commandid in this._index) {
             if (cmdline.toLowerCase().indexOf(commandid) !== 0) { continue; }
-            if (cmdline.length !== commandid.length && cmdline.substr(commandid.length, 1) !== ' ') { continue; }
+            if (cmdline.length !== commandid.length && cmdline.slice(commandid.length, commandid.length + 1) !== ' ') { continue; }
             const thesewords = commandid.split(' ').length;
             if (thesewords > cmdwords) {
                 command = commandid;
@@ -640,7 +640,7 @@ export default class Commands extends Behavior {
         
         let targetmod = null;
         if (args[0] && args[0].match(/^\|.+\|$/)) {
-            targetmod = args[0].substr(1, args[0].length - 2);
+            targetmod = args[0].slice(1, args[0].length - 1);
             args.splice(0, 1);
         }
 

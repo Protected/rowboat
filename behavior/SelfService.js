@@ -1,4 +1,4 @@
-import { randomInt } from 'crypto';
+import { randomInt } from 'node:crypto';
 import moment from 'moment';
 import md5 from 'js-md5';
 

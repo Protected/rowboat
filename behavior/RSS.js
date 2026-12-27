@@ -638,7 +638,7 @@ export default class RSS extends Behavior {
 
                 let description = striptags(entry.description.split("\n").map((item) => item.trim()).join("\n").replace(/\n+/g, "\n"), [], " ");
                 if (description.length > 2048) {
-                    description = description.substr(0, 2044) + "...";
+                    description = description.slice(0, 2044) + "...";
                 }
                 if (description) {
                     msg.setDescription(description);

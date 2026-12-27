@@ -1,6 +1,6 @@
 //WARNING: This behavior stores environment names. Renaming an environment with dynamic commands will break the stored commands.
 
-import { randomInt } from 'crypto';
+import { randomInt } from 'node:crypto';
 
 import Behavior from '../src/Behavior.js';
 

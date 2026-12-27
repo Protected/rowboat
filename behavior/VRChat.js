@@ -1,5 +1,5 @@
 import moment from 'moment';
-import crypto from 'crypto';
+import crypto from 'node:crypto';
 import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, PermissionsBitField } from 'discord.js';
 import WebSocket from 'ws';
 import Imap from 'imap';

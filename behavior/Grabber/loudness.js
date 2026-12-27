@@ -1,5 +1,5 @@
 import ffmpeg from 'ffmpeg-static';
-import cp from 'child_process';
+import cp from 'node:child_process';
 
 export function analyzeVolume(audiofile) {
     return new Promise((resolve, reject) => {

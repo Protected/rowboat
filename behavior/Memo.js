@@ -237,7 +237,7 @@ export default class Memo extends Behavior {
                 if (outbox.length) {
                     for (const register of outbox) {
                         const delivered = register.to.filter((recipient) => recipient.done).length;
-                        priv("(**" + register.id + "**) " + moment.unix(register.ts).format(this.param('tsFormat')) + " " + (register.msg.length <= 100 ? register.msg : register.msg.substr(0, 97) + "...") + " [Delivery: " + delivered + "/" + register.to.length + "]");
+                        priv("(**" + register.id + "**) " + moment.unix(register.ts).format(this.param('tsFormat')) + " " + (register.msg.length <= 100 ? register.msg : register.msg.slice(0, 97) + "...") + " [Delivery: " + delivered + "/" + register.to.length + "]");
                     }
                 } else { priv("Your outbox is empty."); }
                 
@@ -298,7 +298,7 @@ export default class Memo extends Behavior {
                             changes += 1;
                             this.log('Delivered message ' + register.id + ' to ' + userid + ' on environment ' + env.name + ' while listing inbox.');
                         }
-                        priv("(**" + register.id + "**) " + moment.unix(register.ts).format(this.param('tsFormat')) + " " + (register.msg.length <= 100 ? register.msg : register.msg.substr(0, 97) + "...") + (isnew ? " [NEW]" : ""));
+                        priv("(**" + register.id + "**) " + moment.unix(register.ts).format(this.param('tsFormat')) + " " + (register.msg.length <= 100 ? register.msg : register.msg.slice(0, 97) + "...") + (isnew ? " [NEW]" : ""));
                     }
                 } else { priv("Your inbox is empty."); }
                 

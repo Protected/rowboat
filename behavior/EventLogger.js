@@ -1,7 +1,7 @@
 import winston from 'winston';
 import moment from 'moment';
-import fs from 'fs';
-import cp from 'child_process';
+import fs from 'node:fs';
+import cp from 'node:child_process';
 
 import Behavior from '../src/Behavior.js';
 

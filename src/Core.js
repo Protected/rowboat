@@ -1,6 +1,6 @@
-import path from 'path';
-import url from 'url';
-import fs from 'fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import fs from 'node:fs';
 
 import logger from './Logger.js';
 import config from './Config.js';
@@ -14,7 +14,7 @@ export async function importUncached(modulepath) {
     const filepath = path.resolve(modulepath);
     const ext = path.extname(filepath);
     const newFilepath = `${filepath.replace(new RegExp(`\\${ext}$`), "")}.${Date.now()}${ext}`;
-    const fileurl = url.pathToFileURL(newFilepath);
+    const fileurl = pathToFileURL(newFilepath);
     
     try {
         const fileContent = await fs.promises.readFile(filepath, "utf8");

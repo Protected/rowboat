@@ -1,6 +1,6 @@
 //Handle configuration files.
 
-import fs from 'fs';
+import fs from 'node:fs';
 import yaml from 'yaml';
 
 import logger from './Logger.js';

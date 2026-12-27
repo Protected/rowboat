@@ -92,7 +92,7 @@ export default class Activity extends Behavior {
                     const items = Object.keys(this._authorseen[envname]);
                     const requests = [];
                     for (const id of items) {
-                        requests.push(this.be("Users").isIdHandle(args.nickname.substr(1), envname, id));
+                        requests.push(this.be("Users").isIdHandle(args.nickname.slice(1), envname, id));
                     }
                     const values = await Promise.all(requests);
                     for (const [index, id] of items.entries()) {
@@ -161,7 +161,7 @@ export default class Activity extends Behavior {
                     const items = Object.keys(this._authorspoke[envname]);
                     const requests = [];
                     for (const id of items) {
-                        requests.push(this.be("Users").isIdHandle(args.nickname.substr(1), envname, id));
+                        requests.push(this.be("Users").isIdHandle(args.nickname.slice(1), envname, id));
                     }
                     const values = await Promise.all(requests);
                     for (const [index, id] of items.entries()) {

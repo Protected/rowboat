@@ -1,8 +1,8 @@
 import moment from 'moment';
 import { EmbedBuilder } from 'discord.js';
 import pngextract from 'png-chunks-extract';
-import fs from 'fs';
-import { randomInt } from 'crypto';
+import fs from 'node:fs';
+import { randomInt } from 'node:crypto';
 
 import Behavior from '../src/Behavior.js';
 

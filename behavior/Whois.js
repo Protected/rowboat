@@ -65,7 +65,7 @@ export default class Whois extends Behavior {
                         }
 
                         //Crop message by characters and lines
-                        display = prelines.join("\n").substr(0, 2000);
+                        display = prelines.join("\n").slice(0, 2000);
 
                         let lines = display.split("\n");
                         if (display.length !== result.data.length) {

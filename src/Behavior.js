@@ -1,15 +1,31 @@
 /* Behavior -- This superclass should be extended by all behavior implementations. */
 
-import fs from 'fs';
+import fs from 'node:fs';
+import { Buffer } from 'node:buffer';
+import { URLSearchParams } from 'node:url';
 import fr from 'follow-redirects';
-import querystring from 'querystring';
-import stream from 'stream';
+import stream from 'node:stream';
 import jsonfile from 'jsonfile';
 
 const { http, https } = fr;
 
 import logger from './Logger.js';
 import AsyncEventEmitter from './AsyncEventEmitter.js';
+
+export function encodeForm(content) {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(content)) {
+        for (const entry of Array.isArray(value) ? value : [value]) {
+            const type = typeof entry;
+            const primitive = type === 'string' || type === 'boolean' || type === 'bigint'
+                || type === 'number' && Number.isFinite(entry);
+            params.append(key, primitive ? String(entry) : '');
+        }
+    }
+
+    // Preserve the wire format used by the previous querystring.stringify call.
+    return params.toString().replace(/\+/g, '%20').replace(/%(21|27|28|29|7E)/g, escape => decodeURIComponent(escape));
+}
 
 export default class Behavior extends AsyncEventEmitter {
 
@@ -318,7 +334,7 @@ export default class Behavior extends AsyncEventEmitter {
             content = "";
         } else {
             if (typeof content === "object") {
-                content = querystring.stringify(content);
+                content = encodeForm(content);
                 headers["Content-Type"] = "application/x-www-form-urlencoded";
             }
             headers["Content-Length"] = Buffer.byteLength(content);

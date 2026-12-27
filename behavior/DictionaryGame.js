@@ -3,7 +3,7 @@
 //Note: By default, the moderator permission is enough for manipulating dictionaries owned by other users.
 
 import sqlite3 from 'sqlite3';
-import { randomInt } from 'crypto';
+import { randomInt } from 'node:crypto';
 import moment from 'moment';
 import diff from 'diff';
 
@@ -1186,7 +1186,7 @@ export default class DictionaryGame extends Behavior {
         img.filledRectangle(0, 0, w, h, gdbgcolor);
         img.alphaBlending(1);
         img.stringFT(gdcolor, this._rootpath + '/' + font, size, 0, -1 * bb[6] + 2, -1 * bb[7] + 2, text);
-        const ptr = Buffer.from(img.pngPtr(), "binary");
+        const ptr = Buffer.from(img.pngPtr(), "latin1");
         img.destroy();
 
         return ptr;
