@@ -54,6 +54,9 @@ export default class Commands extends Behavior {
         this._core = null;
 
         this._commands = [];
+        this._commandsById = new Map();
+        this._nextCommandId = 0;
+        this._interceptors = [];
         this._index = {};
         this._rootDetails = {};
         
@@ -347,6 +350,32 @@ export default class Commands extends Behavior {
     // # Module code below this line #
 
 
+    // Interceptors receive a shallow copy of each descriptor, including existing commands.
+    registerInterceptor(interceptor) {
+        if (!interceptor || this._interceptors.includes(interceptor)) { return false; }
+        this._interceptors.push(interceptor);
+        this.log('info', 'Registered command interceptor' + (interceptor.name ? ': ' + interceptor.name : '.'));
+        for (const descriptor of this._commands.slice()) {
+            this.notifyInterceptor(interceptor, descriptor);
+        }
+        return true;
+    }
+
+    notifyInterceptor(interceptor, descriptor) {
+        if (typeof interceptor.notifyNewCommand !== 'function') { return; }
+        const notification = {...descriptor};
+        delete notification.callback;
+        try {
+            const result = interceptor.notifyNewCommand(notification);
+            if (result && typeof result.then === 'function') {
+                Promise.resolve(result).catch(error => this.log('error', error));
+            }
+        } catch (error) {
+            this.log('error', error);
+        }
+    }
+
+
     //Register a command that can be invoked by users.
     registerCommand(behavior, command, options, callback) {
         if (arguments.length === 3) {
@@ -443,8 +472,13 @@ export default class Commands extends Behavior {
         if (exists) {
             exists.callback[behavior.name] = callback;
         } else {
+            descriptor.id = this._nextCommandId++;
             this._commands.push(descriptor);
+            this._commandsById.set(descriptor.id, descriptor);
             this._index[commandid] = descriptor;
+            for (const interceptor of this._interceptors.slice()) {
+                this.notifyInterceptor(interceptor, descriptor);
+            }
         }
         
         this.log('Registered command: ' + this.stripNormalizedFormatting(this.buildCommandSyntax(command))
@@ -460,6 +494,7 @@ export default class Commands extends Behavior {
         const commandid = command.toLowerCase();
         
         this._commands = this._commands.filter((item) => (item.command.toLowerCase() !== commandid));
+        this._commandsById.delete(descriptor.id);
         if (this._index[commandid]) {
             delete this._index[commandid];
         }
@@ -611,52 +646,14 @@ export default class Commands extends Behavior {
             return;
         }
 
-        let args = cmdline.trim().split(/ +/).slice(cmdwords);        
         const descriptor = this._index[command];
-        
-        //Validate context against command descriptor
-        
-        if (descriptor.environments && descriptor.environments.indexOf(env.type) < 0) {
-            return stopPropagation();
-        }
-        
-        if (descriptor.types && descriptor.types.indexOf(type) < 0) {
-            return stopPropagation();
-        }
-
-        const handles = await this.be('Users').getHandlesById(env.name, authorid, true);
-        const handle = (handles.length ? handles[0] : null);
-
-        if (descriptor.permissions) {
-            if (!await this.be('Users').testPermissions(env.name, authorid, channelid, descriptor.permissions, descriptor.requireAllPermissions, handle)) {
-                this.eventLog(env, authorid, channelid, 'FAILED ' + descriptor.command + ': Failed permission check.');
-                return stopPropagation();
-            }
-        }
-        
+        let args = cmdline.trim().split(/ +/).slice(cmdwords);
         let targetmod = null;
         if (args[0] && args[0].match(/^\|.+\|$/)) {
-            targetmod = args[0].slice(1, args[0].length - 1);
-            args.splice(0, 1);
+            targetmod = args.shift().slice(1, -1);
         }
+        const targetArgs = args.slice();
 
-        const knownmods = Object.keys(descriptor.callback);
-        if (!targetmod && knownmods.length === 1) {
-            targetmod = knownmods[0];
-        }
-        
-        if (!targetmod || !descriptor.callback[targetmod]) {
-            const baseerror = (targetmod ? 'No callback for target behavior |' + targetmod + '|' : 'Target behavior not found');
-            if (descriptor.unobtrusive) {
-                env.notice(authorid, env.applyFormatting(baseerror + '; Please choose one of: ' + knownmods.join(', ')));
-            } else {
-                env.msg(channelid, env.applyFormatting(baseerror + '; Please choose one of: ' + knownmods.join(', ')));
-            }
-            this.eventLog(env, authorid, channelid, 'FAILED ' + descriptor.command + (args.length ? ' ("' + args.join('", "') + '")' : '') + ': Unable to resolve target behavior.');
-            return stopPropagation();
-        }
-
-        
         for (let i = 0; i < args.length - 1; i++) {
             while (i < args.length - 1 && args[i].match(/^".*[^"]$/)) {
                 args[i] = args[i] + ' ' + args[i+1];
@@ -671,22 +668,47 @@ export default class Commands extends Behavior {
         
         args = args.filter((arg) => !!arg);
 
-        
-        const minArgs = typeof descriptor.minArgs === "number" ? descriptor.minArgs : descriptor.args.length;
-        const specs = descriptor.args.map(arg => typeof arg === "string" ? {name: arg} : arg);
         const passargs = {};
+        for (const [i, arg] of descriptor.args.entries()) {
+            const {name} = typeof arg === "string" ? {name: arg} : arg;
+            passargs[name] = i === descriptor.args.length - 1 ? args.slice(i).join(" ") : args[i];
+        }
+
+        // Environment and message type restrictions apply to chat invocations.
+        if (descriptor.environments && !descriptor.environments.includes(env.type)) {
+            return stopPropagation();
+        }
+        if (descriptor.types && !descriptor.types.includes(type)) {
+            return stopPropagation();
+        }
+
+        const minArgs = typeof descriptor.minArgs === "number" ? descriptor.minArgs : descriptor.args.length;
         const errors = [];
-        for (let i = 0; i < specs.length; i++) {
-            const {name, limit} = specs[i];
-            // The final argument also receives any remaining unquoted words.
-            const value = i === specs.length - 1 ? args.slice(i).join(" ") : args[i];
-            passargs[name] = value;
+        for (const [i, arg] of descriptor.args.entries()) {
+            const {name, limit} = typeof arg === "string" ? {name: arg} : arg;
+            const value = i === descriptor.args.length - 1 ? args.slice(i).join(" ") : args[i];
             if (typeof limit === "number" && limit > 0 && value && value.split(" ").length > limit) {
                 errors.push("Argument " + name + " may contain at most " + limit + " word" + (limit === 1 ? "" : "s") + ".");
             }
         }
 
-        if (args.length < minArgs || errors.length) {
+        const target = this.resolveCommandTarget(descriptor, targetmod);
+        if (!target || args.length < minArgs || errors.length) {
+            // Preserve permission and target errors before displaying syntax feedback.
+            if (!await this.authorizeCommand(descriptor, env, authorid, channelid)) {
+                return stopPropagation();
+            }
+            if (!target) {
+                const knownmods = Object.keys(descriptor.callback);
+                const baseerror = (targetmod ? 'No callback for target behavior |' + targetmod + '|' : 'Target behavior not found');
+                if (descriptor.unobtrusive) {
+                    env.notice(authorid, env.applyFormatting(baseerror + '; Please choose one of: ' + knownmods.join(', ')));
+                } else {
+                    env.msg(channelid, env.applyFormatting(baseerror + '; Please choose one of: ' + knownmods.join(', ')));
+                }
+                this.eventLog(env, authorid, channelid, 'FAILED ' + descriptor.command + (targetArgs.length ? ' ("' + targetArgs.join('", "') + '")' : '') + ': Unable to resolve target behavior.');
+                return stopPropagation();
+            }
             const syntax = "Syntax: " + prefix + this.buildCommandSyntax(command) + (errors.length ? "\n" + errors.join("\n") : "");
             if (descriptor.unobtrusive) {
                 env.notice(authorid, env.applyFormatting(syntax));
@@ -696,7 +718,59 @@ export default class Commands extends Behavior {
             this.eventLog(env, authorid, channelid, 'FAILED ' + descriptor.command + (args.length ? ' ("' + args.join('", "') + '")' : '') + ': Incorrect syntax.');
             return stopPropagation();
         }
+
+        stopPropagation();
+        await this.executeCommand(descriptor.id, passargs, {
+            env, type, authorid, channelid, messageObject, rawArgs: args
+        }, {
+            targetmod: target,
+            reportSyntaxError: () => {
+                const syntax = "Syntax: " + prefix + this.buildCommandSyntax(command);
+                if (descriptor.unobtrusive) {
+                    env.notice(authorid, env.applyFormatting(syntax));
+                } else {
+                    env.msg(channelid, env.applyFormatting(syntax));
+                }
+            }
+        });
+    }
+
+
+    resolveCommandTarget(descriptor, targetmod) {
+        const knownmods = Object.keys(descriptor.callback);
+        if (!targetmod && knownmods.length === 1) { return knownmods[0]; }
+        return targetmod && Object.hasOwn(descriptor.callback, targetmod) ? targetmod : null;
+    }
+
+
+    async authorizeCommand(descriptor, env, authorid, channelid) {
+        const handles = await this.be('Users').getHandlesById(env.name, authorid, true);
+        const handle = (handles.length ? handles[0] : null);
+        if (descriptor.permissions) {
+            if (!await this.be('Users').testPermissions(env.name, authorid, channelid, descriptor.permissions, descriptor.requireAllPermissions, handle)) {
+                this.eventLog(env, authorid, channelid, 'FAILED ' + descriptor.command + ': Failed permission check.');
+                return null;
+            }
+        }
+        return {handle};
+    }
+
+
+    // Execute named arguments supplied by a caller. The caller can provide
+    // syntax feedback for its own interaction format.
+    async executeCommand(id, passargs, {env, type, authorid, channelid, messageObject, rawArgs}, {targetmod, reportSyntaxError} = {}) {
+
+        const descriptor = this._commandsById.get(id);
+        if (!descriptor) { return; }
+
+        const target = this.resolveCommandTarget(descriptor, targetmod);
+        if (!target) { return; }
+
+        const authorization = await this.authorizeCommand(descriptor, env, authorid, channelid);
+        if (!authorization) { return; }
         
+        const {handle} = authorization;
+        const command = descriptor.command.toLowerCase();
         const argWords = name => passargs[name] ? passargs[name].split(" ") : [];
         
         //Invoke command callback
@@ -705,7 +779,7 @@ export default class Commands extends Behavior {
         try {
             let invalidSyntax = false;
             const syntaxError = () => { invalidSyntax = true; };
-            await descriptor.callback[targetmod]({
+            await descriptor.callback[target]({
                     env, type, userid: authorid, channelid, command, args: passargs, argWords, handle,
                     syntaxError,
                     reply: function(msg) {
@@ -749,24 +823,21 @@ export default class Commands extends Behavior {
                     },
                     rawobject: messageObject
                 });
+            const args = rawArgs ?? descriptor.args.map(arg => passargs[typeof arg === "string" ? arg : arg.name]).filter(Boolean);
+            const argumentLog = args.length ? ' ("' + args.join('", "') + '")' : '';
             if (invalidSyntax) {
-                this.eventLog(env, authorid, channelid, 'FAILED ' + descriptor.command + (args.length ? ' ("' + args.join('", "') + '")' : '') + ': Rejected by handler of |' + targetmod + '|.');
-                if (descriptor.unobtrusive) {
-                    env.notice(authorid, env.applyFormatting("Syntax: " + prefix + this.buildCommandSyntax(command)));
-                } else {
-                    env.msg(channelid, env.applyFormatting("Syntax: " + prefix + this.buildCommandSyntax(command)));
-                }
+                this.eventLog(env, authorid, channelid, 'FAILED ' + descriptor.command + argumentLog + ': Rejected by handler of |' + target + '|.');
+                if (typeof reportSyntaxError === 'function') { await reportSyntaxError(); }
             } else {
-                this.eventLog(env, authorid, channelid, descriptor.command + (args.length ? ' ("' + args.join('", "') + '")' : ''));
+                this.eventLog(env, authorid, channelid, descriptor.command + argumentLog);
             }
         } catch (e) {
             this.log('error', e);
         }
 
-        stopPropagation();
     }
-    
-    
+
+
     eventLog(env, userid, channelid, message) {
         if (!this.optBeExists("EventLogger")) { return; }
         this.be("EventLogger").templateWrite('command', this.param('logTemplateCommand'), {
@@ -810,4 +881,26 @@ export default class Commands extends Behavior {
         return '    **' + command + '** - ' + subcommand.description;
     }
     
+}
+
+// Base class for behaviors that observe command registrations.
+export class CommandInterceptor extends Behavior {
+
+    get description() { return "A command interceptor for Commands"; }
+
+    get requiredBehaviors() { return {
+        Commands: 'Commands'
+    }; }
+
+    constructor(interceptorname, name) {
+        super('CommandInterceptor' + interceptorname, name);
+    }
+
+    initialize(opt) {
+        if (!super.initialize(opt)) { return false; }
+        Promise.resolve(this.be('Commands').registerInterceptor(this)).catch(error => this.log('error', error));
+        return true;
+    }
+
+    notifyNewCommand(descriptor) {}
 }
