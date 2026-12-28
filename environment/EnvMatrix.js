@@ -22,8 +22,8 @@ export default class EnvMatrix extends Environment {
 
     connect() {}
     disconnect() {}
-    msg(targetid, msg, options) {}
-    notice(targetid, msg, options) {}
+    async msg(targetid, msg, options) {}
+    async notice(targetid, msg, options) {}
 
     idToDisplayName(id) { return null; }
     async displayNameToId(displayName) { return null; }

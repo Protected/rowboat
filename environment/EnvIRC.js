@@ -201,7 +201,7 @@ export default class EnvIRC extends Environment {
     }
 
 
-    msg(targetid, msg, options) {
+    async msg(targetid, msg, options) {
         if (!targetid) {
             targetid = this.param('channels')[0];
         }
@@ -230,7 +230,7 @@ export default class EnvIRC extends Environment {
     }
     
     
-    notice(targetid, msg, options) {
+    async notice(targetid, msg, options) {
         if (!targetid) {
             targetid = this.param('channels')[0];
         }

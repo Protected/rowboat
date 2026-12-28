@@ -1,8 +1,10 @@
 /* Wrapper that allows multiple environments to use a discord.js client. */
 
 import discord from 'discord.js';
+import { setTimeout as delay } from 'node:timers/promises';
 
 import AsyncEventEmitter from '../src/AsyncEventEmitter.js';
+import logger from '../src/Logger.js';
 
 const Events = discord.Events;
 const Intents = discord.IntentsBitField.Flags;
@@ -59,6 +61,24 @@ const EXPIRE_QUEUED_MESSAGE = 60; //seconds
 const DELAY_RECENCY = 1000;
 const DELAY_MAXQUEUE = 10;
 
+// Retry transient DNS failures only for requests that are safe to repeat.
+export async function makeDiscordRequest(url, options, request = discord.DefaultRestOptions.makeRequest) {
+    const retryable = ['GET', 'HEAD'].includes((options.method ?? 'GET').toUpperCase());
+    const send = async (attempt) => {
+        options.signal?.throwIfAborted();
+        try {
+            return await request(url, options);
+        } catch (error) {
+            options.signal?.throwIfAborted();
+            const code = error?.cause?.code ?? error?.code;
+            if (!retryable || code !== 'EAI_AGAIN' || attempt >= 2) { throw error; }
+            await delay(250 * (attempt + 1), undefined, { signal: options.signal });
+            return send(attempt + 1);
+        }
+    };
+    return send(0);
+}
+
 export default new class DiscordClient extends AsyncEventEmitter {
 
     constructor() {
@@ -101,7 +121,8 @@ export default new class DiscordClient extends AsyncEventEmitter {
         
         this._realClient = new discord.Client({
             partials: Object.values(discord.Partials),
-            intents: INTENTS
+            intents: INTENTS,
+            rest: {makeRequest: makeDiscordRequest}
         });
         
         this._realClient.on('error', (error) => {
@@ -312,7 +333,9 @@ export default new class DiscordClient extends AsyncEventEmitter {
             //Trigger messageSent event on listed environments
             setTimeout(() => {
                 for (const env of notifyEnvironments) {
-                    env.emit('messageSent', env, env.channelIdToType(pack.targetchan), rawchannelid, realmessage.content);
+                    env.channelIdToType(pack.targetchan)
+                        .then(type => env.emit('messageSent', env, type, rawchannelid, realmessage.content))
+                        .catch(error => logger.info('Could not notify Discord message sent: ' + error));
                 }
             }, 1);
         }
@@ -324,7 +347,8 @@ export default new class DiscordClient extends AsyncEventEmitter {
         if (!this._reactionbox.length) { return; }
         const next = this._reactionbox.shift();
         if (!next || next.length !== 2) { return; }
-        next[0].react(next[1]);
+        next[0].react(next[1])
+            .catch(error => logger.info('Could not react to Discord message: ' + error));
     }
     
     

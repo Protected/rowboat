@@ -98,8 +98,8 @@ export default class Environment extends AsyncEventEmitter {
 
     async connect() {}
     async disconnect() {}
-    msg(targetid, msg, options) {}
-    notice(targetid, msg, options) {}
+    async msg(targetid, msg, options) {}
+    async notice(targetid, msg, options) {}
     
     
     /* Environments should emit the following events (arguments are for the listeners):

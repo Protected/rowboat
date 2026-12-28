@@ -269,8 +269,8 @@ export default class EnvStoat extends Environment {
         return this._localClient.reactionbox(msg, emoji);
     }
     
-    notice(targetid, msg, options) {
-        this.msg(targetid, msg, options);
+    async notice(targetid, msg, options) {
+        await this.msg(targetid, msg, options);
     }
 
 

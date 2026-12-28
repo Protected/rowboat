@@ -50,7 +50,8 @@ export default class EnvDiscord extends Environment {
         this._localClient = null;  //DiscordClient (manages shared discord.js Client object)
         this._client = null;  //Actual discord.js Client object
         this._server = null;  //discord.js Guild object (formerly Server) for the server identified by this environment's 'server' ID.
-        this._channels = {};
+        this._channels = Object.create(null);
+        this._activeThreadsFetch = null;
 
         this._webhooks = {};  //{CHANNELID: {USERID: {userid, webhook, ts, cleartimer}, ...}, ...}
     }
@@ -68,7 +69,8 @@ export default class EnvDiscord extends Environment {
                     promises.push(this.removeWebhook(channelid, userid));
                 }
             }
-            Promise.all(promises).then(next);
+            Promise.all(promises).then(next)
+                .catch(error => this.log('error', 'Could not clean up Discord webhooks: ' + error));
         });
 
         return true;
@@ -295,8 +297,8 @@ export default class EnvDiscord extends Environment {
     }
     
     
-    notice(targetid, msg, options) {
-        this.msg(targetid, msg, options);
+    async notice(targetid, msg, options) {
+        return this.msg(targetid, msg, options);
     }
     
 
@@ -316,7 +318,7 @@ export default class EnvDiscord extends Environment {
             refuser = await this._server.members.fetch(displayname);  //By ID
         } catch (e) { /*do nothing*/ }
         if (!refuser) {
-            const queryuser = await this._server.members.fetch({query: displayname, limit: 1});
+            const queryuser = await this._server.members.fetch({query: displayname, limit: 1}).catch(() => null);
             if (queryuser) {
                 refuser = queryuser.first();
             }
@@ -440,31 +442,28 @@ export default class EnvDiscord extends Environment {
     
     
     async getActualChanFromTarget(targetid) {
-        let targetchan = null;
+        if (typeof targetid !== "string") { return targetid; }
+        if (Object.hasOwn(this._channels, targetid)) { return this._channels[targetid]; }
 
-        await this._server.channels.fetchActiveThreads(true);
+        const findTarget = () => {
+            const channels = this._server.channels.cache.filter(channel => BASE_CHANNEL_OPERATIONS.includes(channel.type));
+            return channels.get(targetid)
+                ?? this._server.members.cache.get(targetid)
+                ?? channels.find(channel => channel.name === targetid)
+                ?? this._server.members.cache.find(member => member.user?.name === targetid);
+        };
 
-        if (typeof targetid === "string") {
-            if (!this._channels[targetid]) {
-                this._channels[targetid] = this._server.channels.cache.filter(channel => BASE_CHANNEL_OPERATIONS.includes(channel.type)).get(targetid);
+        let targetchan = findTarget();
+        if (!targetchan) {
+            if (!this._activeThreadsFetch) {
+                this._activeThreadsFetch = this._server.channels.fetchActiveThreads(true)
+                    .finally(() => { this._activeThreadsFetch = null; });
             }
-            if (!this._channels[targetid]) {
-                this._channels[targetid] = this._server.members.cache.get(targetid);
-            }
-            if (!this._channels[targetid]) {
-                this._channels[targetid] = this._server.channels.cache.filter(channel => BASE_CHANNEL_OPERATIONS.includes(channel.type)).find(channel => channel.name === targetid);
-            }
-            if (!this._channels[targetid]) {
-                this._channels[targetid] = this._server.members.cache.find(member => member.user?.name === targetid);
-            }
-            if (this._channels[targetid]) {
-                targetchan = this._channels[targetid];
-            }
-        } else {
-            targetchan = targetid;
+            await this._activeThreadsFetch;
+            targetchan = findTarget();
         }
-        
-        return targetchan;
+        if (targetchan) { this._channels[targetid] = targetchan; }
+        return targetchan ?? null;
     }
     
     
@@ -502,27 +501,20 @@ export default class EnvDiscord extends Environment {
     scanEveryMessage(channel, onMessage, onEnd) {
         if (!channel || !onMessage) { return; }
         let scanning = null;
-        let promise = null;
-        const scanner = () => {
-            promise = channel.messages.fetch({
-                limit: 100,
-                before: scanning
-            }).then((messages) => {
-                let endNow = false;
-                const messagesarr = [...messages.values()];
-                if (messagesarr.length < 100) { endNow = true; }
-                for (const message of messagesarr) {
-                    promise = promise.then(() => onMessage(message));
-                }
-                if (!endNow) {
-                    scanning = messagesarr[messagesarr.length - 1].id;
-                    promise = promise.then(() => setTimeout(scanner, 500));
-                } else if (onEnd) {
-                    promise = promise.then(() => onEnd(channel));
-                }
-            });
-        };
-        scanner();
+        const scanner = () => channel.messages.fetch({
+            limit: 100,
+            before: scanning
+        }).then((messages) => {
+            const messagesarr = [...messages.values()];
+            let chain = Promise.resolve();
+            for (const message of messagesarr) {
+                chain = chain.then(() => onMessage(message));
+            }
+            if (messagesarr.length < 100) { return chain.then(() => onEnd?.(channel)); }
+            scanning = messagesarr[messagesarr.length - 1].id;
+            return chain.then(() => new Promise(resolve => setTimeout(resolve, 500))).then(scanner);
+        });
+        scanner().catch(error => this.log('warn', 'Could not scan Discord messages: ' + error));
     }
 
 
@@ -658,7 +650,7 @@ export default class EnvDiscord extends Environment {
     setWebhookCleanupTimer(channelid, userid) {
         if (!userid || !this._webhooks[channelid]?.[userid]) { return; }
         this._webhooks[channelid][userid].cleartimer = setTimeout(function() {
-            this.removeWebhook(channelid, userid);
+            this.removeWebhook(channelid, userid).catch(() => {});
         }.bind(this), this.param("webhooklifetime") * 1000);
     }
     
