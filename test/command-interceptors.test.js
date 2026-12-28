@@ -55,6 +55,33 @@ test('interceptors receive each descriptor once in registration order, including
     assert.deepEqual(calls.slice(-2), [['first', 'two words', 3], ['second', 'two words', 3]]);
 });
 
+test('removing a command notifies interceptors with separate callback-free copies', () => {
+    const {commands, logs} = createCommands();
+    const calls = [];
+    for (const name of ['first', 'second']) {
+        commands.registerInterceptor({
+            notifyRemovedCommand(...args) {
+                calls.push({name, args, present: !!commands.getCommand('group run')});
+                args[0].description = name;
+            }
+        });
+    }
+
+    commands.registerCommand(example, 'group run', {description: 'original'}, () => {});
+    const descriptor = commands.getCommand('group run');
+    assert.equal(commands.unregisterCommand('group run'), true);
+    assert.equal(commands.unregisterCommand('group run'), false);
+    assert.deepEqual(calls.map(({name, present}) => [name, present]), [['first', false], ['second', false]]);
+    for (const {args} of calls) {
+        assert.equal(args.length, 1);
+        assert.equal(args[0].id, descriptor.id);
+        assert.equal('callback' in args[0], false);
+    }
+    assert.equal(descriptor.description, 'original');
+    assert.notEqual(calls[0].args[0], calls[1].args[0]);
+    assert.equal(logs.some(([level]) => level === 'error'), false);
+});
+
 test('chat validation preserves permission and syntax feedback ordering', async () => {
     const {commands, logs} = createCommands();
     const sent = [];
@@ -149,7 +176,7 @@ test('direct execution checks permissions without producing chat syntax feedback
     let reported = 0;
     assert.equal(await commands.executeCommand(id, {value: 'two words'}, context, {
         targetmod: 'Example',
-        reportSyntaxError: () => { reported++; }
+        responses: {reportSyntaxError: () => { reported++; }}
     }), undefined);
     assert.equal(calls, 1);
     assert.equal(reported, 1);
@@ -168,7 +195,7 @@ test('execution reports syntax only when the callback requests it and logs the o
     const id = commands.getCommand('run').id;
     const context = {env, type: 'regular', authorid: 'user', channelid: 'channel'};
     let reported = 0;
-    const options = {reportSyntaxError: () => { reported++; }};
+    const options = {responses: {reportSyntaxError: () => { reported++; }}};
     assert.equal(await commands.executeCommand(id, {value: 'one'}, context, options), undefined);
     assert.equal(reported, 0);
     assert.equal(logs.at(-1).at(-1), 'run ("one")');
