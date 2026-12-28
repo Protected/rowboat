@@ -52,7 +52,7 @@ export default class DuckDuckGo extends Behavior {
 
             if (options.error) {
                 reply("Query error: " + options.error);
-                return true;
+                return;
             }
 
             let outcome;
@@ -62,12 +62,12 @@ export default class DuckDuckGo extends Behavior {
                 this.log('warn', err);
 
                 reply("There was an error when trying to perform the search.");
-                return true;
+                return;
             }
 
             if (outcome?.noResults) {
                 reply("Your query didn't yield any results.");
-                return true;
+                return;
             }
 
             let count = 0;
@@ -115,7 +115,6 @@ export default class DuckDuckGo extends Behavior {
                 }
             }
         
-            return true;
         };
         
         this.be('Commands').registerCommand(this, 'duck', {
@@ -142,7 +141,7 @@ export default class DuckDuckGo extends Behavior {
             types: ["regular"]
         }, async ({env, args, reply, argWords}) => {
             args.query = "--type images" + (args.query ? " " + args.query : "");
-            return await duckCommand({env, args, argWords, reply});
+            await duckCommand({env, args, argWords, reply});
         });
 
         this.be('Commands').registerCommand(this, 'duck news', {
@@ -151,7 +150,7 @@ export default class DuckDuckGo extends Behavior {
             types: ["regular"]
         }, async ({env, args, reply, argWords}) => {
             args.query = "--type news" + (args.query ? " " + args.query : "");
-            return await duckCommand({env, args, argWords, reply});
+            await duckCommand({env, args, argWords, reply});
         });
 
         this.be('Commands').registerCommand(this, 'duck videos', {
@@ -160,7 +159,7 @@ export default class DuckDuckGo extends Behavior {
             types: ["regular"]
         }, async ({env, args, reply, argWords}) => {
             args.query = "--type videos" + (args.query ? " " + args.query : "");
-            return await duckCommand({env, args, argWords, reply});
+            await duckCommand({env, args, argWords, reply});
         });
       
         return true;

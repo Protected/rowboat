@@ -43,7 +43,7 @@ export default class Google extends Behavior {
                 "For details on each parameter: https://developers.google.com/custom-search/json-api/v1/reference/cse/list#parameters"
             ],
             types: ["regular"]
-        }, async ({reply, argWords}) => {
+        }, async ({reply, argWords, syntaxError}) => {
         
             let url = 'https://www.googleapis.com/customsearch/v1?key=' + this.param('apikey') + '&cx=' + this.param('cx')
                     + '&num=' + this.param('results')
@@ -82,7 +82,7 @@ export default class Google extends Behavior {
             //Complete URL for API request
             
             const search = words.slice(i).join(' ');
-            if (!search.length) { return false; }
+            if (!search.length) { return syntaxError(); }
             
             for (const key in extras) {
                 url += '&' + key + '=' + encodeURI(extras[key]);
@@ -108,7 +108,6 @@ export default class Google extends Behavior {
                 reply("There was an error while attempting to query the Google API.");
             }
 
-            return true;
         });
       
         return true;

@@ -198,7 +198,7 @@ export default class VRChatFavorites extends Behavior {
                 pins = await this.combinePins(pins, operationmatch[1]);
                 if (!pins) {
                     reply("No reference to a list named " + operationmatch[1] + ".");
-                    return true;
+                    return;
                 }
                 filterstring = operationmatch[2].trim();
             }
@@ -211,15 +211,14 @@ export default class VRChatFavorites extends Behavior {
             const message = await this.randomPin(pins, filter);
             if (!message) {
                 reply("There are no worlds in " + this._listName + (args.filter.length ? " matching your search" : "") + "!");
-                return true;
+                return;
             }
 
             const data = await this.extractWorldFromMessage(message, true);
-            if (!data) { return true; }
+            if (!data) { return; }
 
             reply("**" + data.title + "** - " + this.getPinnedMsgURL(message.id));
 
-            return true;
         });
 
 
@@ -241,7 +240,7 @@ export default class VRChatFavorites extends Behavior {
                 pins = await this.combinePins(pins, operationmatch[1]);
                 if (!pins) {
                     reply("No reference to a list named " + operationmatch[1] + ".");
-                    return true;
+                    return;
                 }
                 filterstring = operationmatch[2].trim();
             }
@@ -254,7 +253,6 @@ export default class VRChatFavorites extends Behavior {
             const count = await this.countPins(pins, filter);
             reply(count);
 
-            return true;
         });
 
 
@@ -278,12 +276,12 @@ export default class VRChatFavorites extends Behavior {
             if (mode === "" || mode === "-" || mode === "html") { mode = "embedded"; }
             if (["embedded", "json", "favv", "zip"].indexOf(mode) < 0) {
                 reply("Invalid mode. Please use: json, favv, zip or embedded");
-                return true;
+                return;
             }
 
             if (mode === "favv") {
                 this.deliverFavv({reply});
-                return true;
+                return;
             }
 
             const channel = this.pinnedchan;
@@ -308,7 +306,7 @@ export default class VRChatFavorites extends Behavior {
                 pins = await this.combinePins(pins, operationmatch[1]);
                 if (!pins) {
                     reply("No reference to a list named " + operationmatch[1] + ".");
-                    return true;
+                    return;
                 }
                 filterstring = operationmatch[2].trim();
             }
@@ -351,7 +349,6 @@ export default class VRChatFavorites extends Behavior {
                 this.deliverDownload({reply}, channel.name + "." + fndt + ".json", result);
             }
 
-            return true;
         });
 
 
@@ -373,7 +370,6 @@ export default class VRChatFavorites extends Behavior {
                 reply(new AttachmentBuilder(Buffer.from(JSON.stringify(json, undefined, 4)), {name: this._listName + ".json"}));
             });
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'vrcfix ' + this._listName + ' update', {
@@ -502,7 +498,6 @@ export default class VRChatFavorites extends Behavior {
             });
 
             reply("Wait...");
-            return true;
         });
 
 
@@ -572,7 +567,6 @@ export default class VRChatFavorites extends Behavior {
             });
 
             reply("Wait...");
-            return true;
         });
 
 
@@ -593,7 +587,6 @@ export default class VRChatFavorites extends Behavior {
 
             reply("Wait...");
 
-            return true;
         });
 
 

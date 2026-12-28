@@ -32,7 +32,7 @@ export default class Random extends Behavior {
                 "Pass PUB as 1 to display the resulting random number in public even if you used the command in private."
             ],
             minArgs: 0
-        }, ({env, userid, args, reply, pub}) => {
+        }, ({env, userid, args, reply, pub, syntaxError}) => {
         
             let val;
         
@@ -41,7 +41,7 @@ export default class Random extends Behavior {
                     val = randomInt(parseInt(args.max));
                 } else {
                     reply("Invalid argument.");
-                    return false;
+                    return syntaxError();
                 }
             } else {
                 val = randomInt(FRACTION_PRECISION) / FRACTION_PRECISION;
@@ -53,7 +53,6 @@ export default class Random extends Behavior {
                 reply(env.idToDisplayName(userid) + ': ' + val);
             }
         
-            return true;
         });
         
         
@@ -72,7 +71,6 @@ export default class Random extends Behavior {
             items = this.shuffle(items);
             reply(env.idToDisplayName(userid) + ": " + items.join(" "));
             
-            return true;
         });
 
 
@@ -91,7 +89,6 @@ export default class Random extends Behavior {
             const pick = items[randomInt(items.length)];
             reply(env.idToDisplayName(userid) + ": " + pick);
             
-            return true;
         });
         
         
@@ -117,7 +114,7 @@ export default class Random extends Behavior {
             for (let i = 1; i < expr.length; i += 2) {
                 if (expr[i] !== "-" && expr[i] !== "+") {
                     reply("Invalid token '" + expr[i] + "' on position " + i + ".");
-                    return true;
+                    return;
                 }
             }
         
@@ -139,7 +136,7 @@ export default class Random extends Behavior {
                         //Exclude highest/lowest
                         if (dice.length - (facets[5] || 0) - (facets[7] || 0) < 1) {
                             reply("Trying to remove too many dice on position " + i + ".");
-                            return true;
+                            return;
                         }
                         dice.sort();
                         val = dice.reduce((sum, die, j) => (j >= (facets[5] || 0) && j < (dice.length - (facets[7] || 0)) ? sum + die : sum), 0);
@@ -189,7 +186,6 @@ export default class Random extends Behavior {
 
             reply(env.idToDisplayName(userid) + ': ' + rep);
         
-            return true;
         });
         
       

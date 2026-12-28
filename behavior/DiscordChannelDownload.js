@@ -123,25 +123,25 @@ export default class DiscordChannelDownload extends Behavior {
             types: ["regular"]
         }, async ({env, userid, channelid, args, reply, priv}) => {
         
-            if (!this.testEnv(env)) { return true; }
+            if (!this.testEnv(env)) { return; }
 
             const textchannel = await this.denv.server.channels.fetch(channelid);
 
             if (this.ownerCheck() && !await this.be('Users').testPermissions(env.name, userid, channelid, this.ownershipPermissions(env, channelid, textchannel.parentId))) {
                 reply("You don't have permission to do that here.");
-                return true;
+                return;
             }
 
             let mode = args.mode || 'embedded';
             mode = mode.toLowerCase();
             if (['dump', 'rcdv', 'zip', 'embedded'].indexOf(mode) < 0) {
                 reply("Unknown mode.");
-                return true;
+                return;
             }
 
             if (mode === "rcdv") {
                 this.deliverRcdv({priv});
-                return true;
+                return;
             }
 
             const deliverance = (mode, ep, channel, cache) => {
@@ -166,7 +166,7 @@ export default class DiscordChannelDownload extends Behavior {
             if (cache) {
                 if (cache.requestEnd > now - this.param("cacheTolerance")) {
                     deliverance(mode, {priv}, channel, cache);
-                    return true;
+                    return;
                 } else {
                     after = cache.messages[0].id;
                 }
@@ -191,7 +191,6 @@ export default class DiscordChannelDownload extends Behavior {
 
             }, after);
 
-            return true;
         });
 
         

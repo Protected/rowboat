@@ -363,7 +363,7 @@ export default class VRChatGroups extends Behavior {
 
             if (!this._active) {
                 reply("I'm still trying to retrieve the list of groups from VRChat.");
-                return true;
+                return;
             }
 
             try {
@@ -388,7 +388,6 @@ export default class VRChatGroups extends Behavior {
                 }
             }
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'vrcgroup leave', {
@@ -399,7 +398,7 @@ export default class VRChatGroups extends Behavior {
 
             if (!this._active) {
                 reply("I'm still trying to retrieve the list of groups from VRChat.");
-                return true;
+                return;
             }
 
             let group = args.group;
@@ -408,7 +407,7 @@ export default class VRChatGroups extends Behavior {
             }
             if (!this._groups[group]) {
                 reply("I'm not in this group!");
-                return true;
+                return;
             }
 
             try {
@@ -432,7 +431,6 @@ export default class VRChatGroups extends Behavior {
                 }
             }
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'vrcgroup invite', {
@@ -442,7 +440,7 @@ export default class VRChatGroups extends Behavior {
 
             if (!this._active) {
                 reply("I'm still trying to retrieve the list of groups from VRChat.");
-                return true;
+                return;
             }
 
             let group = args.group;
@@ -451,13 +449,13 @@ export default class VRChatGroups extends Behavior {
             }
             if (!this._groups[group]) {
                 reply("I'm not in this group!");
-                return true;
+                return;
             }
 
             const person = this.vrchart.getPerson(userid);
             if (!person) {
                 reply("I don't know who you are!");
-                return true;
+                return;
             }
 
             try {
@@ -474,7 +472,6 @@ export default class VRChatGroups extends Behavior {
                 }
             }
 
-            return true;
         });
 
 
@@ -493,7 +490,7 @@ export default class VRChatGroups extends Behavior {
             }
             if (!this._groups[group]) {
                 reply("I'm not in this group!");
-                return true;
+                return;
             }
 
             if (args.channel === "-" || args.channel === "no" || args.channel === "off" || args.channel === "0") {
@@ -504,7 +501,6 @@ export default class VRChatGroups extends Behavior {
 
             ok();
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'vrcgroup announcecolor', {
@@ -524,7 +520,7 @@ export default class VRChatGroups extends Behavior {
             }
             if (!this._groups[group]) {
                 reply("I'm not in this group!");
-                return true;
+                return;
             }
 
             if (args.color === "-" || args.color === "no" || args.color === "off") {
@@ -537,7 +533,6 @@ export default class VRChatGroups extends Behavior {
                 reply("Invalid color. Please provide a hexadecimal #RRGGBB string.");
             }
 
-            return true;
         });
 
 
@@ -556,7 +551,7 @@ export default class VRChatGroups extends Behavior {
             }
             if (!this._groups[group]) {
                 reply("I'm not in this group!");
-                return true;
+                return;
             }
 
             if (args.channel === "-" || args.channel === "no" || args.channel === "off" || args.channel === "0") {
@@ -567,7 +562,6 @@ export default class VRChatGroups extends Behavior {
 
             ok();
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'vrcgroup greet', {
@@ -585,7 +579,7 @@ export default class VRChatGroups extends Behavior {
             }
             if (!this._groups[group]) {
                 reply("I'm not in this group!");
-                return true;
+                return;
             }
 
             if (args.channel === "-" || args.channel === "no" || args.channel === "off" || args.channel === "0") {
@@ -596,7 +590,6 @@ export default class VRChatGroups extends Behavior {
 
             ok();
 
-            return true;
         });
 
 
@@ -617,13 +610,13 @@ export default class VRChatGroups extends Behavior {
             }
             if (!this._groups[group]) {
                 reply("I'm not in this group!");
-                return true;
+                return;
             }
 
             const roleid = env.extractRoleId(args.role);
             if (!env.server.roles.cache.get(roleid)) {
                 reply("There is no such Discord role!");
-                return true;
+                return;
             }
 
             let grouprole = args.grouprole;
@@ -644,7 +637,7 @@ export default class VRChatGroups extends Behavior {
                         grouprole = grouproledata.id;
                     } else {
                         reply("Group role not found in the group!");
-                        return true;
+                        return;
                     }
                 }
 
@@ -654,7 +647,6 @@ export default class VRChatGroups extends Behavior {
 
             }
 
-            return true;
         });
 
 

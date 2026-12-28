@@ -39,12 +39,12 @@ export default class DiscordReactionCounter extends Behavior {
             permissions: [permAdmin]
         }, async ({env, args, reply}) => {
 
-            if (env.name !== this.env('Discord').name) { return true; }
+            if (env.name !== this.env('Discord').name) { return; }
 
             const channel = env.server.channels.cache.get(env.extractChannelId(args.channelid));
             if (!channel) {
                 reply("Channel not found.");
-                return true;
+                return;
             }
 
             let amount = args.amount || 3;
@@ -66,7 +66,6 @@ export default class DiscordReactionCounter extends Behavior {
                 }
             });
 
-            return true;
         });
 
         

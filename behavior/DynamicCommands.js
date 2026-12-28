@@ -76,7 +76,7 @@ export default class DynamicCommands extends Behavior {
 
             if (!name.match(/^[a-z][a-z0-9_-]*$/i)) {
                 reply("Command names must only contain a-z, A-Z, 0-9, _ and - and must start with a letter.");
-                return true;
+                return;
             }
 
             if (this._data[name]) {
@@ -92,12 +92,12 @@ export default class DynamicCommands extends Behavior {
                 } else {
                     reply("There already exists a custom command with this name.");
                 }                
-                return true;
+                return;
             }
 
             if (await this.be("Commands").getCommand(name)) {
                 reply("There already exists a command with this name.");
-                return true;
+                return;
             }
 
             const descriptionlist = args.description.split(/[|\n]/);
@@ -122,7 +122,6 @@ export default class DynamicCommands extends Behavior {
 
             this.registerCommandFromDynamicDescriptor(this._data[name]);
 
-            return true;
         });
 
 
@@ -137,13 +136,13 @@ export default class DynamicCommands extends Behavior {
 
             if (!desc) {
                 reply("There is no custom command with that name.");
-                return true;
+                return;
             }
 
             if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 reply("You are not the owner of this command.");
-                return true;
+                return;
             }
 
             desc.owner.envname = args.environment;
@@ -154,7 +153,6 @@ export default class DynamicCommands extends Behavior {
 
             this.registerCommandFromDynamicDescriptor(desc);
 
-            return true;
         });
 
 
@@ -170,13 +168,13 @@ export default class DynamicCommands extends Behavior {
 
             if (!desc) {
                 reply("There is no custom command with that name.");
-                return true;
+                return;
             }
 
             if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 reply("You are not the owner of this command.");
-                return true;
+                return;
             }
 
             let argnames = argWords("args");
@@ -195,7 +193,6 @@ export default class DynamicCommands extends Behavior {
 
             this.registerCommandFromDynamicDescriptor(desc);
 
-            return true;
         });
 
 
@@ -211,13 +208,13 @@ export default class DynamicCommands extends Behavior {
 
             if (!desc) {
                 reply("There is no custom command with that name.");
-                return true;
+                return;
             }
 
             if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 reply("You are not the owner of this command.");
-                return true;
+                return;
             }
 
             const descriptionlist = args.description.split(/[|\n]/);
@@ -230,7 +227,6 @@ export default class DynamicCommands extends Behavior {
 
             this.registerCommandFromDynamicDescriptor(desc);
 
-            return true;
         });
 
 
@@ -249,13 +245,13 @@ export default class DynamicCommands extends Behavior {
 
             if (!desc) {
                 reply("There is no custom command with that name.");
-                return true;
+                return;
             }
 
             if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 reply("You are not the owner of this command.");
-                return true;
+                return;
             }
 
             let types = args.types.split("|");
@@ -264,7 +260,7 @@ export default class DynamicCommands extends Behavior {
             for (const type of types) {
                 if (this.param("types") && this.param("types").indexOf(type) < 0) {
                     reply("Type not allowed: " + type);
-                    return true;
+                    return;
                 }
             }
 
@@ -273,11 +269,11 @@ export default class DynamicCommands extends Behavior {
             for (const targetenvname of environments) {
                 if (!opt.envExists(targetenvname)) {
                     reply("Environment not found: " + targetenvname);
-                    return true;
+                    return;
                 }
                 if (this.param("envs") && this.param("envs").indexOf(targetenvname) < 0) {
                     reply("Environment not allowed: " + targetenvname);
-                    return true;
+                    return;
                 }
             }
 
@@ -299,7 +295,6 @@ export default class DynamicCommands extends Behavior {
 
             this.registerCommandFromDynamicDescriptor(desc);
 
-            return true;
         });
 
 
@@ -314,13 +309,13 @@ export default class DynamicCommands extends Behavior {
 
             if (!desc) {
                 reply("There is no custom command with that name.");
-                return true;
+                return;
             }
 
             if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 reply("You are not the owner of this command.");
-                return true;
+                return;
             }
 
             if (args.permissions.length) {
@@ -334,7 +329,6 @@ export default class DynamicCommands extends Behavior {
 
             this.registerCommandFromDynamicDescriptor(desc);
 
-            return true;
         });
 
 
@@ -364,13 +358,13 @@ export default class DynamicCommands extends Behavior {
 
             if (!desc) {
                 commandReply("There is no custom command with that name.");
-                return true;
+                return;
             }
 
             if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 commandReply("You are not the owner of this command.");
-                return true;
+                return;
             }
 
             const reply = args.reply;
@@ -378,7 +372,7 @@ export default class DynamicCommands extends Behavior {
             
             if (desc.reply.filter(item => item.toLowerCase() === testreply).length > 0) {
                 commandReply("This reply already exists.");
-                return true;
+                return;
             }
 
             desc.reply.push(reply);
@@ -386,7 +380,6 @@ export default class DynamicCommands extends Behavior {
 
             commandReply("A reply for the command '" + name + "' was successfully added.");
 
-            return true;
         });
 
 
@@ -401,13 +394,13 @@ export default class DynamicCommands extends Behavior {
 
             if (!desc) {
                 commandReply("There is no custom command with that name.");
-                return true;
+                return;
             }
 
             if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 commandReply("You are not the owner of this command.");
-                return true;
+                return;
             }
 
             const reply = args.reply;
@@ -416,7 +409,7 @@ export default class DynamicCommands extends Behavior {
             const pos = desc.reply.findIndex(item => item.toLowerCase() === testreply);
             if (pos < 0) {
                 commandReply("This reply does not exist.");
-                return true;
+                return;
             }
 
             desc.reply.splice(pos, 1);
@@ -425,7 +418,6 @@ export default class DynamicCommands extends Behavior {
 
             commandReply("A reply for the command '" + name + "' was successfully removed.");
 
-            return true;
         });
 
 
@@ -439,18 +431,18 @@ export default class DynamicCommands extends Behavior {
 
             if (!desc) {
                 commandReply("There is no custom command with that name.");
-                return true;
+                return;
             }
 
             if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 commandReply("You are not the owner of this command.");
-                return true;
+                return;
             }
 
             if (!desc.reply.length) {
                 commandReply("*There are no replies.*");
-                return true;
+                return;
             }
 
             if (desc.reply.length === 1) {
@@ -463,7 +455,6 @@ export default class DynamicCommands extends Behavior {
                 commandReply("`" + reply + "`");
             }
 
-            return true;
         });
 
 
@@ -482,13 +473,13 @@ export default class DynamicCommands extends Behavior {
 
             if (!desc) {
                 reply("There is no custom command with that name.");
-                return true;
+                return;
             }
 
             if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 reply("You are not the owner of this command.");
-                return true;
+                return;
             }
 
             const stats = this.calculateStatsByCriteria(args.criteria, desc.calls);
@@ -499,7 +490,7 @@ export default class DynamicCommands extends Behavior {
 
             if (!displaylist.length) {
                 reply("No results found.");
-                return true;
+                return;
             }
 
             displaylist.sort((a, b) => a.count - b.count);
@@ -507,7 +498,6 @@ export default class DynamicCommands extends Behavior {
                 reply(item[0] + ": **" + item[1] + "**");
             }
 
-            return true;
         });
 
 
@@ -521,13 +511,13 @@ export default class DynamicCommands extends Behavior {
 
             if (!desc) {
                 reply("There is no custom command with that name.");
-                return true;
+                return;
             }
 
             if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 reply("You are not the owner of this command.");
-                return true;
+                return;
             }
 
             desc.calls = [];
@@ -535,7 +525,6 @@ export default class DynamicCommands extends Behavior {
 
             reply("Usage stats for command '" + name + "' successfully reset.");
 
-            return true;
         });
 
 
@@ -549,13 +538,13 @@ export default class DynamicCommands extends Behavior {
 
             if (!desc) {
                 reply("There is no custom command with that name.");
-                return true;
+                return;
             }
 
             if ((desc.owner.envname !== env.name || desc.owner.userid !== userid)
                     && !await testIsModerator(env.name, userid, channelid)) {
                 reply("You are not the owner of this command.");
-                return true;
+                return;
             }
 
             const commanddesc = await this.be("Commands").getCommand(name);
@@ -568,7 +557,6 @@ export default class DynamicCommands extends Behavior {
 
             reply("The command '" + name + "' was destroyed.");
 
-            return true;
         });
 
 
@@ -610,7 +598,7 @@ export default class DynamicCommands extends Behavior {
             permissions: desc.permissions
         }, async ({env, userid, channelid, args, reply: commandReply}) => {
 
-            if (desc.reply.length === 0) { return true; }
+            if (desc.reply.length === 0) { return; }
 
             desc.calls.push({envname: env.name, userid: userid, channelid: channelid, args: Object.assign({}, args)});
 
@@ -652,7 +640,6 @@ export default class DynamicCommands extends Behavior {
 
             commandReply(reply);
 
-            return true;
         });
 
         return true;

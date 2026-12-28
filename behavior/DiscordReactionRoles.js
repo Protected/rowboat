@@ -197,7 +197,7 @@ export default class DiscordReactionRoles extends Behavior {
 
             if (intersect.length < 1) {
                 reply("Specify at least one role.");
-                return true;
+                return;
             }
 
             const roles = await env.server.roles.fetch();
@@ -210,7 +210,7 @@ export default class DiscordReactionRoles extends Behavior {
 
                 if (!roleobj) {
                     reply("The role \"" + role + "\" doesn't currently exist in this environment.");
-                    return true;
+                    return;
                 }
 
                 const members = roleobj.members.map(member => member.id);
@@ -236,7 +236,6 @@ export default class DiscordReactionRoles extends Behavior {
                 reply("No members found.");
             }
             
-            return true;
         });
 
 
@@ -265,12 +264,12 @@ export default class DiscordReactionRoles extends Behavior {
             const emoji = args.emoji;
             if (!emoji) {
                 reply("You must specify an emoji to be used in reactions that manipulate this role.");
-                return true;
+                return;
             }
 
             if (this._emoji[emoji] && this._emoji[emoji] !== roleid) {
                 reply("This emoji is already in used by another role (" + roleid + ").");
-                return true;
+                return;
             }
 
             let description = args.description;
@@ -286,7 +285,6 @@ export default class DiscordReactionRoles extends Behavior {
                     reply("Role not found.");
                 })
     
-            return true;
         });
     
         this.be('Commands').registerCommand(this, 'rrole unset', {
@@ -305,7 +303,6 @@ export default class DiscordReactionRoles extends Behavior {
             this.unsetRole(roleid);
             ok();
     
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rrole checkcolor', {
@@ -324,7 +321,6 @@ export default class DiscordReactionRoles extends Behavior {
                     reply("Role not found.");
                 })
 
-            return true;
         });
 
 
@@ -351,7 +347,6 @@ export default class DiscordReactionRoles extends Behavior {
                 .catch(e => {
                     ep.reply("One or more roles not found.");
                 });
-            return true;
         }
 
         this.be('Commands').registerCommand(this, 'rrole relate add', {
@@ -396,7 +391,6 @@ export default class DiscordReactionRoles extends Behavior {
                 reply("Can't unrelate a role from itself!");
             }
 
-            return true;
         });
 
 
@@ -421,7 +415,7 @@ export default class DiscordReactionRoles extends Behavior {
             const roledata = this.getRole(roleid);
             if (!roledata) {
                 reply("Role not known.");
-                return true;
+                return;
             }
 
             const role = await env.server.roles.fetch(roleid);
@@ -438,7 +432,6 @@ export default class DiscordReactionRoles extends Behavior {
 
             reply(embed);
 
-            return true;
         });
 
 
@@ -452,7 +445,7 @@ export default class DiscordReactionRoles extends Behavior {
             let color = args.color;
             if (!this.isValidColor(color)) {
                 reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
-                return true;
+                return;
             }
             color = color.toLowerCase();
 
@@ -461,7 +454,6 @@ export default class DiscordReactionRoles extends Behavior {
             this.addGroup(color, label, args.joiner);
             ok();
     
-            return true;
         });
     
         this.be('Commands').registerCommand(this, 'rrole group remove', {
@@ -473,14 +465,13 @@ export default class DiscordReactionRoles extends Behavior {
             let color = args.color;
             if (!this.isValidColor(color)) {
                 reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
-                return true;
+                return;
             }
             color = color.toLowerCase();
 
             this.delGroup(color);
             ok();
     
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rrole group list', {
@@ -490,7 +481,7 @@ export default class DiscordReactionRoles extends Behavior {
 
             if (!this._data.groups || !Object.keys(this._data.groups).length) {
                 reply("There are no groups.");
-                return true;
+                return;
             }
 
             const results = [];
@@ -502,7 +493,6 @@ export default class DiscordReactionRoles extends Behavior {
 
             reply(results.join("\n"));
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rrole group roles', {
@@ -514,13 +504,13 @@ export default class DiscordReactionRoles extends Behavior {
             let color = args.color;
             if (!this.isValidColor(color)) {
                 reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
-                return true;
+                return;
             }
             color = color.toLowerCase();
             const group = this.getGroup(color);
             if (!group) {
                 reply("There is no group with this color.");
-                return true;
+                return;
             }
 
             const embed = new EmbedBuilder();
@@ -542,7 +532,6 @@ export default class DiscordReactionRoles extends Behavior {
 
             reply(embed);
 
-            return true;
         });
 
 
@@ -558,25 +547,25 @@ export default class DiscordReactionRoles extends Behavior {
             let color = args.color;
             if (!this.isValidColor(color)) {
                 reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
-                return true;
+                return;
             }
             color = color.toLowerCase();
 
             const group = this.getGroup(color);
             if (!group) {
                 reply("There is no group with this color.");
-                return true;
+                return;
             }
 
             if (group.message) {
                 reply("This group already has a message.");
-                return true;
+                return;
             }
 
             const channel = env.server.channels.cache.get(targetchannelid);
             if (!channel || channel.type !== ChannelType.GuildText) {
                 reply("Text channel not found.");
-                return true;
+                return;
             }
 
             const embed = await this.generateGroupMessageEmbed(color);
@@ -585,7 +574,6 @@ export default class DiscordReactionRoles extends Behavior {
             this.setupGroupReactions(color, message);
             ok();
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rrole message assign', {
@@ -600,25 +588,25 @@ export default class DiscordReactionRoles extends Behavior {
             let color = args.color;
             if (!this.isValidColor(color)) {
                 reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
-                return true;
+                return;
             }
             color = color.toLowerCase();
 
             const group = this.getGroup(color);
             if (!group) {
                 reply("There is no group with this color.");
-                return true;
+                return;
             }
 
             if (group.message) {
                 reply("This group already has a message.");
-                return true;
+                return;
             }
 
             const channel = await env.server.channels.fetch(targetchannelid);
             if (!channel || channel.type !== ChannelType.GuildText) {
                 reply("Text channel not found.");
-                return true;
+                return;
             }
 
             try {
@@ -632,7 +620,6 @@ export default class DiscordReactionRoles extends Behavior {
                 reply("Message not found.");
             };
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rrole message update', {
@@ -644,19 +631,19 @@ export default class DiscordReactionRoles extends Behavior {
             let color = args.color;
             if (!this.isValidColor(color)) {
                 reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
-                return true;
+                return;
             }
             color = color.toLowerCase();
 
             const group = this.getGroup(color);
             if (!group) {
                 reply("There is no group with this color.");
-                return true;
+                return;
             }
 
             if (!group.message) {
                 reply("This group doesn't have a message.");
-                return true;
+                return;
             }
 
             const channel = env.server.channels.cache.get(group.channel);
@@ -671,7 +658,6 @@ export default class DiscordReactionRoles extends Behavior {
                 reply("Message not found.");
             };
 
-            return true;
         });
 
 
@@ -687,20 +673,19 @@ export default class DiscordReactionRoles extends Behavior {
             let color = args.color;
             if (!this.isValidColor(color)) {
                 reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
-                return true;
+                return;
             }
             color = color.toLowerCase();
 
             const group = this.getGroup(color);
             if (!group) {
                 reply("There is no group with this color.");
-                return true;
+                return;
             }            
 
             this.resetGroupMessage(color);
             ok();
 
-            return true;
         });
     
       

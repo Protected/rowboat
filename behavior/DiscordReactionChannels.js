@@ -222,25 +222,25 @@ export default class DiscordReactionChannels extends Behavior {
             if (!args.type) { args.type = "text"; }
             if (!Object.keys(CREATE_TYPES).includes(args.type)) {
                 reply("The type must be one of: " + Object.keys(CREATE_TYPES).join(", "));
-                return true;
+                return;
             }
 
             let name = args.name.trim().toLowerCase();
             if (!name) {
                 reply("Please specify a valid channel name.");
-                return true;
+                return;
             }
             name = name.replace(/ /g, "-");
 
             const emoji = args.emoji;
             if (!this.isEmoji(emoji)) {
                 reply("You must specify an emoji to be used in reactions that manipulate this role.");
-                return true;
+                return;
             }
 
             if (this._emoji[emoji]) {
                 reply("This emoji is already in used by another channel (<#" + this._emoji[emoji] + ">).");
-                return true;
+                return;
             }
 
             let parent = this.getParent();
@@ -275,7 +275,6 @@ export default class DiscordReactionChannels extends Behavior {
 
             reply("Done.");
 
-            return true;
 
         });
 
@@ -290,18 +289,18 @@ export default class DiscordReactionChannels extends Behavior {
             const emoji = args.emoji;
             if (!this.isEmoji(emoji)) {
                 reply("You must specify an emoji to be used in reactions that manipulate this role.");
-                return true;
+                return;
             }
 
             if (this._emoji[emoji] && this._emoji[emoji] !== targetchannelid) {
                 reply("This emoji is already in used by another channel (<#" + this._emoji[emoji] + ">).");
-                return true;
+                return;
             }
 
             const channel = env.server.channels.cache.get(targetchannelid);
             if (!channel) {
                 reply("Channel not found.");
-                return true;
+                return;
             }
 
             this.setChannel(channel.id, emoji);
@@ -318,7 +317,6 @@ export default class DiscordReactionChannels extends Behavior {
 
             ok();
             
-            return true;
         });
     
         this.be('Commands').registerCommand(this, 'rchan unset', {
@@ -340,7 +338,6 @@ export default class DiscordReactionChannels extends Behavior {
 
             ok();
     
-            return true;
         });
 
 
@@ -366,7 +363,6 @@ export default class DiscordReactionChannels extends Behavior {
                 .catch(e => {
                     ep.reply("One or more roles not found.");
                 });
-            return true;
         }
 
         this.be('Commands').registerCommand(this, 'rchan relate represent', {
@@ -403,7 +399,6 @@ export default class DiscordReactionChannels extends Behavior {
                 reply("Unable to remove relationship.");
             }
 
-            return true;
         });
 
 
@@ -427,7 +422,7 @@ export default class DiscordReactionChannels extends Behavior {
             const chandata = this.getChannel(targetchannelid);
             if (!chandata) {
                 reply("Channel not known.");
-                return true;
+                return;
             }
 
             const channel = env.server.channels.cache.get(targetchannelid);
@@ -446,7 +441,6 @@ export default class DiscordReactionChannels extends Behavior {
 
             reply(embed);
 
-            return true;
         });
 
 
@@ -482,7 +476,6 @@ export default class DiscordReactionChannels extends Behavior {
                 reply("Nothing to see here. Create some channels and an assignment message.");
             }
 
-            return true;
         });
 
         
@@ -497,20 +490,20 @@ export default class DiscordReactionChannels extends Behavior {
             let color = args.color;
             if (!this.isValidColor(color)) {
                 reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
-                return true;
+                return;
             }
             color = color.toLowerCase();
 
             const embeddata = this.getEmbedMessage();
             if (embeddata?.message) {
                 reply("Unassign the previous message first.");
-                return true;
+                return;
             }
 
             const channel = env.server.channels.cache.get(targetchannelid);
             if (!channel || channel.type !== ChannelType.GuildText) {
                 reply("Target channel not found.");
-                return true;
+                return;
             }
 
             this.setEmbedMessageData(color, args.label);
@@ -520,7 +513,6 @@ export default class DiscordReactionChannels extends Behavior {
             this.setupMessageReactions(message);
             ok();
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rchan message assign', {
@@ -534,20 +526,20 @@ export default class DiscordReactionChannels extends Behavior {
             let color = args.color;
             if (!this.isValidColor(color)) {
                 reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
-                return true;
+                return;
             }
             color = color.toLowerCase();
 
             const embeddata = this.getEmbedMessage();
             if (embeddata?.message) {
                 reply("Unassign the previous message first.");
-                return true;
+                return;
             }
 
             const channel = env.server.channels.cache.get(targetchannelid);
             if (!channel || channel.type !== ChannelType.GuildText) {
                 reply("Target channel not found.");
-                return true;
+                return;
             }
 
             try {
@@ -562,7 +554,6 @@ export default class DiscordReactionChannels extends Behavior {
                 reply("Message not found.");
             };
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rchan message update', {
@@ -573,7 +564,7 @@ export default class DiscordReactionChannels extends Behavior {
             const embeddata = this.getEmbedMessage();
             if (!embeddata?.message) {
                 reply("There is no access message yet.");
-                return true;
+                return;
             }
 
             const result = await this.updateMessage();
@@ -583,7 +574,6 @@ export default class DiscordReactionChannels extends Behavior {
                 reply("Message not found.");
             }
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rchan message unassign', {
@@ -597,13 +587,12 @@ export default class DiscordReactionChannels extends Behavior {
             const embeddata = this.getEmbedMessage();
             if (!embeddata?.message) {
                 reply("There is no access message.");
-                return true;
+                return;
             }           
 
             this.unsetEmbedMessage();
             ok();
 
-            return true;
         });
 
 
@@ -619,11 +608,11 @@ export default class DiscordReactionChannels extends Behavior {
                 category = env.server.channels.cache.get(args.categoryid);
                 if (!category) {
                     reply("Category not found.");
-                    return true;
+                    return;
                 }
                 if (category.type !== ChannelType.GuildCategory) {
                     reply("This channel is not a category.");
-                    return true;
+                    return;
                 }
             }
 
@@ -635,7 +624,6 @@ export default class DiscordReactionChannels extends Behavior {
                 reply("Parent cleared.");
             }
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rchan config required', {
@@ -650,7 +638,7 @@ export default class DiscordReactionChannels extends Behavior {
             if (!args.roleids.length) {
                 this.setDefaultRequirements();
                 reply("Default requirements cleared.");
-                return true;
+                return;
             }
 
             const targetroleids = this.denv.extractRoleIdsFromCollection(argWords("roleids"));
@@ -665,7 +653,6 @@ export default class DiscordReactionChannels extends Behavior {
                     reply("One or more roles not found.");
                 });
 
-            return true;
         });
         
       

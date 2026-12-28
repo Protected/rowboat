@@ -93,7 +93,6 @@ export default class Whois extends Behavior {
                     this.log('Failed whois lookup for "' + args.string + '": ' + err + ' (Requested by ' + userid + ')');
                 });
         
-            return true;
         });
       
         return true;

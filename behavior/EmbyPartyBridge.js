@@ -70,7 +70,6 @@ export default class EmbyPartyBridge extends Behavior {
                 this._linkedparties[party].awaiting.push(channelid);
             }
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'party unlink', {
@@ -89,7 +88,6 @@ export default class EmbyPartyBridge extends Behavior {
                 }
             }
 
-            return true;
         });
 
 

@@ -1063,7 +1063,7 @@ export default class VRChat extends Behavior {
         
         const asscall = async (env, userid, discorduser, vrchatuser, ep) => {
 
-            if (!this.testEnv(env)) { return true; }
+            if (!this.testEnv(env)) { return; }
 
             let targetid = userid;
 
@@ -1071,13 +1071,13 @@ export default class VRChat extends Behavior {
                 targetid = await env.displayNameToId(discorduser);
                 if (!targetid) {
                     ep.reply("There is no such Discord user.");
-                    return true;
+                    return;
                 }
             }
 
             if (this.isValidUser(vrchatuser) && this.getPerson(targetid) && this.getPerson(targetid).vrc === vrchatuser) {
                 ep.reply("VRChat account unchanged.");
-                return true;
+                return;
             }
 
             try {
@@ -1094,11 +1094,11 @@ export default class VRChat extends Behavior {
                         }
                         if (!data) {
                             ep.reply("There is no user with the ID or display name " + vrchatuser + ", but there is a user with the display name " + search[0].displayName + " whose ID is `" + search[0].id + "`. Is this you?");
-                            return true;
+                            return;
                         }
                     } else {
                         ep.reply("There is no user with the ID or display name " + vrchatuser + " .");
-                        return true;
+                        return;
                     }
                 }
 
@@ -1126,7 +1126,6 @@ export default class VRChat extends Behavior {
                 }
             };
 
-            return true;
         };
 
         this.be('Commands').registerCommand(this, 'vrchat assign', {
@@ -1153,7 +1152,7 @@ export default class VRChat extends Behavior {
 
         const unasscall = async (env, userid, discorduser, ep, unfriend) => {
 
-            if (!this.testEnv(env)) { return true; }
+            if (!this.testEnv(env)) { return; }
 
             let targetid = userid;
         
@@ -1161,14 +1160,14 @@ export default class VRChat extends Behavior {
                 targetid = await env.displayNameToId(discorduser);
                 if (!targetid) {
                     ep.reply("There is no such Discord user.");
-                    return true;
+                    return;
                 }
             }
 
             const person = this.getPerson(targetid);
             if (!person) {
                 ep.reply("This user doesn't have a known VRChat account.");
-                return true;
+                return;
             }
 
             if (this.statuschan && person.msg) {
@@ -1189,7 +1188,6 @@ export default class VRChat extends Behavior {
                     });
             }
 
-            return true;
         };
 
         this.be('Commands').registerCommand(this, 'vrchat unassign', {
@@ -1233,12 +1231,12 @@ export default class VRChat extends Behavior {
             minArgs: 0
         },  ({env, userid, args, reply}) => {
 
-            if (!this.testEnv(env)) { return true; }
+            if (!this.testEnv(env)) { return; }
 
             const person = this.getPerson(userid);
             if (!person) {
                 reply("This user doesn't have a known VRChat account.");
-                return true;
+                return;
             }
 
             const state = this.processBooleanArg(args.state);
@@ -1248,7 +1246,7 @@ export default class VRChat extends Behavior {
                 } else {
                     reply("Nickname synchronization is off.");
                 }
-                return true;
+                return;
             }
 
             if (state) {
@@ -1260,7 +1258,6 @@ export default class VRChat extends Behavior {
             }
 
             this._people.save();
-            return true;
         });
 
 
@@ -1270,12 +1267,12 @@ export default class VRChat extends Behavior {
             minArgs: 0
         },  ({env, userid, args, reply}) => {
 
-            if (!this.testEnv(env)) { return true; }
+            if (!this.testEnv(env)) { return; }
 
             const person = this.getPerson(userid);
             if (!person) {
                 reply("This user doesn't have a known VRChat account.");
-                return true;
+                return;
             }
 
             const state = this.processBooleanArg(args.state);
@@ -1285,7 +1282,7 @@ export default class VRChat extends Behavior {
                 } else {
                     reply("Sticky avatar picture is off.");
                 }
-                return true;
+                return;
             }
 
             if (state) {
@@ -1297,7 +1294,6 @@ export default class VRChat extends Behavior {
             }
 
             this._people.save();
-            return true;
         });
 
 
@@ -1307,12 +1303,12 @@ export default class VRChat extends Behavior {
             minArgs: 0
         },  ({env, userid, args, reply}) => {
 
-            if (!this.testEnv(env)) { return true; }
+            if (!this.testEnv(env)) { return; }
 
             const person = this.getPerson(userid);
             if (!person) {
                 reply("You don't have a known VRChat account.");
-                return true;
+                return;
             }
 
             const state = this.processBooleanArg(args.state);
@@ -1322,12 +1318,12 @@ export default class VRChat extends Behavior {
                 } else {
                     reply("Sneaking is off.");
                 }
-                return true;
+                return;
             }
 
             if (this._people[userid].invisible && state) {
                 reply("You're invisible. No need to sneak!");
-                return true;
+                return;
             }
 
             if (this._sneaks[userid]) {
@@ -1370,7 +1366,6 @@ export default class VRChat extends Behavior {
             }
 
             this._people.save();
-            return true;
         });
 
 
@@ -1380,12 +1375,12 @@ export default class VRChat extends Behavior {
             minArgs: 0
         },  ({env, userid, args, reply}) => {
 
-            if (!this.testEnv(env)) { return true; }
+            if (!this.testEnv(env)) { return; }
 
             const person = this.getPerson(userid);
             if (!person) {
                 reply("You don't have a known VRChat account.");
-                return true;
+                return;
             }
 
             const state = this.processBooleanArg(args.state);
@@ -1395,7 +1390,7 @@ export default class VRChat extends Behavior {
                 } else {
                     reply("Invisibility is off.");
                 }
-                return true;
+                return;
             }
 
             if (this._invisibles[userid]) {
@@ -1442,7 +1437,6 @@ export default class VRChat extends Behavior {
             }
 
             this._people.save();
-            return true;
         });
 
 
@@ -1456,12 +1450,11 @@ export default class VRChat extends Behavior {
             const person = this.randomPerson();
             if (!person) {
                 reply("I don't know anyone yet!");
-                return true;
+                return;
             }
             
             reply("**" + env.idToDisplayName(person.key) + "**" + (this.statuschan ? " - " + this.getPersonMsgURL(person.key) : ""));
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'vrcany onlineuser', {
@@ -1471,12 +1464,11 @@ export default class VRChat extends Behavior {
             const person = this.randomPerson(people => userid => STATUS_ONLINE.includes(people[userid].lateststatus) && !people[userid].invisible);
             if (!person) {
                 reply("No one is online!");
-                return true;
+                return;
             }
             
             reply("**" + env.idToDisplayName(person.key) + "**" + (this.statuschan ? " - " + this.getPersonMsgURL(person.key) : ""));
 
-            return true;
         });
 
         if (this.param("worldchan")) {
@@ -1500,7 +1492,7 @@ export default class VRChat extends Behavior {
                 minArgs: 0
             },  ({args, reply}) => {
 
-                if (!this.worldchan) { return true; }
+                if (!this.worldchan) { return; }
 
                 let filter = undefined;
                 if (args.filter.length) {
@@ -1510,12 +1502,11 @@ export default class VRChat extends Behavior {
                 const world = this.randomWorld(filter);
                 if (!world) {
                     reply("I haven't seen any world recently" + (args.filter.length ? " matching your search" : "") + "!");
-                    return true;
+                    return;
                 }
 
                 reply("**" + world.name + "** - " + this.getWorldMsgURL(world.key));
 
-                return true;
             });
 
             this.be('Commands').registerCommand(this, 'vrcany activeworld', {
@@ -1524,7 +1515,7 @@ export default class VRChat extends Behavior {
                 minArgs: 0
             },  ({args, reply}) => {
 
-                if (!this.worldchan) { return true; }
+                if (!this.worldchan) { return; }
 
                 let filter = undefined;
                 if (args.filter.length) {
@@ -1540,12 +1531,11 @@ export default class VRChat extends Behavior {
                 const world = this.randomWorld(filter);
                 if (!world) {
                     reply("No one is online in a visible world" + (args.filter.length ? " matching your search" : "") + "!");
-                    return true;
+                    return;
                 }
 
                 reply("**" + world.name + "** - " + this.getWorldMsgURL(world.key));
 
-                return true;
             });
 
         }
@@ -1566,12 +1556,12 @@ export default class VRChat extends Behavior {
             minArgs: 1
         }, async ({env, userid, args, reply}) => {
 
-            if (!this.testEnv(env)) { return true; }
+            if (!this.testEnv(env)) { return; }
 
             const person = this.getPerson(userid);
             if (!person) {
                 reply("This user doesn't have a known VRChat account.");
-                return true;
+                return;
             }
 
             const time = this.be("Time");
@@ -1582,13 +1572,13 @@ export default class VRChat extends Behavior {
             if (args.people === "-" || args.people === "cancel" || args.people === "disable" || args.people === "off") {
                 this.updateAlertParameters(userid, false);
                 reply("Alert unset.");
-                return true;
+                return;
             }
 
             const people = parseInt(args.people);
             if (people < this.param("alertmin")) {
                 reply("You can only set an alert for " + this.param("alertmin") + " or more online people.");
-                return true;
+                return;
             }
 
             let m = null;
@@ -1596,14 +1586,13 @@ export default class VRChat extends Behavior {
                 m = await time.getCurrentMomentByUserid(env.name, userid);
                 if (((minutes ?? null) !== null) && !m) {
                     reply("You don't have a timezone! Use `tz` to set your timezone or set an alert without a timezone interval.");
-                    return true;
+                    return;
                 }
             }
 
             this.updateAlertParameters(userid, people, minutes);
             reply("Alert set for " + people + " or more people " + (m && ((minutes ?? null) !== null) ? "within " + minutes + " minute" + (minutes !== 1 ? "s" : "") + " of UTC" + m.format("Z") : "") + ".");
 
-            return true;
         });
 
 
@@ -1620,7 +1609,6 @@ export default class VRChat extends Behavior {
                 reply(env.idToDisplayName(userid) + ": I don't know anyone yet.");
             }
 
-            return true;
         });
 
 
@@ -1637,7 +1625,7 @@ export default class VRChat extends Behavior {
             let color = args.color;
             if (color !== "-" && !color.match(/^#[a-z0-9]{6}$/i)) {
                 reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
-                return true;
+                return;
             }
 
             if (color === "-") {
@@ -1646,14 +1634,13 @@ export default class VRChat extends Behavior {
                 color = color.toLowerCase();
                 if (!this.be("DiscordReactionRoles") || !this.be("DiscordReactionRoles").getGroup(color)) {
                     reply("There is no roles group with this color. Please create one first.");
-                    return true;
+                    return;
                 }
             }
 
             this.setPronounsColor(color);
             ok();
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'vrcconfig addcolorgroup', {
@@ -1668,18 +1655,17 @@ export default class VRChat extends Behavior {
             const color = args.color;
             if (!color.match(/^#[a-z0-9]{6}$/i)) {
                 reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
-                return true;
+                return;
             }
 
             if (!this.be("DiscordReactionRoles")|| !this.be("DiscordReactionRoles").getGroup(color)) {
                 reply("There is no roles group with this color. Please create one first.");
-                return true;
+                return;
             }
 
             this.addStatusRoleGroup(color.toLowerCase());
             ok();
     
-            return true;
         });
     
         this.be('Commands').registerCommand(this, 'vrcconfig delcolorgroup', {
@@ -1691,13 +1677,12 @@ export default class VRChat extends Behavior {
             const color = args.color;
             if (!color.match(/^#[a-z0-9]{6}$/i)) {
                 reply("Invalid color. Please use hexadecimal RGB format, for example #ab1257 .");
-                return true;
+                return;
             }
 
             this.delStatusRoleGroup(color.toLowerCase());
             ok();
     
-            return true;
         });
     
 
@@ -1713,14 +1698,13 @@ export default class VRChat extends Behavior {
             const person = this.getPerson(args.userid);
             if (!person) {
                 reply("Not a member or not a known person.");
-                return true;
+                return;
             }
 
             this.updateStatus(args.userid, args.status);
 
             reply("Done.");
 
-            return true;
         });
 
 
@@ -1731,7 +1715,7 @@ export default class VRChat extends Behavior {
 
             if (!this.be("Activity")) {
                 reply("Activity behavior not found.");
-                return true;
+                return;
             }
 
             const data = await this.be("Activity").getAllNickRegisters(this.param("env"));
@@ -1747,7 +1731,6 @@ export default class VRChat extends Behavior {
 
             reply("Ok. Updated people: " + count);
 
-            return true;
         });
 
       

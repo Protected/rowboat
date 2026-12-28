@@ -70,7 +70,7 @@ export default class DiscordPing extends Behavior {
         
             if (this._anchor) {
                 reply("Ping is already running.");
-                return true;
+                return;
             }
             
             this._count = 0;
@@ -134,7 +134,6 @@ export default class DiscordPing extends Behavior {
                 pinger(message);
             });
         
-            return true;
         });
         
         
@@ -146,12 +145,11 @@ export default class DiscordPing extends Behavior {
         
             if (!this._anchor) {
                 reply("Ping isn't running!");
-                return true;
+                return;
             }
             
             this._stop = true;
         
-            return true;
         });
         
         
@@ -163,12 +161,11 @@ export default class DiscordPing extends Behavior {
         
             if (!this._outts) {
                 reply("No information has been collected yet.");
-                return true;
+                return;
             }
             
             reply(moment(this._outts).format("Y-MM-DD HH:mm:ss") + " `" + this.statString() + "`");
         
-            return true;
         });
         
         

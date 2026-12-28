@@ -92,7 +92,6 @@ export default class Users extends Behavior {
                     reply("There already exists an account identified by " + args.handle + "!");
                 }
                 
-                return true;
             });
             
             
@@ -106,14 +105,14 @@ export default class Users extends Behavior {
                 const targetid = await env.displayNameToId(args.user);
                 if (!targetid) {
                     reply("There is no such user.");
-                    return true;
+                    return;
                 }
             
                 const handles = await this.getHandlesById(env.name, targetid);
                 const checkhandle = (handles.length ? handles[0] : null);
                 if (checkhandle) {
                     reply("This user already has an account: " + checkhandle + ".");
-                    return true;
+                    return;
                 }
                 
                 let wanthandle = args.handle;
@@ -121,29 +120,28 @@ export default class Users extends Behavior {
                 
                 if (!wanthandle || !wanthandle.match(/^[0-9a-zA-Z]+$/)) {
                     reply("The handle '" + wanthandle + "' is invalid. Please provide a handle with only alphanumeric characters in it.");
-                    return true;
+                    return;
                 }
                 
                 const existingaccount = this.getUser(wanthandle);
                 if (existingaccount) {
                     reply("There is already an account identified by the handle '" + wanthandle + "'.");
-                    return true;
+                    return;
                 }
                 
                 if (!this.addUser(wanthandle)) {
                     reply("Failed to create user account '" + wanthandle + "'.");
-                    return true;
+                    return;
                 }
                 
                 if (!this.addId(wanthandle, env.name, "^" + targetid + "$")) {
                     this.delUser(wanthandle);
                     reply("Failed to initialize the new account with the user's " + env.name + " ID.");
-                    return true;
+                    return;
                 }
                 
                 reply("The account '" + wanthandle + "' was successfully created!");
                 
-                return true;
             });
             
             
@@ -159,7 +157,6 @@ export default class Users extends Behavior {
                     reply("I could not find an account identified by " + args.handle + "!");
                 }
                 
-                return true;
             });
             
             
@@ -175,7 +172,6 @@ export default class Users extends Behavior {
                     reply("The account " + args.fromhandle + " could not be renamed.");
                 }
 
-                return true;
             });
             
             
@@ -188,7 +184,7 @@ export default class Users extends Behavior {
                 let handles = await this.getHandlesById(args.environment, args.id);
                 if (!handles.length) {
                     reply("No handles were found matching the given environment and id.");
-                    return true;
+                    return;
                 }
                 
                 while (handles.length) {
@@ -198,7 +194,6 @@ export default class Users extends Behavior {
                     handles = handles.slice(10);
                 }
             
-                return true;
             });
             
             
@@ -212,7 +207,7 @@ export default class Users extends Behavior {
                 let handles = this.getHandlesByPerms(argWords("perms"));
                 if (!handles.length) {
                     reply("No handles were found with the given permission" + (argWords("perms").length !== 1 ? "s" : "") + ".");
-                    return true;
+                    return;
                 }
 
                 while (handles.length) {
@@ -222,7 +217,6 @@ export default class Users extends Behavior {
                     handles = handles.slice(10);
                 }
 
-                return true;
             });
 
 
@@ -235,7 +229,7 @@ export default class Users extends Behavior {
                 args.idpattern = "^" + args.idpattern + "$";
                 if (!this._envExists(args.environment)) {
                     reply("There is no environment named " + args.environment + " at this time.");
-                    return true;
+                    return;
                 }
                 
                 if (this.addId(args.handle, args.environment, args.idpattern)) {
@@ -244,7 +238,6 @@ export default class Users extends Behavior {
                     reply("I could not find an account identified by " + args.handle + "!");
                 }
                 
-                return true;
             });
             
             
@@ -262,7 +255,6 @@ export default class Users extends Behavior {
                     reply("I could not find an account identified by " + args.handle + "!");
                 }
                 
-                return true;
             });
             
             
@@ -279,7 +271,6 @@ export default class Users extends Behavior {
                     reply("I could not find an account identified by " + args.handle + "!");
                 }
             
-                return true;
             });
             
             
@@ -296,7 +287,6 @@ export default class Users extends Behavior {
                     reply("I could not find an account identified by " + args.handle + "!");
                 }
             
-                return true;
             });
             
             
@@ -315,7 +305,6 @@ export default class Users extends Behavior {
                     reply("I could not find an account identified by " + args.handle + " or erroneous arguments.");
                 }
             
-                return true;
             });
             
             
@@ -334,7 +323,6 @@ export default class Users extends Behavior {
                     reply("I could not find an account identified by " + args.handle + " or erroneous key.");
                 }
             
-                return true;
             });
             
             
@@ -351,7 +339,6 @@ export default class Users extends Behavior {
                     reply(args.key + " = '" + value + "'");
                 }
             
-                return true;
             });
 
 
@@ -365,7 +352,7 @@ export default class Users extends Behavior {
                 const account = this.getUser(args.handle);
                 if (!account) {
                     reply("I could not find an account identified by " + args.handle + "!");
-                    return true;
+                    return;
                 }
                 
                 reply('========== __' + account.handle + '__ ==========');
@@ -396,7 +383,6 @@ export default class Users extends Behavior {
                     }
                 }
             
-                return true;
             });
         
         

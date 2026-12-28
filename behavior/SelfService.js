@@ -65,7 +65,7 @@ export default class SelfService extends Behavior {
             }
     
             const account = await this.be("Users").getUser(handle);
-            if (!account) { return true; }
+            if (!account) { return; }
             
             reply('========== __' + account.handle + '__ ==========');
             
@@ -87,7 +87,6 @@ export default class SelfService extends Behavior {
                 }
             }
         
-            return true;
         });
         
         
@@ -99,29 +98,29 @@ export default class SelfService extends Behavior {
             
                 if (handle) {
                     reply("You already have an account! Your handle is: " + handle + ".");
-                    return true;
+                    return;
                 }
                 
                 if (!env.idIsSecured(userid) || !env.idIsAuthenticated(userid)) {
                     reply("Your connection to this environment (" + env.name + ") is not secured or not authenticated. Please try again using a secured and authenticated connection.");
-                    return true;
+                    return;
                 }
                 
                 const existingaccount = await this.be("Users").getUser(args.handle);
                 if (existingaccount) {
                     reply("There is already an account identified by the handle you provided.");
-                    return true;
+                    return;
                 }
                 
                 if (!await this.be("Users").addUser(args.handle)) {
                     reply("Failed to create user account '" + args.handle + "'.");
-                    return true;
+                    return;
                 }
                 
                 if (!await this.be("Users").addId(args.handle, env.name, "^" + userid + "$")) {
                     await this.be("Users").delUser(args.handle);
                     reply("Failed to initialize your new account with your current " + env.name + " ID.");
-                    return true;
+                    return;
                 }
                 
                 reply("Your account '" + args.handle + "' was successfully created!");
@@ -130,7 +129,6 @@ export default class SelfService extends Behavior {
                     reply("Initial permissions: " + this.param("initializeWithPermissions").join(", "));
                 }
             
-                return true;
             });
         }
         
@@ -147,25 +145,25 @@ export default class SelfService extends Behavior {
                 
                     if (!handle) {
                         reply("You are not authenticated with an account!");
-                        return true;
+                        return;
                     }
                     
                     const descriptor = this._tokens[args.token];
                     if (!descriptor) {
                         reply("Your token is invalid or has expired. Please try again.");
-                        return true;
+                        return;
                     }
                     
                     const handles = await this.be("Users").getHandlesById(descriptor.env.name, descriptor.id);
                     if (handles.length) {
                         this.deleteToken(args.token);
                         reply("This ID has already been assigned to an account: " + handles[0]);
-                        return true;
+                        return;
                     }
                     
                     if (!await this.be("Users").addId(handle, descriptor.env.name, "^" + descriptor.id + "$")) {
                         reply("Failed to assign the new ID to your account. Please try again.");
-                        return true;
+                        return;
                     }
                     
                     this.deleteToken(args.token);
@@ -175,17 +173,17 @@ export default class SelfService extends Behavior {
                 
                     if (handle) {
                         reply("You already have an account! Your handle is: " + handle + ".");
-                        return true;
+                        return;
                     }
                     
                     if (!env.idIsSecured(userid) || !env.idIsAuthenticated(userid)) {
                         reply("Your connection to this environment (" + env.name + ") is not secured or not authenticated. Please try again using a secured and authenticated connection.");
-                        return true;
+                        return;
                     }
                 
                     if (this._index[md5(env.name + ' ' + userid)]) {
                         reply("A previously generated token is active for your ID. You should now authenticate with your account and use 'link TOKEN'.");
-                        return true;
+                        return;
                     }
                 
                     const token = this.createToken(env, userid);
@@ -194,7 +192,6 @@ export default class SelfService extends Behavior {
                 
                 }
             
-                return true;
             });
         }
         

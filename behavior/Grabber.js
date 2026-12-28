@@ -193,10 +193,10 @@ export default class Grabber extends Behavior {
             args: ['channelid', 'interval'],
             environments: ['Discord'],
             permissions: [permAdmin]
-        }, ({env, args, reply: commandReply}) => {
+        }, ({env, args, reply: commandReply, syntaxError}) => {
         
             const channel = env.server.channels.cache.get(args.channelid);
-            if (!channel) { return false; }
+            if (!channel) { return syntaxError(); }
             
             let endNow = false;
             const cutoff = (moment().unix() - args.interval * 86400) * 1000;
@@ -229,7 +229,6 @@ export default class Grabber extends Behavior {
             };
             scanner();
             
-            return true;
         });
         
         
@@ -245,13 +244,13 @@ export default class Grabber extends Behavior {
                 const hash = this.parseHashArg(args.hashoroffset);
                 if (hash === false) {
                     reply('Offset not found in recent history.');
-                    return true;
+                    return;
                 } else if (hash === true) {
                     reply('Reference matches more than one song; Please be more specific.');
-                    return true;
+                    return;
                 } else if (!hash) {
                     reply('Hash not found.');
-                    return true;
+                    return;
                 }
             
                 this.queueRegrab(this._index[hash], args.format, {
@@ -261,7 +260,7 @@ export default class Grabber extends Behavior {
                     errorEncoding: (messageObj) => reply(messageObj.hash + ": the song could not be obtained or converted.")
                 });
                 reply("Regrab requested.");
-                return true;
+                return;
             }
         
             reply("Sit tight, this may take a long time...");
@@ -282,7 +281,6 @@ export default class Grabber extends Behavior {
                 });
             }
             
-            return true;
         });
 
 
@@ -298,13 +296,13 @@ export default class Grabber extends Behavior {
                 const hash = this.parseHashArg(args.hashoroffset);
                 if (hash === false) {
                     reply('Offset not found in recent history.');
-                    return true;
+                    return;
                 } else if (hash === true) {
                     reply('Reference matches more than one song; Please be more specific.');
-                    return true;
+                    return;
                 } else if (!hash) {
                     reply('Hash not found.');
-                    return true;
+                    return;
                 }
 
                 this.queueAnalyze(this._index[hash], {
@@ -313,7 +311,7 @@ export default class Grabber extends Behavior {
                     },
                     error: (err) => reply(hash + ": Failed to analyze song.")
                 });
-                return true;
+                return;
             }
 
             reply("Sit tight, this may take a long time...");
@@ -330,7 +328,6 @@ export default class Grabber extends Behavior {
                 });
             }
 
-            return true;
         });
         
         
@@ -344,12 +341,12 @@ export default class Grabber extends Behavior {
         
             if (args.offset < -20) {
                 reply('Offset too high. Use grabdelete instead.');
-                return true;
+                return;
             }
         
             if (-args.offset > this._sessionGrabs.length) {
                 reply('Offset not found in recent history.');
-                return true;
+                return;
             }
 
             const info = this._index[this._sessionGrabs[-args.offset - 1][0]];
@@ -369,7 +366,7 @@ export default class Grabber extends Behavior {
                         partial = true;
                     } else if (info.sharedBy[0] !== userid) {
                         reply("You can only delete your own songs.");
-                        return true;
+                        return;
                     }
                 }
                 
@@ -377,11 +374,11 @@ export default class Grabber extends Behavior {
                     if (candeleteall || moment().unix() - info.seen[0] < this.param('selfDeleteExpiration')) {
                         if (!await this.removeByHash(info.hash, candeleteall, userid)) {
                             reply('Hash not found or not removable.');
-                            return true;
+                            return;
                         }
                     } else {
                         reply('You can\'t delete this song; it was shared too long ago.');
-                        return true;
+                        return;
                     }
                 }
 
@@ -392,7 +389,6 @@ export default class Grabber extends Behavior {
             
             this._sessionGrabs.splice(-args.offset - 1, 1);
             
-            return true;
         });
         
         
@@ -404,13 +400,13 @@ export default class Grabber extends Behavior {
             const hash = this.parseHashArg(args.hashoroffset);
             if (hash === false) {
                 reply('Offset not found in recent history.');
-                return true;
+                return;
             } else if (hash === true) {
                 reply('Reference matches more than one song; Please be more specific.');
-                return true;
+                return;
             } else if (!hash) {
                 reply('Hash not found.');
-                return true;
+                return;
             }
 
             const candeleteall = this.param('permissionsDeleteAll') === true || await this.be('Users').testPermissions(this.denv.name, userid, channelid, this.param('permissionsDeleteAll'));
@@ -420,13 +416,13 @@ export default class Grabber extends Behavior {
                 if (info.sharedBy.length > 1) {
                     info.sharedBy = info.sharedBy.filter((shareid) => shareid !== userid);
                     ok();
-                    return true;
+                    return;
                 } else if (info.sharedBy[0] !== userid) {
                     reply("You can only delete your own songs.");
-                    return true;
+                    return;
                 } else if (moment().unix() - info.seen[0] < this.param('selfDeleteExpiration')) {
                     reply('You can\'t delete this song; it was shared too long ago.');
-                    return true;
+                    return;
                 }
             }
                     
@@ -437,7 +433,6 @@ export default class Grabber extends Behavior {
                 reply('Hash not found or not removable.');
             }
         
-            return true;
         });
         
         
@@ -450,18 +445,17 @@ export default class Grabber extends Behavior {
             const hash = this.parseHashArg(args.hashoroffset, userid);
             if (hash === false) {
                 reply('Offset not found in recent history.');
-                return true;
+                return;
             } else if (hash === true) {
                 reply('Reference matches more than one song; Please be more specific.');
-                return true;
+                return;
             } else if (!hash) {
                 reply('Hash not found.');
-                return true;
+                return;
             }
             
             reply('`#' + hash + '`');
             
-            return true;
         });
 
 
@@ -485,7 +479,6 @@ export default class Grabber extends Behavior {
                 reply(this._downloads + " ongoing download" + (this._downloads !== 1 ? "s" : "") + ".");
             }
             
-            return true;
         });
         
         
@@ -501,18 +494,18 @@ export default class Grabber extends Behavior {
             const hash = this.parseHashArg(args.hashoroffset);
             if (hash === false) {
                 reply('Offset not found in recent history.');
-                return true;
+                return;
             } else if (hash === true) {
                 reply('Reference matches more than one song; Please be more specific.');
-                return true;
+                return;
             } else if (!hash) {
                 reply('Hash not found.');
-                return true;
+                return;
             }
             
             if (AUDIO_FORMATS.indexOf(args.format) < 0) {
                 reply('Format not found.');
-                return true;
+                return;
             }
         
             this.queueReformat(this._index[hash], args.format, {
@@ -521,7 +514,6 @@ export default class Grabber extends Behavior {
             });
 
             reply("Reformat requested.");
-            return true;
         });
         
         
@@ -539,7 +531,6 @@ export default class Grabber extends Behavior {
             reply("  `?Any string` : Performs a search by string and returns the hash of a random result.");
             reply("  `Any string` : Performs a search by string and returns a hash if and only if there is exactly one result.");
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'song find', {
@@ -581,7 +572,6 @@ export default class Grabber extends Behavior {
                 }
             }
         
-            return true;
         });
         
         
@@ -597,23 +587,23 @@ export default class Grabber extends Behavior {
             const hash = this.parseHashArg(args.hashoroffset, userid);
             if (hash === false) {
                 reply('Offset not found in recent history.');
-                return true;
+                return;
             } else if (hash === true) {
                 reply('Reference matches more than one song; Please be more specific.');
-                return true;
+                return;
             } else if (!hash) {
                 reply('Hash not found.');
-                return true;
+                return;
             }
         
             if (!this._index[hash]) {
                 reply("Song not found in index.");
-                return true;
+                return;
             }
             
             if (SET_FIELDS.indexOf(args.field) < 0) {
                 reply("Invalid field name.");
-                return true;
+                return;
             }
             
             let newvalue = args.value;
@@ -622,7 +612,7 @@ export default class Grabber extends Behavior {
                 newvalue = parseInt(newvalue);
                 if (isNaN(newvalue)) {
                     reply("This field must be numeric.");
-                    return true;
+                    return;
                 }
             }
 
@@ -660,7 +650,6 @@ export default class Grabber extends Behavior {
             
             ok();
         
-            return true;
         });
         
         
@@ -675,23 +664,23 @@ export default class Grabber extends Behavior {
             const hash = this.parseHashArg(args.hashoroffset, userid);
             if (hash === false) {
                 reply('Offset not found in recent history.');
-                return true;
+                return;
             } else if (hash === true) {
                 reply('Reference matches more than one song; Please be more specific.');
-                return true;
+                return;
             } else if (!hash) {
                 reply('Hash not found.');
-                return true;
+                return;
             }
         
             if (!this._index[hash]) {
                 reply("Song not found in index.");
-                return true;
+                return;
             }
             
             if (GET_FIELDS.indexOf(args.field) < 0) {
                 reply("Invalid field name.");
-                return true;
+                return;
             }
             
             let result = this._index[hash][args.field];
@@ -702,7 +691,6 @@ export default class Grabber extends Behavior {
             
             reply(result);
             
-            return true;
         });
 
 
@@ -714,7 +702,7 @@ export default class Grabber extends Behavior {
             const albumCompacted = args.album.replace(/ /g, "").toLowerCase();
             if (!this._indexAlbumAndTrack[albumCompacted] || Object.keys(this._indexAlbumAndTrack[albumCompacted]).length === 0) {
                 reply("Album not found or not indexed.");
-                return true;
+                return;
             }
 
             for (const track in this._indexAlbumAndTrack[albumCompacted]) {
@@ -722,7 +710,6 @@ export default class Grabber extends Behavior {
                 reply("`#" + entry.hash + " " + track + ": " + entry.name + (entry.author ? ' (' + entry.author + ')' : '') + "`");
             }
             
-            return true;
         });
         
         
@@ -735,23 +722,22 @@ export default class Grabber extends Behavior {
             const hash = this.parseHashArg(args.hashoroffset, userid);
             if (hash === false) {
                 reply('Offset not found in recent history.');
-                return true;
+                return;
             } else if (hash === true) {
                 reply('Reference matches more than one song; Please be more specific.');
-                return true;
+                return;
             } else if (!hash) {
                 reply('Hash not found.');
-                return true;
+                return;
             }
         
             if (!this._index[hash]) {
                 reply("Song not found in index.");
-                return true;
+                return;
             }
             
             reply("Keywords: " + this._index[hash].keywords.join(', '));
             
-            return true;
         });
         
         
@@ -764,18 +750,18 @@ export default class Grabber extends Behavior {
             const hash = this.parseHashArg(args.hashoroffset, userid);
             if (hash === false) {
                 reply('Offset not found in recent history.');
-                return true;
+                return;
             } else if (hash === true) {
                 reply('Reference matches more than one song; Please be more specific.');
-                return true;
+                return;
             } else if (!hash) {
                 reply('Hash not found.');
-                return true;
+                return;
             }
         
             if (!this._index[hash]) {
                 reply("Song not found in index.");
-                return true;
+                return;
             }
             
             if (!this._index[hash].keywords || typeof this._index[hash].keywords !== "object") {
@@ -790,7 +776,6 @@ export default class Grabber extends Behavior {
                 reply("Already existed.");
             }
         
-            return true;
         });
         
         
@@ -803,18 +788,18 @@ export default class Grabber extends Behavior {
             const hash = this.parseHashArg(args.hashoroffset);
             if (hash === false) {
                 reply('Offset not found in recent history.');
-                return true;
+                return;
             } else if (hash === true) {
                 reply('Reference matches more than one song; Please be more specific.');
-                return true;
+                return;
             } else if (!hash) {
                 reply('Hash not found.');
-                return true;
+                return;
             }
         
             if (!this._index[hash]) {
                 reply("Song not found in index.");
-                return true;
+                return;
             }
             
             if (!this._index[hash].keywords || typeof this._index[hash].keywords !== "object") {
@@ -830,7 +815,6 @@ export default class Grabber extends Behavior {
                 reply("Doesn't exist.");
             }
         
-            return true;
         });
         
         

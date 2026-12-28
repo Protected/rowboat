@@ -279,13 +279,12 @@ export default class VRChatPhotos extends Behavior {
             const message = await this.photochan.messages.fetch(args.messageid);
             if (!message) {
                 reply("Message not found.");
-                return true;
+                return;
             }
 
             await this.reemitMessage(message);
             ok();
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'vrcfix ' + this._listName + ' recandidate', {
@@ -296,19 +295,19 @@ export default class VRChatPhotos extends Behavior {
 
             if (!this.contestchan) {
                 reply("There is no contest channel.");
-                return true;
+                return;
             }
 
             const message = await this.contestchan.messages.fetch(args.messageid);
             if (!message) {
                 reply("Candidate message not found.");
-                return true;
+                return;
             }
 
             const photomessage = await this.getPhotoMsgFromURL(message.content);
             if (!photomessage) {
                 reply("Original message not found in candidate.");
-                return true;
+                return;
             }
 
             const owners = await this.extractOwnersFromPicture(photomessage);
@@ -317,7 +316,6 @@ export default class VRChatPhotos extends Behavior {
 
             ok();
 
-            return true;
         });
 
 
@@ -333,7 +331,7 @@ export default class VRChatPhotos extends Behavior {
             minArgs: 0
         }, async ({env, userid, channelid, args, reply}) => {
 
-            if (!this.photochan) { return true; }
+            if (!this.photochan) { return; }
 
             let filter = undefined;
             if (args.filter.length) {
@@ -350,11 +348,11 @@ export default class VRChatPhotos extends Behavior {
             const message = this.randomPhoto(filter);
             if (!message) {
                 reply("There are no photos" + (args.filter.length ? " matching your search" : "") + "!");
-                return true;
+                return;
             }
 
             const data = this.getPhotoMessageFields(message);
-            if (!data) { return true; }
+            if (!data) { return; }
 
             let channel;
             if (userid === channelid) {
@@ -368,7 +366,6 @@ export default class VRChatPhotos extends Behavior {
 
             env.msg(channel, this.getPhotoMsgURL(message.id), pickembed);
 
-            return true;
         });
 
 
@@ -380,11 +377,11 @@ export default class VRChatPhotos extends Behavior {
             type: ["private"]
         }, async ({reply}) => {
 
-            if (!this.photochan) { return true; }
+            if (!this.photochan) { return; }
 
             if (!this.param("backuppath")) {
                 reply("There is no backup path.");
-                return true;
+                return;
             }
 
             let counter = 0;
@@ -438,7 +435,6 @@ export default class VRChatPhotos extends Behavior {
 
             reply("Starting downloads, please wait...");
 
-            return true;
         });
 
 
@@ -455,7 +451,6 @@ export default class VRChatPhotos extends Behavior {
                 reply(env.idToDisplayName(userid) + ": There are no photos in this album yet.");
             }
 
-            return true;
         });
 
         if (this.param("contestchan")) {
@@ -471,7 +466,6 @@ export default class VRChatPhotos extends Behavior {
                     reply(env.idToDisplayName(userid) + ": There are no contest candidates yet.");
                 }
     
-                return true;
             });
 
         }

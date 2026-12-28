@@ -134,7 +134,6 @@ export default class EventLogger extends Behavior {
                 reply('Found nothing.');
             }
         
-            return true;
         });
       
         return true;

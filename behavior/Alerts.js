@@ -52,19 +52,19 @@ export default class Alerts extends Behavior {
 
             if (!this._data[env.name]) {
                 replyEmptyList(reply);
-                return true;
+                return;
             }
             
             const userblocks = this._data[env.name];
             if (!userblocks[userid]) {
                 replyEmptyList(reply);
-                return true;
+                return;
             }
             
             const rules = userblocks[userid];
             if (Object.keys(rules).length === 0) {
                 replyEmptyList(reply);
-                return true;
+                return;
             }
 
             for (const pattern in rules) {
@@ -72,7 +72,6 @@ export default class Alerts extends Behavior {
                 reply("`" + pattern + "` -> " + rules[pattern].message + (rules[pattern].ttl > 0 ? " (" + rules[pattern].ttl + ")" : ""));
             }
 
-            return true;
         });
         
         
@@ -95,7 +94,7 @@ export default class Alerts extends Behavior {
 
             try { new RegExp(args.pattern); } catch (e) {
                 reply("This pattern is not valid regex.");
-                return true;
+                return;
             }
 
             let ttl = null;
@@ -113,7 +112,6 @@ export default class Alerts extends Behavior {
             this._data.save();
             reply('Saved pattern `' + args.pattern + '` with message "' + args.message + '"');
 
-            return true;
         });
         
         
@@ -124,19 +122,19 @@ export default class Alerts extends Behavior {
 
             if (!this._data[env.name]) {
                 replyPatternNotFound(reply);
-                return true;
+                return;
             }
             
             const userblocks = this._data[env.name];
             if (!userblocks[userid]) {
                 replyPatternNotFound(reply);
-                return true;
+                return;
             }
             
             const rules = userblocks[userid];
             if (!rules[args.pattern]) {
                 replyPatternNotFound(reply);
-                return true;
+                return;
             }
 
             delete rules[args.pattern];
@@ -144,7 +142,6 @@ export default class Alerts extends Behavior {
             this._data.save();
             reply('Deleted pattern `' + args.pattern + '`');
 
-            return true;
         });
         
 

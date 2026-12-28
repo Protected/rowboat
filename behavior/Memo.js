@@ -99,7 +99,7 @@ export default class Memo extends Behavior {
         const sscallback = (strong) => async ({env, userid, handle, reply, priv, argWords}) => {
             if (!await env.idIsAuthenticated(userid)) {
                 reply("Your environment (" + env.name + ") ID is not authenticated. Only authenticated users can use this command.");
-                return true;
+                return;
             }
             
             //Send a memo to one or more recipients
@@ -114,17 +114,17 @@ export default class Memo extends Behavior {
                 } else {
                     priv("Parse error " + elements.error);
                 }
-                return true;
+                return;
             }
             
             if (!elements.message || !elements.to.length) {
                 priv("Please include a message to be delivered and at least one recipient.");
-                return true;
+                return;
             }
             
             if (this.createOutbox(env.name, userid, handle).length >= this.param("outboxSize")) {
                 priv("Your outbox is full. Please cancel one or more pending messages or wait for them to be delived.");
-                return true;
+                return;
             }
             
             const register = {
@@ -154,7 +154,6 @@ export default class Memo extends Behavior {
             
             this._memo.save();
             
-            return true;
         };
         
         this.be("Commands").registerCommand(this, 'memo save', ssoptions, sscallback(false));
@@ -174,7 +173,7 @@ export default class Memo extends Behavior {
             const id = parseInt(args.id);
             if (isNaN(id)) {
                 priv("Please provide the numeric ID of the message you wish to cancel.");
-                return true;
+                return;
             }
             
             const register = this._memo[id];
@@ -183,7 +182,7 @@ export default class Memo extends Behavior {
                         && (!register.from.handle || register.from.handle !== handle)
                         && !await this.be("Users").testPermissions(env.name, userid, channelid, [permAdmin], false, handle)) {
                 priv("You do not have a message with the ID " + id);
-                return true;
+                return;
             }
             
             const delivered = register.to.filter((recipient) => recipient.done);
@@ -203,7 +202,6 @@ export default class Memo extends Behavior {
             
             this._memo.save();
             
-            return true;
         });
         
         
@@ -249,7 +247,7 @@ export default class Memo extends Behavior {
                             && (!register.from.handle || register.from.handle !== handle)
                             && !await this.be("Users").testPermissions(env.name, userid, channelid, [permAdmin], false, handle)) {
                     priv("You have not sent a message with the ID " + id);
-                    return true;
+                    return;
                 }
                 
                 let delaypart = '';
@@ -266,7 +264,6 @@ export default class Memo extends Behavior {
             
             }
             
-            return true;
         });
         
         
@@ -307,13 +304,13 @@ export default class Memo extends Behavior {
                 const register = this._memo[id];
                 if (!register) {
                     priv("You have not received a message with the ID " + id);
-                    return true;
+                    return;
                 }
 
                 const recipients = this.getMatchingRecipients(register, env.name, userid, display, handle, isauth);
                 if (!recipients.length) {
                     priv("You have not received a message with the ID " + id);
-                    return true;
+                    return;
                 }
             
                 let isnew = false;
@@ -336,7 +333,6 @@ export default class Memo extends Behavior {
             
             if (changes) { this._memo.save(); }
             
-            return true;
         });
         
         

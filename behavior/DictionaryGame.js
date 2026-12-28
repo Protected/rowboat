@@ -181,12 +181,12 @@ export default class DictionaryGame extends Behavior {
 
             if (!dictmap || !dictmap.language) {
                 reply('Your dictionary reference must contain a language.');
-                return true;
+                return;
             }
 
             if (!dictmap.category) {
                 reply('This command must target a specific category.');
-                return true;
+                return;
             }
 
             if (dictmap.userid === undefined) {
@@ -195,7 +195,7 @@ export default class DictionaryGame extends Behavior {
                 reply('This command must target a specific user.');
             } else if (dictmap.userid !== userid && !await testIsModerator(env.name, userid, channelid)) {
                 reply('Only moderators can add to other people\'s dictionaries.');
-                return true;
+                return;
             }
 
             const maps = [];
@@ -215,7 +215,6 @@ export default class DictionaryGame extends Behavior {
                     reply('Your words could not be added to the dictionary: ' + reason);
                 });
 
-            return true;
         });
 
 
@@ -233,7 +232,7 @@ export default class DictionaryGame extends Behavior {
 
             if (!dictmap || !dictmap.language) {
                 reply('Your dictionary reference must contain a language.');
-                return true;
+                return;
             }
 
             if (dictmap.userid === undefined) {
@@ -242,7 +241,7 @@ export default class DictionaryGame extends Behavior {
                 reply('This command must target a specific user.');
             } else if (dictmap.userid !== userid && !await testIsModerator(env.name, userid, channelid)) {
                 reply('Only moderators can remove from other people\'s dictionaries.');
-                return true;
+                return;
             }
 
             const maps = [];
@@ -266,7 +265,6 @@ export default class DictionaryGame extends Behavior {
                     reply('One or more of your words could not be removed from the dictionary: ' + reason);
                 });
 
-            return true;
         });
 
 
@@ -279,7 +277,7 @@ export default class DictionaryGame extends Behavior {
 
             if (!dictmap || !dictmap.language) {
                 reply('Your dictionary reference must contain a language.');
-                return true;
+                return;
             }
 
             const isAdmin = await this.be('Users').testPermissions(env.name, userid, channelid, [this.be("Users").defaultPermAdmin]);
@@ -289,12 +287,12 @@ export default class DictionaryGame extends Behavior {
             }
             if (dictmap.userid !== userid && !isAdmin) {
                 reply('Only admins can delete other people\'s dictionaries.');
-                return true;
+                return;
             }
 
             if (!dictmap.category && !isAdmin) {
                 reply('You must specify a category to delete.');
-                return true;
+                return;
             }
 
             this.removeFromDictionary(env.name, [dictmap])
@@ -309,7 +307,6 @@ export default class DictionaryGame extends Behavior {
                     reply('One or more of your words could not be removed from the dictionary: ' + reason);
                 });
 
-            return true;
         });
 
 
@@ -350,7 +347,6 @@ export default class DictionaryGame extends Behavior {
                     reply('Failed to retrieve dictionary list: ' + reason);
                 });
 
-            return true;
         });
 
 
@@ -362,13 +358,13 @@ export default class DictionaryGame extends Behavior {
 
             if (this._playing) {
                 reply("This command can't be used during a game.");
-                return true;
+                return;
             }
 
             const dictmap = await this.dictionaryNameToMap(args.dictionary, env);
             if (!dictmap || !dictmap.language) {
                 reply('Your dictionary reference must contain a language.');
-                return true;
+                return;
             }
             if (dictmap.userid === undefined) {
                 dictmap.userid = userid;
@@ -394,7 +390,6 @@ export default class DictionaryGame extends Behavior {
                     reply('Failed to retrieve dictionary contents: ' + reason);
                 });
 
-            return true;
         });
 
 
@@ -429,16 +424,16 @@ export default class DictionaryGame extends Behavior {
         this.be('Commands').registerCommand(this, 'dg end', {
             description: "Ends an ongoing game immediately."
         }, async ({env, userid, channelid, reply}) => {
-            if (env.name !== this.param('env')) { return true; }
+            if (env.name !== this.param('env')) { return; }
 
             if (!this._playing) {
                 reply("There is no ongoing game.");
-                return true;
+                return;
             }
 
             if (this._player !== userid && !await testIsModerator(env.name, userid, channelid)) {
                 reply("Only moderators can stop other people's games.");
-                return true;
+                return;
             }
 
             if (this._current) {
@@ -448,7 +443,6 @@ export default class DictionaryGame extends Behavior {
 
             this.stopGame();
 
-            return true;
         });
         
 
@@ -751,16 +745,16 @@ export default class DictionaryGame extends Behavior {
         //This function will return the dg play/dg contest handler. 
         return function({env, type, userid, channelid, reply, argWords}) {
 
-            if (env.name !== this.param('env')) { return true; }
+            if (env.name !== this.param('env')) { return; }
 
             if (type === "regular" && this.param('channels').length && this.param('channels').indexOf(channelid) < 0) {
                 reply("You can't play in this channel.");
-                return true;
+                return;
             }
 
             if (this._playing) {
                 reply("The game is already running.");
-                return true;
+                return;
             }
 
             //The handler creates and executes an async function. The async function returns a promise, which we ignore.
@@ -920,7 +914,6 @@ export default class DictionaryGame extends Behavior {
 
             }).apply(this);
 
-            return true;
         }.bind(this);
     }
 

@@ -483,7 +483,7 @@ export default class Radio extends Behavior {
         
             if (this._disabled) {
                 reply('The radio is disabled.');
-                return true;
+                return;
             }
         
             if (!this._play) {
@@ -498,7 +498,6 @@ export default class Radio extends Behavior {
                     + ' <' + (this.strictlyPlaying ? this.secondsToHms(this._seek + this.playTime) + ' / ' : '') + this.secondsToHms(this._play.length) + '>`');
             }
         
-            return true;
         });
         
         
@@ -511,7 +510,7 @@ export default class Radio extends Behavior {
             ]
         }, async ({userid, reply}) => {
         
-            if (!this.playing || this._skipper[userid] || !this.islistener(userid)) { return true; }
+            if (!this.playing || this._skipper[userid] || !this.islistener(userid)) { return; }
             
             const listeners = this.listeners;
             
@@ -548,12 +547,11 @@ export default class Radio extends Behavior {
                     this.announce('**[Skipped]** ' + '`' + song.hash + ' ' + song.name + (song.author ? ' (' + song.author + ')' : '') + '`');
                 }
 
-                return true;
+                return;
             }
                         
             this.dchan.members.get(userid).voice.setDeaf(true);
             
-            return true;
         });
         
         
@@ -569,21 +567,21 @@ export default class Radio extends Behavior {
         
             if (!this.islistener(userid)) {
                 reply('This command is only available to listeners.');
-                return true;
+                return;
             }
             
             if (!args.counter) { args.counter = 1; }
             
             if (args.counter === 'check') {
                 reply(this._userremaining[userid] !== undefined ? 'Remaining songs: ' + this._userremaining[userid] : 'You have not set an end counter.');
-                return true;
+                return;
             }
             
             if (args.counter === 'cancel') { args.counter = 0; }
             const counter = parseInt(args.counter);
             if (isNaN(counter)) {
                 reply('The argument must be a number, cancel or check.');
-                return true;
+                return;
             }
       
             if (counter === 0 && this._userremaining[userid] !== undefined) {
@@ -594,7 +592,6 @@ export default class Radio extends Behavior {
             
             ok();
         
-            return true;
         });
         
         
@@ -606,7 +603,7 @@ export default class Radio extends Behavior {
         
             if (this._disabled) {
                 reply('The radio is already disabled.');
-                return true;
+                return;
             }
             
             this._disabled = true;
@@ -618,7 +615,6 @@ export default class Radio extends Behavior {
             
             reply('The radio has now been disabled.');
 
-            return true;
         });
 
         
@@ -631,14 +627,14 @@ export default class Radio extends Behavior {
         
             if (!this._disabled) {
                 reply('The radio is already enabled!');
-                return true;
+                return;
             }
 
             if (args.channelid) {
                 const newchan = this.denv.server.channels.cache.get(args.channelid);
                 if (!newchan || newchan.type !== ChannelType.GuildVoice) {
                     reply('There is no voice channel with the specified ID.');
-                    return true;
+                    return;
                 }
                 this._channel = args.channelid;
             } else {
@@ -650,7 +646,7 @@ export default class Radio extends Behavior {
             
             if (!this.dchan || this.dchan.type !== ChannelType.GuildVoice) {
                 reply("The voice channel could not be found. Please specify the ID of an existing voice channel.");
-                return true;
+                return;
             }
             
             this._disabled = false;
@@ -664,7 +660,6 @@ export default class Radio extends Behavior {
                     this.log('Did not join voice channel on enable: ' + reason);
                 });
             
-            return true;
         });
         
         
@@ -680,13 +675,12 @@ export default class Radio extends Behavior {
             const volume = parseFloat(args.volume);
             if (isNaN(volume) || volume < 0 || volume > 1) {
                 reply('Please specify a number between 0.0 and 1.0 .');
-                return true;
+                return;
             }
             
             this._volume = volume;
             ok();
         
-            return true;
         });
         
         
@@ -695,12 +689,11 @@ export default class Radio extends Behavior {
             permissions: [permAdmin, permMod]
         }, () => {
         
-            if (this._disabled) { return true; }
+            if (this._disabled) { return; }
         
             this.stopSong();
             //By just ending the current song, the next song is played normally
             
-            return true;
         });
         
         
@@ -714,19 +707,19 @@ export default class Radio extends Behavior {
             const hash = await this.grabber.bestSongForHashArg(arg, userid);
             if (hash === false) {
                 reply('Offset not found in recent history.');
-                return true;
+                return;
             } else if (hash === true) {
                 reply('Reference matches more than one song; Please be more specific.');
-                return true;
+                return;
             } else if (!hash) {
                 reply('Hash not found.');
-                return true;
+                return;
             }
             
             const song = await this.grabber.hashSong(hash);
             if (!this.enqueue(song, userid, demand)) {
                 reply('The queue is full or the song is already in the queue.');
-                return true;
+                return;
             }
             
             if (!this.islistener(userid)) {
@@ -735,7 +728,6 @@ export default class Radio extends Behavior {
             
             ok();
         
-            return true;
         }
         
         this.be('Commands').registerCommand(this, 'radio request', {
@@ -761,7 +753,6 @@ export default class Radio extends Behavior {
                 reply('You made no requests!');
             }
         
-            return true;
         });
         
         
@@ -771,12 +762,12 @@ export default class Radio extends Behavior {
         
             if (!this.islistener(userid)) {
                 reply('This command is only available to listeners.');
-                return true;
+                return;
             }
 
             if (!this._queue.length) {
                 reply('The queue is empty.');
-                return true;
+                return;
             }
         
             for (let i = 0; i < this._queue.length; i++) {
@@ -786,7 +777,6 @@ export default class Radio extends Behavior {
                 reply('`[' + pos + '] #' + song.hash + ' ' + song.name + (song.author ? ' (' + song.author + ')' : '') + '`');
             }
         
-            return true;
         });
         
         
@@ -796,7 +786,7 @@ export default class Radio extends Behavior {
         
             if (!this._history.length) {
                 reply('No songs were played.');
-                return true;
+                return;
             }
 
             for (let i = 0; i < this._history.length; i++) {
@@ -807,7 +797,6 @@ export default class Radio extends Behavior {
                 reply('`[$' + pos + '] #' + song.hash + ' ' + song.name + (song.author ? ' (' + song.author + ')' : '') + '`');
             }
         
-            return true;
         });
         
         
@@ -817,7 +806,7 @@ export default class Radio extends Behavior {
         
             if (!this.islistener(userid)) {
                 reply('This command is only available to listeners.');
-                return true;
+                return;
             }
         
             if (this._nopreference[userid]) {
@@ -828,7 +817,6 @@ export default class Radio extends Behavior {
                 reply('Enabled neutral mode: Your preferences will no longer be used in song selection until the end this session. You can also repeat this command to return to normal.');
             }
         
-            return true;
         });
         
         
@@ -842,13 +830,13 @@ export default class Radio extends Behavior {
             const hash = await this.grabber.bestSongForHashArg(arg);
             if (hash === false) {
                 reply('Offset not found in recent history.');
-                return true;
+                return;
             } else if (hash === true) {
                 reply('Reference matches more than one song; Please be more specific.');
-                return true;
+                return;
             } else if (!hash) {
                 reply('Hash not found.');
-                return true;
+                return;
             }
             
             const prioritycomponents = await this.songPriority(await this.grabber.hashSong(hash), this.listeners.map(listener => listener.id), false, false, true);
@@ -866,7 +854,6 @@ export default class Radio extends Behavior {
                 reply('`This song can play as a novelty.`');
             }
 
-            return true;
         });
 
 
@@ -903,13 +890,12 @@ export default class Radio extends Behavior {
 
             if (!curatorsresolved.length) {
                 reply("Your curator list is currently empty (you don't affect song selection).");
-                return true;
+                return;
             }
 
             curatorsresolved.sort((a, b) => a[0].localeCompare(b[0]));
             reply(curatorsresolved.map(curator => (curator[1] ? '+' : '-') + curator[0]).join(' ; '));
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref curator +', {
@@ -922,7 +908,7 @@ export default class Radio extends Behavior {
 
             if (this._userdata[userid] && this._userdata[userid].curators && Object.keys(this._userdata[userid].curators).length >= this.param('pref.maxcurators')) {
                 reply("You can't have more than " + this.param('pref.maxcurators') + " user" + (this.param('pref.maxcurators') > 1 ? "s" : "") + " in your curator list.");
-                return true;
+                return;
             }
 
             const targetuser = args.targetuser;
@@ -932,7 +918,7 @@ export default class Radio extends Behavior {
                     targetid = targetuser;
                 } else {
                     reply("User not found.");
-                    return true;
+                    return;
                 }
             }
             
@@ -940,7 +926,6 @@ export default class Radio extends Behavior {
 
             reply("The user was added to your curator list.");
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref curator -', {
@@ -953,7 +938,7 @@ export default class Radio extends Behavior {
 
             if (this._userdata[userid] && this._userdata[userid].curators && Object.keys(this._userdata[userid].curators).length >= this.param('pref.maxcurators')) {
                 reply("You can't have more than " + this.param('pref.maxcurators') + " user" + (this.param('pref.maxcurators') > 1 ? "s" : "") + " in your curator list.");
-                return true;
+                return;
             }
 
             const targetuser = args.targetuser;
@@ -963,7 +948,7 @@ export default class Radio extends Behavior {
                     targetid = targetuser;
                 } else {
                     reply("User not found.");
-                    return true;
+                    return;
                 }
             }
             
@@ -972,7 +957,6 @@ export default class Radio extends Behavior {
             reply("The user was added to your curator list.");
 
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref curator remove', {
@@ -991,12 +975,11 @@ export default class Radio extends Behavior {
 
             if (!this.removeCurator(userid, targetid)) {
                 reply("Curator not found in your preferences.");
-                return true;
+                return;
             }
 
             reply("The user was removed from your curator list.");
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref curator set', {
@@ -1044,7 +1027,7 @@ export default class Radio extends Behavior {
                             targetid = curcandidate;
                         } else {
                             reply("User not found: " + curcandidate + ". Operation aborted.");
-                            return true;
+                            return;
                         }
                     }
 
@@ -1054,7 +1037,7 @@ export default class Radio extends Behavior {
 
             if (this._userdata[userid] && this._userdata[userid].curators && resolvedcurators.length >= this.param('pref.maxcurators')) {
                 reply("You can't have more than " + this.param('pref.maxcurators') + " user" + (this.param('pref.maxcurators') > 1 ? "s" : "") + " in your curator list.");
-                return true;
+                return;
             }
 
             //Clear list of curators
@@ -1072,7 +1055,6 @@ export default class Radio extends Behavior {
                 reply("Curator set to the specified user" + (resolvedcurators.length !== 1 ? "s" : "") + ".");
             }
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref kw list', {
@@ -1095,13 +1077,12 @@ export default class Radio extends Behavior {
 
             if (!keywordsresolved.length) {
                 reply("Your keyword list is currently empty.");
-                return true;
+                return;
             }
 
             keywordsresolved.sort((a, b) => a[0].localeCompare(b[0]));
             reply(keywordsresolved.map(keyword => (keyword[1] >= 0 ? '+' : '-') + keyword[0]).join(' ; '));
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref kw +', {
@@ -1111,14 +1092,13 @@ export default class Radio extends Behavior {
 
             if (this._userdata[userid] && this._userdata[userid].keywords && Object.keys(this._userdata[userid].keywords).length >= this.param('pref.maxkeywords')) {
                 reply("You can't have more than " + this.param('pref.maxkeywords') + " keyword" + (this.param('pref.maxkeywords') > 1 ? "s" : "") + " in your list.");
-                return true;
+                return;
             }
 
             this.addKeyword(userid, args.keyword, 1.0);
 
             reply("The keyword was added to your list.");
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref kw -', {
@@ -1128,14 +1108,13 @@ export default class Radio extends Behavior {
 
             if (this._userdata[userid] && this._userdata[userid].keywords && Object.keys(this._userdata[userid].keywords).length >= this.param('pref.maxkeywords')) {
                 reply("You can't have more than " + this.param('pref.maxkeywords') + " keyword" + (this.param('pref.maxkeywords') > 1 ? "s" : "") + " in your list.");
-                return true;
+                return;
             }
 
             this.addKeyword(userid, args.keyword, -1.0);
 
             reply("The keyword was added to your list.");
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref kw remove', {
@@ -1145,12 +1124,11 @@ export default class Radio extends Behavior {
 
             if (!this.removeKeyword(userid, args.keyword)) {
                 reply("Keyword not found in your preferences.");
-                return true;
+                return;
             }
 
             reply("The keyword was removed from you list.");
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref kw clear', {
@@ -1161,7 +1139,6 @@ export default class Radio extends Behavior {
 
             reply("Your keyword list was cleared.");
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref profile list', {
@@ -1177,13 +1154,12 @@ export default class Radio extends Behavior {
 
             if (!profileslist.length) {
                 reply("You don't have any saved profiles.");
-                return true;
+                return;
             }
 
             profileslist.sort((a, b) => a[0].localeCompare(b[0]));
             reply(profileslist.join(', '));
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref profile save', {
@@ -1195,13 +1171,12 @@ export default class Radio extends Behavior {
 
             if (this._userdata[userid] && this._userdata[userid].saved && this._userdata[userid].saved[name]) {
                 reply("There already exists a profile with this name. If you want to replace it, erase the old profile first.");
-                return true;
+                return;
             }
 
             this.preferenceSave(userid, name);
             reply("Profile created.");
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref profile load', {
@@ -1211,12 +1186,11 @@ export default class Radio extends Behavior {
 
             if (!this.preferenceLoad(userid, args.name)) {
                 reply("No such profile.");
-                return true;
+                return;
             }
 
             reply("Profile loaded.");
 
-            return true;
         });
 
         this.be('Commands').registerCommand(this, 'rpref profile erase', {
@@ -1226,12 +1200,11 @@ export default class Radio extends Behavior {
 
             if (!this.preferenceDeleteSave(userid, args.name)) {
                 reply("No such profile.");
-                return true;
+                return;
             }
 
             reply("Profile removed.");
 
-            return true;
         });
 
 

@@ -32,7 +32,6 @@ export default class StoatOpenDM extends Behavior {
             priv("Hi!");
             ok();
 
-            return true;
         });
       
         return true;

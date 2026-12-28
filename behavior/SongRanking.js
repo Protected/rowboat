@@ -337,13 +337,13 @@ export default class SongRanking extends Behavior {
             const hash = await this.grabber.bestSongForHashArg(args.hashoroffset);
             if (hash === false) {
                 reply('Offset not found in recent history.');
-                return true;
+                return;
             } else if (hash === true) {
                 reply('Reference matches more than one song; Please be more specific.');
-                return true;
+                return;
             } else if (!hash) {
                 reply('Hash not found.');
-                return true;
+                return;
             }
         
             let lik = args.likeability || 1;
@@ -359,18 +359,18 @@ export default class SongRanking extends Behavior {
                 //Removal
                 if (!this.param('allowRemoval')) {
                     reply("?");
-                    return true;
+                    return;
                 }
                 if (this.param('preventLastRemoval') && Object.keys(await this.getAllSongLikes(hash)).length === 1) {
                     reply("The last vote in a song can't be removed.");
-                    return true;
+                    return;
                 }
                 if (await this.unsetSongLikeability(hash, userid)) {
                     ok();
                 } else {
                     reply("Song not found.");
                 }
-                return true;
+                return;
             }
         
             if (await this.setSongLikeability(hash, userid, parseInt(lik))) {
@@ -379,7 +379,6 @@ export default class SongRanking extends Behavior {
                 reply("Song not found or invalid argument.");
             }
         
-            return true;
         });
         
         
@@ -391,13 +390,13 @@ export default class SongRanking extends Behavior {
             const hash = await this.grabber.bestSongForHashArg(args.hashoroffset);
             if (hash === false) {
                 reply('Offset not found in recent history.');
-                return true;
+                return;
             } else if (hash === true) {
                 reply('Reference matches more than one song; Please be more specific.');
-                return true;
+                return;
             } else if (!hash) {
                 reply('Hash not found.');
-                return true;
+                return;
             }
             
             let yourvotepart = '';
@@ -413,7 +412,6 @@ export default class SongRanking extends Behavior {
                 reply("Song is unranked.");
             }
         
-            return true;
         });
 
 

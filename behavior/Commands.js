@@ -93,7 +93,7 @@ export default class Commands extends Behavior {
                 
                 if (!descriptor && !subcommands.length) {
                     reply('No such command!');
-                    return true;
+                    return;
                 }
                 
                 if (!descriptor) {
@@ -247,7 +247,6 @@ export default class Commands extends Behavior {
                 }
             }
         
-            return true;
         });
 
 
@@ -283,7 +282,6 @@ export default class Commands extends Behavior {
         
             this.log('Reload successful.');
         
-            return true;
         });
         
         
@@ -295,7 +293,7 @@ export default class Commands extends Behavior {
             const allenvs = this._core.getAllEnvironments();
             if (!allenvs || !Object.keys(allenvs).length) {
                 reply ("No environments found.");
-                return true;
+                return;
             }
             
             for (const name in allenvs) {
@@ -303,7 +301,6 @@ export default class Commands extends Behavior {
                 reply ("  {**" + name + "**} - " + thatenv.type);
             }
         
-            return true;
         });
         
         
@@ -315,7 +312,7 @@ export default class Commands extends Behavior {
             const allbes = this._core.getAllBehaviors();
             if (!allbes || !Object.keys(allbes).length) {
                 reply ("No behaviors found.");
-                return true;
+                return;
             }
             
             const display = {};
@@ -340,7 +337,6 @@ export default class Commands extends Behavior {
                 }
             }
         
-            return true;
         });
         
         
@@ -387,7 +383,7 @@ export default class Commands extends Behavior {
             command: command,
             commandroot: commandroot,
             commandtail: commandtail,
-            callback: {},                       //callback({env, type, userid, channelid, command, args, argWords, handle, reply, pub, priv, react, ok, rawobject})
+            callback: {},                       //callback({env, type, userid, channelid, command, args, argWords, handle, reply, pub, priv, react, ok, rawobject, syntaxError})
                                                 //  -- args maps names to strings; argWords(name) splits an argument into words.
             args: [],                           //Argument names or objects with name and an optional word limit.
             minArgs: null,                      //Minimum amount of arguments that must be passed for the callback to be invoked, or 'null' for all arguments.
@@ -707,8 +703,11 @@ export default class Commands extends Behavior {
         //callback receives command context and reply helpers in one object
         
         try {
-            if (!descriptor.callback[targetmod]({
+            let invalidSyntax = false;
+            const syntaxError = () => { invalidSyntax = true; };
+            await descriptor.callback[targetmod]({
                     env, type, userid: authorid, channelid, command, args: passargs, argWords, handle,
+                    syntaxError,
                     reply: function(msg) {
                         const options = {};
                         if (env.type === DISCORD_ENVIRONMENT) {
@@ -749,8 +748,8 @@ export default class Commands extends Behavior {
                         }
                     },
                     rawobject: messageObject
-                }
-            )) {
+                });
+            if (invalidSyntax) {
                 this.eventLog(env, authorid, channelid, 'FAILED ' + descriptor.command + (args.length ? ' ("' + args.join('", "') + '")' : '') + ': Rejected by handler of |' + targetmod + '|.');
                 if (descriptor.unobtrusive) {
                     env.notice(authorid, env.applyFormatting("Syntax: " + prefix + this.buildCommandSyntax(command)));

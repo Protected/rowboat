@@ -219,7 +219,7 @@ test('command dispatch passes context and reply helpers in one object', async ()
     await commands.onCommandMessage({env, type: 'regular', message: '!echo hello', authorid: 'user', channelid: 'channel', messageObject: rawobject}, {stopPropagation() {}});
 
     assert.deepEqual(Object.keys(context).sort(), [
-        'argWords', 'args', 'channelid', 'command', 'env', 'handle', 'ok', 'priv', 'pub', 'rawobject', 'react', 'reply', 'type', 'userid'
+        'argWords', 'args', 'channelid', 'command', 'env', 'handle', 'ok', 'priv', 'pub', 'rawobject', 'react', 'reply', 'syntaxError', 'type', 'userid'
     ]);
     assert.equal(context.env, env);
     assert.equal(context.userid, 'user');
@@ -270,6 +270,24 @@ async function createCommandHarness() {
     const run = message => commands.onCommandMessage({env, type: 'regular', message, authorid: 'user', channelid: 'channel', messageObject: {id: 'message'}}, {stopPropagation() {}});
     return {commands, messages, register, run};
 }
+
+test('command syntax errors are requested after asynchronous work completes', async () => {
+    const {register, run, messages} = await createCommandHarness();
+    register('invalid', [], async ({syntaxError}) => {
+        await Promise.resolve();
+        syntaxError();
+        syntaxError();
+    });
+    await run('!invalid');
+    assert.deepEqual(messages, ['Syntax: !**invalid**']);
+});
+
+test('command return values do not request syntax errors', async () => {
+    const {register, run, messages} = await createCommandHarness();
+    register('ignored', [], () => false);
+    await run('!ignored');
+    assert.deepEqual(messages, []);
+});
 
 test('arguments aggregate quotes and trailing words as strings', async () => {
     const {register, run} = await createCommandHarness();

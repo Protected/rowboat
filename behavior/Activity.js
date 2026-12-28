@@ -132,7 +132,6 @@ export default class Activity extends Behavior {
                 reply("__" + args.nickname + "__ left *" + envobj.channelIdToDisplayName(register.seen[0]) + "* " + moment.unix(register.seen[2]).fromNow() + " (reason: " + reason + ").");
             }
             
-            return true;
         });
         
         
@@ -195,7 +194,6 @@ export default class Activity extends Behavior {
                 }
             }
             
-            return true;
         });
         
         
@@ -240,7 +238,6 @@ export default class Activity extends Behavior {
                 }
             }
             
-            return true;
         });
 
         
