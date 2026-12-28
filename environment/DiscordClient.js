@@ -9,36 +9,36 @@ import logger from '../src/Logger.js';
 const Events = discord.Events;
 const Intents = discord.IntentsBitField.Flags;
 
-const BRIDGE_EVENTS = [
-    Events.GuildAuditLogEntryCreate,
-    Events.MessageCreate,
-    Events.MessageUpdate,
-    Events.MessageDelete,
-    Events.GuildMemberAdd,
-    Events.GuildMemberRemove,
-    Events.GuildMemberUpdate,
-    Events.PresenceUpdate,
-    Events.GuildRoleCreate,  //'roleCreate'
-    Events.GuildRoleDelete,  //'roleDelete'
-    Events.GuildRoleUpdate,  //'roleUpdate'
-    Events.VoiceStateUpdate,
-    Events.MessageReactionAdd,
-    Events.MessageReactionRemove,
-    Events.MessagePollVoteAdd,
-    Events.MessagePollVoteRemove,
-    Events.ChannelCreate,
-    Events.ChannelDelete,
-    Events.ChannelUpdate,
-    Events.ChannelPinsUpdate,
-    Events.ThreadCreate,
-    Events.ThreadDelete,
-    Events.ThreadUpdate,
-    Events.ThreadMemberUpdate,
-    Events.ThreadMembersUpdate,
-    Events.ThreadListSync,
-    Events.WebhooksUpdate,
-    Events.InteractionCreate
-];
+const BRIDGE_EVENTS = {
+    guildAuditLogEntryCreate: ["auditLogEntry", "guild"],
+    messageCreate: ["message"],
+    messageUpdate: ["oldMessage", "newMessage"],
+    messageDelete: ["message"],
+    guildMemberAdd: ["member"],
+    guildMemberRemove: ["member"],
+    guildMemberUpdate: ["oldMember", "newMember"],
+    presenceUpdate: ["oldPresence", "newPresence"],
+    roleCreate: ["role"],
+    roleDelete: ["role"],
+    roleUpdate: ["oldRole", "newRole"],
+    voiceStateUpdate: ["oldState", "newState"],
+    messageReactionAdd: ["reaction", "user", "details"],
+    messageReactionRemove: ["reaction", "user", "details"],
+    messagePollVoteAdd: ["pollAnswer", "userId"],
+    messagePollVoteRemove: ["pollAnswer", "userId"],
+    channelCreate: ["channel"],
+    channelDelete: ["channel"],
+    channelUpdate: ["oldChannel", "newChannel"],
+    channelPinsUpdate: ["channel", "date"],
+    threadCreate: ["thread", "newlyCreated"],
+    threadDelete: ["thread"],
+    threadUpdate: ["oldThread", "newThread"],
+    threadMemberUpdate: ["oldMember", "newMember"],
+    threadMembersUpdate: ["addedMembers", "removedMembers", "thread"],
+    threadListSync: ["threads", "guild"],
+    webhooksUpdate: ["channel"],
+    interactionCreate: ["interaction"],
+};
 
 const INTENTS = [
     Intents.Guilds,
@@ -127,14 +127,13 @@ export default new class DiscordClient extends AsyncEventEmitter {
         
         this._realClient.on('error', (error) => {
             for (const name in this._environments) {
-                this._environments[name].emit('error', 'Serious connection error: ' + error.message);
+                this._environments[name].emit('error', {error: 'Serious connection error: ' + error.message});
             }
         });
         
-        for (const event of BRIDGE_EVENTS) {
+        for (const [event, keys] of Object.entries(BRIDGE_EVENTS)) {
             this._realClient.on(event, (...args) => {
-                args.unshift(event);
-                this.emit.apply(this, args);
+                this.emit(event, Object.fromEntries(keys.map((key, index) => [key, args[index]])));
             });
         }
 
@@ -334,7 +333,7 @@ export default new class DiscordClient extends AsyncEventEmitter {
             setTimeout(() => {
                 for (const env of notifyEnvironments) {
                     env.channelIdToType(pack.targetchan)
-                        .then(type => env.emit('messageSent', env, type, rawchannelid, realmessage.content))
+                        .then(type => env.emit('messageSent', {env, type, targetid: rawchannelid, message: realmessage.content}))
                         .catch(error => logger.info('Could not notify Discord message sent: ' + error));
                 }
             }, 1);

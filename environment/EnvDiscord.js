@@ -90,7 +90,7 @@ export default class EnvDiscord extends Environment {
                     this.log('error', "Could not obtain server object.");
                 }
                 
-                this._localClient.on("messageCreate", (message) => {
+                this._localClient.on("messageCreate", ({message}) => {
                     if (!message.author || !message.channel || message.author.id === client.user.id) { return; }
                     
                     let type = "regular";
@@ -104,11 +104,11 @@ export default class EnvDiscord extends Environment {
                         if (message.channel.guild?.id !== this._server?.id) { return; }
                     }
 
-                    this.emit('message', this, type, message.content, message.author.id, channelid, message);
+                    this.emit('message', {env: this, type, message: message.content, authorid: message.author.id, channelid, messageObject: message});
                 });
                 
                 
-                this._localClient.on("guildMemberAdd", (member) => {
+                this._localClient.on("guildMemberAdd", ({member}) => {
                     if (member.guild.id !== this._server.id) { return; }
                     
                     const chans = this.findAccessChannels(member);
@@ -116,12 +116,12 @@ export default class EnvDiscord extends Environment {
                         this.triggerJoin(member.id, chans, {reason: "add"});
                     }
                     for (const role of member.roles.cache.values()) {
-                        this.emit('gotRole', this, member.id, role.id);
+                        this.emit('gotRole', {env: this, userid: member.id, roleid: role.id});
                     }
                 });
                 
                 
-                this._localClient.on("guildMemberRemove", (member) => {
+                this._localClient.on("guildMemberRemove", ({member}) => {
                     if (!member.user.presence || member.user.presence.status === "offline") { return; }
                     if (member.guild.id !== this._server.id) { return; }
                     
@@ -130,12 +130,12 @@ export default class EnvDiscord extends Environment {
                         this.triggerPart(member.id, chans, {reason: "remove"});
                     }
                     for (const role of member.roles.cache.values()) {
-                        this.emit('lostRole', this, member.id, role.id);
+                        this.emit('lostRole', {env: this, userid: member.id, roleid: role.id});
                     }
                 });
                 
                 
-                this._localClient.on("guildMemberUpdate", (oldMember, newMember) => {
+                this._localClient.on("guildMemberUpdate", ({oldMember, newMember}) => {
                     if (!newMember.user.presence || newMember.user.presence.status === "offline") { return; }
                     if (newMember.guild.id !== this._server.id) { return; }
                 
@@ -189,17 +189,17 @@ export default class EnvDiscord extends Environment {
                     }
                     
                     for (const role of toget) {
-                        this.emit('gotRole', this, newMember.id, role.id, null, true);
+                        this.emit('gotRole', {env: this, userid: newMember.id, roleid: role.id, channelid: null, ischange: true});
                     }
                     
                     for (const role of tolose) {
-                        this.emit('lostRole', this, newMember.id, role.id, null, true);
+                        this.emit('lostRole', {env: this, userid: newMember.id, roleid: role.id, channelid: null, ischange: true});
                     }
                     
                 });
                 
                 
-                this._localClient.on("presenceUpdate", (oldPresence, newPresence) => {
+                this._localClient.on("presenceUpdate", ({oldPresence, newPresence}) => {
                     let reason = null;
 
                     if (!oldPresence || !newPresence || newPresence.guild?.id !== this._server?.id) { return; }
@@ -230,7 +230,7 @@ export default class EnvDiscord extends Environment {
                 this.log("Environment is now ready!");
                 
                 this._hasConnected = true;
-                this.emit('connected', this);
+                this.emit('connected', {env: this});
             });
     }
     
@@ -241,7 +241,7 @@ export default class EnvDiscord extends Environment {
                 this._client = null;
                 this._server = null;
                 this.log(`Disconnected from ${this._name}`);
-                this.emit('disconnected', this);
+                this.emit('disconnected', {env: this});
             });
     }
     
@@ -486,14 +486,14 @@ export default class EnvDiscord extends Environment {
     triggerJoin(authorid, channels, info) {
         if (!info) { info = {}; }
         for (const channel of channels) {
-            this.emit('join', this, authorid, channel.id, info);
+            this.emit('join', {env: this, userid: authorid, channelid: channel.id, info});
         }
     }
     
     triggerPart(authorid, channels, info) {
         if (!info) { info = {}; }
         for (const channel of channels) {
-            this.emit('part', this, authorid, channel.id, info);
+            this.emit('part', {env: this, userid: authorid, channelid: channel.id, info});
         }
     }
 

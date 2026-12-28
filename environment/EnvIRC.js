@@ -73,7 +73,7 @@ export default class EnvIRC extends Environment {
             
             
             this._client.addListener('registered', (messageObj) => {
-                this.emit('connected', this);
+                this.emit('connected', {env: this});
                 this._hasConnected = true;
                 if (this._client.nick !== this.param('nickname')) {
                     this.log('warning', "I am " + this._client.nick + " but should be " + this.param('nickname') + "; Will try to retake.");
@@ -93,7 +93,7 @@ export default class EnvIRC extends Environment {
                     type = "private";
                     channelid = authorid;
                 }
-                this.emit('message', this, type, message, authorid, channelid, messageObj);
+                this.emit('message', {env: this, type, message, authorid, channelid, messageObject: messageObj});
             });
         
             this._client.addListener('action', (from, to, message, messageObj) => {
@@ -104,7 +104,7 @@ export default class EnvIRC extends Environment {
                     type = "privateaction";
                     channelid = authorid;
                 }
-                this.emit('message', this, type, message, authorid, channelid, messageObj);
+                this.emit('message', {env: this, type, message, authorid, channelid, messageObject: messageObj});
             });
             
             this._client.addListener('notice', (from, to, message, messageObj) => {
@@ -152,7 +152,7 @@ export default class EnvIRC extends Environment {
                 if (!channel || !arg || !this._people[arg]) { return; }
                 if (!this._people[arg].modes[channel]) { this._people[arg].modes[channel] = []; }
                 this._people[arg].modes[channel].push(mode);
-                this.emit('gotRole', this, this._people[arg].id, mode, channel);
+                this.emit('gotRole', {env: this, userid: this._people[arg].id, roleid: mode, channelid: channel});
             });
             
             this._client.addListener('-mode', (channel, by, mode, arg, messageObj) => {
@@ -160,7 +160,7 @@ export default class EnvIRC extends Environment {
                 if (this._people[arg].modes[channel]) {
                     this._people[arg].modes[channel] = this._people[arg].modes[channel].filter((eachmode) => eachmode !== mode);
                 }
-                this.emit('lostRole', this, this._people[arg].id, mode, channel);
+                this.emit('lostRole', {env: this, userid: this._people[arg].id, roleid: mode, channelid: channel});
             });
             
             
@@ -197,7 +197,7 @@ export default class EnvIRC extends Environment {
             this._client.disconnect();
         }
         this._client = null;
-        await this.emit('disconnected', this);
+        await this.emit('disconnected', {env: this});
     }
 
 
@@ -222,7 +222,7 @@ export default class EnvIRC extends Environment {
             }
             if (sent) {
                 const self = this;
-                setTimeout(() => { self.emit('messageSent', self, self.channelIdToType(targetid), targetid, msg); }, 1);
+                setTimeout(() => { self.emit('messageSent', {env: self, type: self.channelIdToType(targetid), targetid, message: msg}); }, 1);
             }
         } catch (e) {
             this.genericErrorHandler(e.message);
@@ -482,7 +482,7 @@ export default class EnvIRC extends Environment {
         const authorid = nick + '!' + messageObj.user + '@' + messageObj.host;
         
         for (const channelid of channels) {
-            this.emit('join', this, authorid, channelid, messageObj);
+            this.emit('join', {env: this, userid: authorid, channelid, info: messageObj});
         }
     }
     
@@ -491,7 +491,7 @@ export default class EnvIRC extends Environment {
         messageObj.reason = reason;
         
         for (const channelid of channels) {
-            this.emit('part', this, authorid, channelid, messageObj);
+            this.emit('part', {env: this, userid: authorid, channelid, info: messageObj});
         }
     }
     

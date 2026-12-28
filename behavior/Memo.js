@@ -759,11 +759,11 @@ export default class Memo extends Behavior {
         envobj.msg(channelid, '    ' + register.msg);
     }
     
-    onJoin(env, authorid, channelid, rawobj) {
-        this.triggerMemoDelivery(env, authorid, channelid, false);
+    onJoin({env, userid, channelid}) {
+        this.triggerMemoDelivery(env, userid, channelid, false);
     }
     
-    onMessage(env, type, message, authorid, channelid, rawobj) {
+    onMessage({env, authorid, channelid}) {
         this.triggerMemoDelivery(env, authorid, channelid, true);
     }
     

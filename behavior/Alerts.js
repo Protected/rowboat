@@ -155,7 +155,7 @@ export default class Alerts extends Behavior {
     // # Module code below this line #
         
 
-    onMessageSent(env, type, targetid, message) {
+    onMessageSent({env, type, targetid, message}) {
         if (!message) { return; }
 
         let dirty = false;

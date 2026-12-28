@@ -202,24 +202,24 @@ export default class EventLogger extends Behavior {
     
     //Event handlers
     
-    onJoin(env, authorid, channelid, rawobj) {
-        this.templateWrite("join", this.param("templateJoin"), {env: env.name, userid: authorid, user: env.idToDisplayName(authorid), channelid: channelid, channel: env.channelIdToDisplayName(channelid)});
+    onJoin({env, userid, channelid}) {
+        this.templateWrite("join", this.param("templateJoin"), {env: env.name, userid: userid, user: env.idToDisplayName(userid), channelid: channelid, channel: env.channelIdToDisplayName(channelid)});
     }
     
     
-    onPart(env, authorid, channelid, rawobj) {
-        const reason = rawobj.reason;
+    onPart({env, userid, channelid, info}) {
+        const reason = info.reason;
         let reasonstr = null;
         if (typeof reason === "object") {
             reasonstr = reason[0];
             if (reason[2]) { reasonstr += ' by ' + reason[2]; }
             if (reason[1]) { reasonstr += ' (' + reason[1] + ')'; }
         }
-        this.templateWrite("part", this.param("templatePart"), {env: env.name, userid: authorid, user: env.idToDisplayName(authorid), channelid: channelid, channel: env.channelIdToDisplayName(channelid), reason: reasonstr});
+        this.templateWrite("part", this.param("templatePart"), {env: env.name, userid: userid, user: env.idToDisplayName(userid), channelid: channelid, channel: env.channelIdToDisplayName(channelid), reason: reasonstr});
     }
     
     
-    onMessage(env, type, message, authorid, channelid, rawobj) {
+    onMessage({env, type, message, authorid, channelid}) {
         let channel = 'default';
         if (type === "regular" || type === "action") { channel = 'public'; }
         if (type === "private" || type === "privateaction") { channel = 'private'; }

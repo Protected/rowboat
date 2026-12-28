@@ -216,7 +216,7 @@ test('command dispatch passes context and reply helpers in one object', async ()
         react: (...args) => sent.push(['react', ...args])
     };
     const rawobject = {id: 'message'};
-    await commands.onCommandMessage(env, 'regular', '!echo hello', 'user', 'channel', rawobject);
+    await commands.onCommandMessage({env, type: 'regular', message: '!echo hello', authorid: 'user', channelid: 'channel', messageObject: rawobject}, {stopPropagation() {}});
 
     assert.deepEqual(Object.keys(context).sort(), [
         'argWords', 'args', 'channelid', 'command', 'env', 'handle', 'ok', 'priv', 'pub', 'rawobject', 'react', 'reply', 'type', 'userid'
@@ -267,7 +267,7 @@ async function createCommandHarness() {
     const register = (name, args, callback, options = {}) => commands.registerCommand(
         {name: 'Example', type: 'Example'}, name, {args, ...options}, callback
     );
-    const run = message => commands.onCommandMessage(env, 'regular', message, 'user', 'channel', {id: 'message'});
+    const run = message => commands.onCommandMessage({env, type: 'regular', message, authorid: 'user', channelid: 'channel', messageObject: {id: 'message'}}, {stopPropagation() {}});
     return {commands, messages, register, run};
 }
 

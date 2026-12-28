@@ -59,7 +59,7 @@ export default class DiscordReactionChannels extends Behavior {
 
         //Register callbacks
 
-        const roleDeleteHandler = (role) => {
+        const roleDeleteHandler = ({role}) => {
 
             for (const channelid in this._data.channels) {
                 this.channelRoleUnrelate(channelid, role.id);
@@ -67,12 +67,12 @@ export default class DiscordReactionChannels extends Behavior {
 
         }
 
-        const channelUpdateHandler = (oldChannel, channel) => {
+        const channelUpdateHandler = ({oldChannel, newChannel}) => {
 
-            const chandata = this.getChannel(channel.id);
+            const chandata = this.getChannel(newChannel.id);
             if (!chandata) { return; }
 
-            if (oldChannel.name !== channel.name || oldChannel.topic !== channel.topic) {
+            if (oldChannel.name !== newChannel.name || oldChannel.topic !== newChannel.topic) {
             
                 //Automatically update access message on topic changes
                 this.updateMessage();
@@ -81,7 +81,7 @@ export default class DiscordReactionChannels extends Behavior {
 
         }
 
-        const channelDeleteHandler = async (channel) => {
+        const channelDeleteHandler = async ({channel}) => {
             
             //Unregister deleted channels
 
@@ -104,7 +104,7 @@ export default class DiscordReactionChannels extends Behavior {
 
         }
 
-        const messageDeleteHandler = (message) => {
+        const messageDeleteHandler = ({message}) => {
         
             //Detach deleted message
 
@@ -115,14 +115,14 @@ export default class DiscordReactionChannels extends Behavior {
             
         };
 
-        const messageReactionAddHandler = async (messageReaction, user) => {
+        const messageReactionAddHandler = async ({reaction, user}) => {
             if (user.id === this.denv.server.members.me.id) { return; }
 
             //Add user to or remove user from channels
 
-            if (!this.isEmbedMessage(messageReaction.message)) { return; }
+            if (!this.isEmbedMessage(reaction.message)) { return; }
 
-            const emoji = this.emojiFromReaction(messageReaction);
+            const emoji = this.emojiFromReaction(reaction);
 
             if (this._emoji[emoji]) {
                 const channel = this.denv.server.channels.cache.get(this._emoji[emoji]);
@@ -131,38 +131,38 @@ export default class DiscordReactionChannels extends Behavior {
 
                     if (!this.isMemberInChannel(member, channel)) {
                         if (this.hasMemberChannelRequirements(member, channel)) {
-                            this.addMemberToChannel(member, channel, "Reacted to " + messageReaction.message.id + " with " + emoji);
+                            this.addMemberToChannel(member, channel, "Reacted to " + reaction.message.id + " with " + emoji);
                         }
                     } else {
-                        this.removeMemberFromChannel(member, channel, "Reacted to " + messageReaction.message.id + " with " + emoji);
+                        this.removeMemberFromChannel(member, channel, "Reacted to " + reaction.message.id + " with " + emoji);
                     }
 
                 }
             }
             
-            messageReaction.users.remove(user.id);
+            reaction.users.remove(user.id);
 
         };
 
-        const guildMemberUpdateHandler = async (oldMember, member) => {
-            if (member.id === this.denv.server.members.me.id) { return; }
+        const guildMemberUpdateHandler = async ({oldMember, newMember}) => {
+            if (newMember.id === this.denv.server.members.me.id) { return; }
 
             //Remove user from channels if requirements are lost
 
-            const currentroles = member.roles.cache.map(role => role.id);
+            const currentroles = newMember.roles.cache.map(role => role.id);
             const lostroles = oldMember.roles.cache.filter(role => !currentroles.includes(role.id));
             const channels = new Set();
             for (const role of lostroles.values()) {
                 for (const channelid of this.getChannelsByRequire(role.id)) {
                     const channel = this.denv.server.channels.cache.get(channelid);
-                    if (this.isMemberInChannel(member, channel)) {
+                    if (this.isMemberInChannel(newMember, channel)) {
                         channels.add(channel);
                     }
                 }
             }
             const requests = [];
             for (const channel of channels) {
-                requests.push(this.removeMemberFromChannel(member, channel));
+                requests.push(this.removeMemberFromChannel(newMember, channel));
             }
             await Promise.all(requests);
             

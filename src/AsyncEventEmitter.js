@@ -1,7 +1,7 @@
 //Simple EventEmitter that:
 //  Executes all listeners (handlers) for an event in an asynchronous context
 //  Executes all listeners serially
-//  Allows propagation interruption using the listener's return (resolve) value (return true to interrupt)
+//  Allows listeners to interrupt propagation with stopPropagation()
 //  Tells the .emit caller if the listener chain was interrupted or not
 
 import logger from './Logger.js';
@@ -21,7 +21,7 @@ export default class AsyncEventEmitter {
         if (!this._events) {
             this._events = {};
         } else if (this._events.newListener) {
-            this.emit('newListener', type, listener);
+            this.emit('newListener', {type, handler: listener});
         }
         
         const existing = this._events[type];
@@ -57,7 +57,7 @@ export default class AsyncEventEmitter {
     }
 
 
-    async emit(type, ...args) {
+    async emit(type, data = {}) {
         //Run the asynchronous listeners in asynchronous context so we can chain them
         //True means the event was fully processed; false means it was interrupted
 
@@ -67,18 +67,21 @@ export default class AsyncEventEmitter {
         if (!handler) { return true; }
 
         let self = this;
+        let stopped = false;
+        const control = {stopPropagation: () => { stopped = true; }};
         
         try {
             if (typeof handler === 'function') {
                 if (handler.ctx) { self = handler.ctx; }
                 //Forcefully promisify listener and execute it
-                await (async () => handler.apply(self, args))();
+                await handler.call(self, data, control);
             } else {
                 for (const listener of handler.slice()) {
                     if (listener.ctx) { self = listener.ctx; }
-                    //Forcefully promisify every listener and execute it
-                    const result = await (async () => listener.apply(self, args))();
-                    if (result === true) { return false; }
+                    //Listeners must finish in order before propagation can continue.
+                    // eslint-disable-next-line no-await-in-loop
+                    await listener.call(self, data, control);
+                    if (stopped) { break; }
                 }
             }
         } catch (e) {
@@ -86,7 +89,7 @@ export default class AsyncEventEmitter {
             return false;
         }
 
-        return true;
+        return !stopped;
     }
 
 }

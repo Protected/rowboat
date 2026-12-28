@@ -320,33 +320,33 @@ export default class Activity extends Behavior {
     
     //Event handlers
     
-    onJoin(env, authorid, channelid, rawobj) {
+    onJoin({env, userid, channelid}) {
         if (this.param('channelblacklist').find(item => item[0] === env.name && item[1] === channelid)) { return; }
         
-        const nickname = env.idToDisplayName(authorid);
+        const nickname = env.idToDisplayName(userid);
         const register = this.getNickRegister(env.name, nickname);
         
-        register.seen = [channelid, authorid, moment().unix()];
+        register.seen = [channelid, userid, moment().unix()];
         register.seenreason = true;
         
         this.authorSeen(env.name, register);
     }
     
     
-    onPart(env, authorid, channelid, rawobj) {
+    onPart({env, userid, channelid, info}) {
         if (this.param('channelblacklist').find(item => item[0] === env.name && item[1] === channelid)) { return; }
         
-        const nickname = env.idToDisplayName(authorid);
+        const nickname = env.idToDisplayName(userid);
         const register = this.getNickRegister(env.name, nickname);
         
-        register.seen = [channelid, authorid, moment().unix()];
-        register.seenreason = rawobj.reason;
+        register.seen = [channelid, userid, moment().unix()];
+        register.seenreason = info.reason;
         
         this.authorSeen(env.name, register);
     }
     
     
-    onMessage(env, type, message, authorid, channelid, rawobj) {
+    onMessage({env, message, authorid, channelid}) {
         if (this.param('channelblacklist').find(item => item[0] === env.name && item[1] === channelid)) { return; }
         
         const nickname = env.idToDisplayName(authorid);

@@ -215,7 +215,7 @@ export default class Grabber extends Behavior {
                         if (message.createdTimestamp <= cutoff) { endNow = true; }
                         this.queueScanMessage(message, {
                             exists: (messageObj, messageAuthor, reply, hash) => {
-                                this.emit("songExistsOnScan", messageObj, messageAuthor, reply, hash);
+                                this.emit("songExistsOnScan", {messageObj, messageAuthor, reply, hash});
                             }
                         });
                     }
@@ -891,9 +891,9 @@ export default class Grabber extends Behavior {
     
     //Message processing
     
-    onMessage(env, type, message, authorid, channelid, rawobj) {
-        if (this.param('channels').indexOf(channelid) < 0) { return false; }
-        this.queueScanMessage(rawobj, {
+    onMessage({channelid, messageObject}) {
+        if (this.param('channels').indexOf(channelid) < 0) { return; }
+        this.queueScanMessage(messageObject, {
             accepted: (messageObj, messageAuthor, reply, hash) => {
                 if (reply) { reply("Got it, " + messageAuthor + " (`#" + hash + "`)."); }
             },
@@ -1802,7 +1802,7 @@ export default class Grabber extends Behavior {
         if (callbacks.accepted) { callbacks.accepted(messageObj, mp.authorName, mp.reply, hash); }
         
         if (!mp.regrab) {
-            this.emit("newSong", messageObj, mp.authorName, mp.reply, hash);
+            this.emit("newSong", {messageObj, messageAuthor: mp.authorName, reply: mp.reply, hash});
         }
 
     }
@@ -1896,7 +1896,7 @@ export default class Grabber extends Behavior {
         }
         await Promise.all(requests);
         
-        const completed = await this.emit('removeSong', hash, ismoderator, removerid);
+        const completed = await this.emit('removeSong', {hash, ismoderator, removerid});
         if (!completed) { return false; }
         
         info = this._index[hash];

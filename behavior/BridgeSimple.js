@@ -58,7 +58,7 @@ export default class BridgeSimple extends Behavior {
 
     //Event handler
 
-    onMessage(env, type, message, authorid, channelid) {
+    onMessage({env, type, message, authorid, channelid}) {
         if (type !== "action" && type !== "regular") { return; }
         
         let targetenv = null;

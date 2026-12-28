@@ -340,35 +340,35 @@ export default class Radio extends Behavior {
         
         //Register Discord callbacks
         
-        this.denv.client.on("voiceStateUpdate", async (oldState, state) => {
-            if (state.guild.id !== this.denv.server.id) { return; }
+        this.denv.client.on("voiceStateUpdate", async ({oldState, newState}) => {
+            if (newState.guild.id !== this.denv.server.id) { return; }
             
             const myid = this.denv.server.members.me.id;
             const llisteners = this.listeners.length;
             let dchanid = null;
             if (this.dchan) { dchanid = this.dchan.id; }
             
-            if (oldState.channelId !== dchanid && state.channelId === dchanid) {
-                if (state.id === myid) {
+            if (oldState.channelId !== dchanid && newState.channelId === dchanid) {
+                if (newState.id === myid) {
                     if (llisteners) {
                         //I joined the channel
                         await this.resumeSong() || await this.playSong();
                     }
                 } else {
-                    if (this._skipper[state.id] && !state.deaf) {
+                    if (this._skipper[newState.id] && !newState.deaf) {
                         //Skipper tried to undeafen themselves... Nah
-                        state.setDeaf(true);
+                        newState.setDeaf(true);
                     } else {
 
                         if (this.param('announcejoins')) {
-                            this.announce('__Arrived__: ' + await this.denv.idToDisplayName(state.id));
+                            this.announce('__Arrived__: ' + await this.denv.idToDisplayName(newState.id));
                         }
 
-                        if (this._undeafen[state.id]) {
-                            state.setDeaf(false);
-                            delete this._undeafen[state.id];
+                        if (this._undeafen[newState.id]) {
+                            newState.setDeaf(false);
+                            delete this._undeafen[newState.id];
                         }
-                        if (!state.deaf) {
+                        if (!newState.deaf) {
                             if (!this.playing) {
                                 //First listener joined the channel
                                 this.joinDchan()
@@ -376,25 +376,25 @@ export default class Radio extends Behavior {
                                         this.log('Did not join voice channel on first listener: ' + reason);
                                     })
                             }
-                            this.stayafterall(state.id);
+                            this.stayafterall(newState.id);
                         }
                     }
                 }
             }
             
-            if (oldState.channelId === dchanid && state.channelId !== dchanid) {
-                if (state.id === myid) {
+            if (oldState.channelId === dchanid && newState.channelId !== dchanid) {
+                if (newState.id === myid) {
                     //I left the channel
                     if (!this._pause) { await this.stopSong(); }
                 } else {
 
                     if (this.param('announcejoins')) {
-                        this.announce('__Departed__: ' + await this.denv.idToDisplayName(state.id));
+                        this.announce('__Departed__: ' + await this.denv.idToDisplayName(newState.id));
                     }
 
-                    this.autowithdraw(state.id);
-                    this.clearautoend(state.id);
-                    if (this._nopreference[state.id]) { delete this._nopreference[state.id]; }
+                    this.autowithdraw(newState.id);
+                    this.clearautoend(newState.id);
+                    if (this._nopreference[newState.id]) { delete this._nopreference[newState.id]; }
                     if (!llisteners) {
                         //Last listener left the channel
                         this.pauseSong();
@@ -403,26 +403,26 @@ export default class Radio extends Behavior {
                 }
             }
             
-            if (state.id === myid) {
-                if (!oldState.mute && state.mute) {
+            if (newState.id === myid) {
+                if (!oldState.mute && newState.mute) {
                     //I was muted
                     this.pauseSong();
                 }
-                if (oldState.mute && !state.mute) {
+                if (oldState.mute && !newState.mute) {
                     //I was unmuted
                     await this.resumeSong() || await this.playSong();
                 }
             } else {
-                if (!oldState.deaf && state.deaf) {
+                if (!oldState.deaf && newState.deaf) {
                     if (!llisteners) {
                         //Last listener was deafened
                         this.pauseSong();
                         this.vc.disconnect();
                     }
-                } else if (oldState.deaf && !state.deaf) {
-                    if (this._skipper[state.id] && state.channelId === dchanid) {
+                } else if (oldState.deaf && !newState.deaf) {
+                    if (this._skipper[newState.id] && newState.channelId === dchanid) {
                         //Skipper tried to undeafen themselves... Nah
-                        state.setDeaf(true);
+                        newState.setDeaf(true);
                     } else if (llisteners === 1) {
                         //First listener was undeafened
                         this.joinDchan()
@@ -436,17 +436,17 @@ export default class Radio extends Behavior {
         });
         
         
-        this.denv.client.on('presenceUpdate', (oldPresence, presence) => {
-            if (presence.guild.id !== this.denv.server.id) { return; }
+        this.denv.client.on('presenceUpdate', ({oldPresence, newPresence}) => {
+            if (newPresence.guild.id !== this.denv.server.id) { return; }
             
             if (!oldPresence) { return; }
             
-            if (oldPresence.status !== "offline" && presence.status === "offline") {
-                this.withdraw(presence.userId);
+            if (oldPresence.status !== "offline" && newPresence.status === "offline") {
+                this.withdraw(newPresence.userId);
             }
         });
         
-        this.denv.client.on("guildMemberRemove", (member) => {
+        this.denv.client.on("guildMemberRemove", ({member}) => {
             if (!member.presence || member.presence.status === "offline") { return; }
             if (member.guild.id !== this.denv.server.id) { return; }
             this.withdraw(member.user.id);

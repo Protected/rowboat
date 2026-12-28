@@ -374,7 +374,7 @@ export default class VRChat extends Behavior {
         //# Register Discord callbacks
 
 
-        const guildMemberRemoveHandler = async (member) => {
+        const guildMemberRemoveHandler = async ({member}) => {
 
             //Unlearn departing person
 
@@ -394,7 +394,7 @@ export default class VRChat extends Behavior {
         };
 
 
-        const messageDeleteHandler = (message) => {
+        const messageDeleteHandler = ({message}) => {
         
             //Clear deleted message references
 
@@ -422,17 +422,17 @@ export default class VRChat extends Behavior {
         };
 
 
-        const voiceStateUpdateHandler = (oldState, state) => {
+        const voiceStateUpdateHandler = ({newState}) => {
 
-            this.setLatestDiscord(state.member?.id);
+            this.setLatestDiscord(newState.member?.id);
 
         };
 
 
-        const messageReactionAddHandler = async (messageReaction, user) => {
+        const messageReactionAddHandler = async ({reaction, user}) => {
             if (user.id === this.denv.server.members.me.id) { return; }
 
-            const channelid = messageReaction.message.channel.id;
+            const channelid = reaction.message.channel.id;
 
             //Regular (keep at the end)
             if ((!this.statuschan || channelid !== this.statuschan.id)
@@ -585,12 +585,12 @@ export default class VRChat extends Behavior {
 
         };
 
-        const interactionCreateHandler = (interaction) => {
-            if (interaction.isButton()) { return buttonHandler(interaction); }
+        const interactionCreateHandler = async ({interaction}) => {
+            if (interaction.isButton()) { await buttonHandler(interaction); }
         };
 
 
-        const messageHandler = (env, type, message, authorid, channelid, messageObject) => {
+        const messageHandler = ({type, authorid, channelid, messageObject}) => {
             if (type !== "regular" || messageObject.webhookId) { return; }
 
             this.setLatestDiscord(authorid);
@@ -675,7 +675,7 @@ export default class VRChat extends Behavior {
 
         //# Set up VRChat session
 
-        this.on("friendStateChange", (userdata) => {
+        this.on("friendStateChange", ({userdata}) => {
             const vrcuserid = userdata.id;
             const state = userdata.state;
             const userid = this.getUseridByVrc(vrcuserid);
@@ -704,10 +704,10 @@ export default class VRChat extends Behavior {
             }
         });
 
-        this.on("friendLocation", (data) => {
-            const vrcuserid = data.userId;
-            const userdata = Object.assign({}, data.user);
-            const location = data.location;
+        this.on("friendLocation", ({content}) => {
+            const vrcuserid = content.userId;
+            const userdata = Object.assign({}, content.user);
+            const location = content.location;
             const userid = this.getUseridByVrc(vrcuserid);
             const person = this.getPerson(userid);
             if (!person) { return; }
@@ -750,10 +750,10 @@ export default class VRChat extends Behavior {
             this.updateAffectedInstances(affectedworlds);
         });
 
-        this.on("friendAdd", async (data) => {
-            const userid = this.getUseridByVrc(data.userId);
+        this.on("friendAdd", async ({content}) => {
+            const userid = this.getUseridByVrc(content.userId);
             const person = this.getPerson(userid);
-            this._friends[data.userId] = data.user;
+            this._friends[content.userId] = content.user;
             if (person && !person.confirmed) {
                 this.confirmPerson(userid);
                 this.assignKnownRole(userid, "User is now confirmed.");
@@ -761,8 +761,8 @@ export default class VRChat extends Behavior {
             }
         });
 
-        this.on("friendDelete", async (data) => {
-            const userid = this.getUseridByVrc(data.userId);
+        this.on("friendDelete", async ({content}) => {
+            const userid = this.getUseridByVrc(content.userId);
             const person = this.getPerson(userid);
             if (person && person.confirmed) {
                 this.unconfirmPerson(userid);
@@ -771,9 +771,9 @@ export default class VRChat extends Behavior {
             }
         });
 
-        this.on("friendUpdate", (data) => {
-            const vrcuserid = data.userId;
-            const userdata = Object.assign({}, data.user);
+        this.on("friendUpdate", ({content}) => {
+            const vrcuserid = content.userId;
+            const userdata = Object.assign({}, content.user);
             const userid = this.getUseridByVrc(vrcuserid);
 
             if (userdata.state) { delete userdata.state; }
@@ -3608,9 +3608,9 @@ export default class VRChat extends Behavior {
                 try {
                     const content = JSON.parse(message.content);
                     if (["friend-active", "friend-online", "friend-offline"].includes(message.type)) {
-                        this.emit("friendStateChange", Object.assign({state: message.type.split("-")[1], id: message.userId || content.user?.id}, content.user));
+                        this.emit("friendStateChange", {userdata: Object.assign({state: message.type.split("-")[1], id: message.userId || content.user?.id}, content.user)});
                     }
-                    this.emit(message.type.split("-").map((elm, i) => i > 0 ? elm[0].toUpperCase() + elm.substring(1) : elm).join(""), content);
+                    this.emit(message.type.split("-").map((elm, i) => i > 0 ? elm[0].toUpperCase() + elm.substring(1) : elm).join(""), {content});
                 } catch (e) {
                     this.log("warn", "Could not parse websocket message " + message.type + ": " + message.content + " (" + JSON.stringify(e) + ")");
                 }

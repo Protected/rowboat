@@ -63,11 +63,11 @@ export default class DiscordTempVoice extends Behavior {
 
         //# Register callbacks
 
-        const voiceStateUpdateHandler = async (oldState, state) => {
-            if (state.guild.id !== this.denv.server.id) { return; }
-            if (state.id === this.denv.client.realClient.user.id) { return; }
+        const voiceStateUpdateHandler = async ({oldState, newState}) => {
+            if (newState.guild.id !== this.denv.server.id) { return; }
+            if (newState.id === this.denv.client.realClient.user.id) { return; }
             
-            if (oldState.channelId !== state.channelId) {
+            if (oldState.channelId !== newState.channelId) {
 
                 //Delete unpinned voice channel if the last user disconnects
                 const textchanid = this._revindex[oldState.channelId];
@@ -82,7 +82,7 @@ export default class DiscordTempVoice extends Behavior {
 
         }
 
-        const channelDeleteHandler = (channel) => {
+        const channelDeleteHandler = ({channel}) => {
 
             if (channel.type === ChannelType.GuildText && this._voices[channel.id]) {
                 //Delete voice channel if its text channel is deleted
@@ -94,29 +94,29 @@ export default class DiscordTempVoice extends Behavior {
 
         }
 
-        const channelUpdateHandler = (oldChannel, channel) => {
+        const channelUpdateHandler = ({oldChannel, newChannel}) => {
 
-            if (channel.type === ChannelType.GuildText && this._voices[channel.id]) {
+            if (newChannel.type === ChannelType.GuildText && this._voices[newChannel.id]) {
                 
-                const voicechan = this.getVoiceChannel(channel.id);
+                const voicechan = this.getVoiceChannel(newChannel.id);
 
-                if (oldChannel.name !== channel.name) {
+                if (oldChannel.name !== newChannel.name) {
                     //Rename voice channel if its text channel is renamed    
-                    voicechan.setName(channel.name);
+                    voicechan.setName(newChannel.name);
                 }
 
-                if (oldChannel.parentId !== channel.parentId) {
+                if (oldChannel.parentId !== newChannel.parentId) {
                     //Keep voice channel in same category as text channel
-                    voicechan.setParent(channel.parentId);
+                    voicechan.setParent(newChannel.parentId);
                 }
 
             }
 
-            if (channel.type === ChannelType.GuildVoice && this._revindex[channel.id] && oldChannel.parentId !== channel.parentId) {
+            if (newChannel.type === ChannelType.GuildVoice && this._revindex[newChannel.id] && oldChannel.parentId !== newChannel.parentId) {
                 //Keep voice channel in same category as text channel
-                const textchan = this.getTextChannel(channel.id);
-                if (textchan && textchan.parentId !== channel.parentId) {
-                    channel.setParent(textchan.parentId);
+                const textchan = this.getTextChannel(newChannel.id);
+                if (textchan && textchan.parentId !== newChannel.parentId) {
+                    newChannel.setParent(textchan.parentId);
                 }
             }
 

@@ -99,64 +99,64 @@ export default class VRChatPhotos extends Behavior {
         
         //# Register Discord callbacks
 
-        const messageReactionAddHandler = async (messageReaction, user) => {
+        const messageReactionAddHandler = async ({reaction, user}) => {
             if (user.id === this.denv.server.members.me.id) { return; }
 
-            if (this.photochan && messageReaction.message.channelId === this.photochan.id) {
+            if (this.photochan && reaction.message.channelId === this.photochan.id) {
 
-                if (messageReaction.message.partial) { await messageReaction.message.fetch(); }
+                if (reaction.message.partial) { await reaction.message.fetch(); }
 
                 //Delete photos
-                if (messageReaction.emoji.name === this.param("deleteemoji")) {
-                    const owners = Object.values(await this.extractOwnersFromPicture(messageReaction.message));
+                if (reaction.emoji.name === this.param("deleteemoji")) {
+                    const owners = Object.values(await this.extractOwnersFromPicture(reaction.message));
                     if (owners && owners.find(owner => owner === user.id)) {
-                        messageReaction.message.delete();
+                        reaction.message.delete();
                     } else {
-                        messageReaction.users.remove(user.id);
+                        reaction.users.remove(user.id);
                     }
                 }
 
                 //Create contest candidate
-                if (this.contestchan && messageReaction.emoji.name === this.param("nominationemoji") && this.messageHasPhotos(messageReaction.message)) {
+                if (this.contestchan && reaction.emoji.name === this.param("nominationemoji") && this.messageHasPhotos(reaction.message)) {
                     if (this._contestants[user.id] && this._contestants[user.id].length >= this.param("maxnominations")) {
                         this.denv.msg(user.id, "You have reached the maximum amount of nominations. Delete an existing candidate first.");
                     } else {
                         const member = await this.denv.server.members.fetch(user);
                         if (!this.param("nominationrole") || member.roles.cache.get(this.param("nominationrole"))) {
-                            const ct = messageReaction.message.createdTimestamp / 1000;
-                            const et = messageReaction.message.editedTimestamp ? messageReaction.message.editedTimestamp / 1000 : ct;
+                            const ct = reaction.message.createdTimestamp / 1000;
+                            const et = reaction.message.editedTimestamp ? reaction.message.editedTimestamp / 1000 : ct;
                             if (this.param("candidatemin") && (ct < this.param("candidatemin") || et < this.param("candidatemin"))
                                     || this.param("candidatemax") && (ct > this.param("candidatemax") || et > this.param("candidatemax"))) {
                                 this.denv.msg(user.id, "That photo was shared or edited outside the contest period.");
-                            } else if (this._contestoriginals[messageReaction.message.id]) {
+                            } else if (this._contestoriginals[reaction.message.id]) {
                                 this.denv.msg(user.id, "That photo is already nominated!");
                             } else {
-                                const owners = await this.extractOwnersFromPicture(messageReaction.message);
-                                const fields = this.getPhotoMessageFields(messageReaction.message);
-                                const candidate = await this.bakeCandidate(member, owners, fields, this.getPhotoMsgURL(messageReaction.message.id));
+                                const owners = await this.extractOwnersFromPicture(reaction.message);
+                                const fields = this.getPhotoMessageFields(reaction.message);
+                                const candidate = await this.bakeCandidate(member, owners, fields, this.getPhotoMsgURL(reaction.message.id));
                                 if (candidate) {
-                                    this._contestindex[candidate.id] = {contestant: user.id, msg: candidate, original: messageReaction.message.id};
+                                    this._contestindex[candidate.id] = {contestant: user.id, msg: candidate, original: reaction.message.id};
                                     if (!this._contestants[user.id]) { this._contestants[user.id] = []; }
                                     this._contestants[user.id].push(candidate.id);
-                                    this._contestoriginals[messageReaction.message.id] = candidate.id;
+                                    this._contestoriginals[reaction.message.id] = candidate.id;
                                 }
                             }
                         }
                     }
-                    messageReaction.users.remove(user.id);
+                    reaction.users.remove(user.id);
                 }
 
             }
             
-            if (this.contestchan && messageReaction.message.channelId === this.contestchan.id) {
+            if (this.contestchan && reaction.message.channelId === this.contestchan.id) {
 
-                if (messageReaction.message.partial) { await messageReaction.message.fetch(); }
+                if (reaction.message.partial) { await reaction.message.fetch(); }
 
                 //Delete contest candidate
-                if (messageReaction.emoji.name === this.param("deleteemoji") && this.param("candidatedelete")) {
-                    const contestant = await this.extractContestantFromPicture(messageReaction.message);
+                if (reaction.emoji.name === this.param("deleteemoji") && this.param("candidatedelete")) {
+                    const contestant = await this.extractContestantFromPicture(reaction.message);
                     if (contestant === user.id) {
-                        const message = messageReaction.message;
+                        const message = reaction.message;
                         message.delete()
                             .then(() => {
                                 const contestant = this._contestindex[message.id].contestant;
@@ -168,15 +168,15 @@ export default class VRChatPhotos extends Behavior {
                     }
                 }
 
-                if (!this.param("contestemojis").find(ce => ce === messageReaction.emoji.name)) {
-                    messageReaction.users.remove(user.id);
+                if (!this.param("contestemojis").find(ce => ce === reaction.emoji.name)) {
+                    reaction.users.remove(user.id);
                 }
             }
 
         };
 
 
-        const messageHandler = (env, type, message, authorid, channelid, messageObject) => {
+        const messageHandler = ({type, channelid, messageObject}, {stopPropagation}) => {
             if (type !== "regular") { return; }
             if (channelid !== this.photochan?.id) { return; }
                 
@@ -185,23 +185,23 @@ export default class VRChatPhotos extends Behavior {
             if (this.messageHasAttachmentPhotos(messageObject)) {
                 this.reemitMessage(messageObject);
 
-                return true;
+                stopPropagation();
             }
 
         };
 
 
-        const messageUpdateHandler = (oldMessage, message) => {
-            if (oldMessage.partial || message.partial) { return; }
-            if (!this.messageHasPhotos(oldMessage) && this.messageHasPhotos(message)) {
-                this._index[message.id] = message;
+        const messageUpdateHandler = ({oldMessage, newMessage}) => {
+            if (oldMessage.partial || newMessage.partial) { return; }
+            if (!this.messageHasPhotos(oldMessage) && this.messageHasPhotos(newMessage)) {
+                this._index[newMessage.id] = newMessage;
             }
-            if (this.messageHasPhotos(oldMessage) && !this.messageHasPhotos(message)) {
-                delete this._index[message.id];
+            if (this.messageHasPhotos(oldMessage) && !this.messageHasPhotos(newMessage)) {
+                delete this._index[newMessage.id];
             }
         };
 
-        const messageDeleteHandler = (message) => {
+        const messageDeleteHandler = ({message}) => {
 
             if (this._index[message.id]) {
                 delete this._index[message.id];

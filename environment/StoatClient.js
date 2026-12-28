@@ -4,23 +4,23 @@ import { Client } from 'stoat.js';
 
 import AsyncEventEmitter from '../src/AsyncEventEmitter.js';
 
-const BRIDGE_EVENTS = [
-    "messageCreate",
-    "messageUpdate",
-    "messageDelete",
-    "serverMemberJoin",
-    "serverMemberLeave",
-    "serverMemberUpdate",
-    "userUpdate",
-    "serverRoleUpdate",
-    "serverRoleDelete",
-    "messageReactionAdd",
-    "messageReactionRemove",
-    "messageReactionRemoveEmoji",
-    "channelCreate",
-    "channelDelete",
-    "channelUpdate"
-];
+const BRIDGE_EVENTS = {
+    messageCreate: ["message"],
+    messageUpdate: ["message", "previousMessage"],
+    messageDelete: ["message"],
+    serverMemberJoin: ["member"],
+    serverMemberLeave: ["member"],
+    serverMemberUpdate: ["member", "previousMember"],
+    userUpdate: ["user", "previousUser"],
+    serverRoleUpdate: ["server", "roleId", "previousRole"],
+    serverRoleDelete: ["server", "roleId", "role"],
+    messageReactionAdd: ["message", "userId", "emoji"],
+    messageReactionRemove: ["message", "userId", "emoji"],
+    messageReactionRemoveEmoji: ["message", "emoji"],
+    channelCreate: ["channel"],
+    channelDelete: ["channel"],
+    channelUpdate: ["channel", "previousChannel"],
+};
 
 const MAXIMUM_EMBEDS = 10;
 const MAXIMUM_LENGTH = 1900;
@@ -74,15 +74,13 @@ export default new class StoatClient extends AsyncEventEmitter {
         
         this._realClient.on('error', (error) => {
             for (const name in this._environments) {
-                this._environments[name].emit('error', 'Serious connection error: ' + error.error);
+                this._environments[name].emit('error', {error: 'Serious connection error: ' + error.error});
             }
         });
         
-        for (const event of BRIDGE_EVENTS) {
+        for (const [event, keys] of Object.entries(BRIDGE_EVENTS)) {
             this._realClient.on(event, (...args) => {
-                args.unshift(event);
-                console.log("Event:", event, args);
-                this.emit.apply(this, args);
+                this.emit(event, Object.fromEntries(keys.map((key, index) => [key, args[index]])));
             });
         }
 
@@ -273,7 +271,7 @@ export default new class StoatClient extends AsyncEventEmitter {
             //Trigger messageSent event on listed environments
             setTimeout(() => {
                 for (const env of notifyEnvironments) {
-                    env.emit('messageSent', env, env.channelIdToType(pack.targetchan), rawchannelid, realmessage.content);
+                    env.emit('messageSent', {env, type: env.channelIdToType(pack.targetchan), targetid: rawchannelid, message: realmessage.content});
                 }
             }, 1);
         }

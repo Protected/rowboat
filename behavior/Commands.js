@@ -557,7 +557,7 @@ export default class Commands extends Behavior {
 
     //Event handler
 
-    async onCommandMessage(env, type, message, authorid, channelid, rawobject) {
+    async onCommandMessage({env, type, message, authorid, channelid, messageObject}, {stopPropagation}) {
 
         let prefix = this.param('defaultprefix');
         const prefixes = this.param('prefixes');
@@ -621,11 +621,11 @@ export default class Commands extends Behavior {
         //Validate context against command descriptor
         
         if (descriptor.environments && descriptor.environments.indexOf(env.type) < 0) {
-            return true;
+            return stopPropagation();
         }
         
         if (descriptor.types && descriptor.types.indexOf(type) < 0) {
-            return true;
+            return stopPropagation();
         }
 
         const handles = await this.be('Users').getHandlesById(env.name, authorid, true);
@@ -634,7 +634,7 @@ export default class Commands extends Behavior {
         if (descriptor.permissions) {
             if (!await this.be('Users').testPermissions(env.name, authorid, channelid, descriptor.permissions, descriptor.requireAllPermissions, handle)) {
                 this.eventLog(env, authorid, channelid, 'FAILED ' + descriptor.command + ': Failed permission check.');
-                return true;
+                return stopPropagation();
             }
         }
         
@@ -657,7 +657,7 @@ export default class Commands extends Behavior {
                 env.msg(channelid, env.applyFormatting(baseerror + '; Please choose one of: ' + knownmods.join(', ')));
             }
             this.eventLog(env, authorid, channelid, 'FAILED ' + descriptor.command + (args.length ? ' ("' + args.join('", "') + '")' : '') + ': Unable to resolve target behavior.');
-            return true;
+            return stopPropagation();
         }
 
         
@@ -698,7 +698,7 @@ export default class Commands extends Behavior {
                 env.msg(channelid, env.applyFormatting(syntax));
             }
             this.eventLog(env, authorid, channelid, 'FAILED ' + descriptor.command + (args.length ? ' ("' + args.join('", "') + '")' : '') + ': Incorrect syntax.');
-            return true;
+            return stopPropagation();
         }
         
         const argWords = name => passargs[name] ? passargs[name].split(" ") : [];
@@ -713,13 +713,13 @@ export default class Commands extends Behavior {
                         const options = {};
                         if (env.type === DISCORD_ENVIRONMENT) {
                             options.reply = {
-                                messageReference: rawobject.id,
+                                messageReference: messageObject.id,
                                 failIfNotExists: false
                             };
                         }
                         if (env.type === STOAT_ENVIRONMENT) {
                             options.replies = [{
-                                id: rawobject.id,
+                                id: messageObject.id,
                                 fail_if_not_exists: false,
                                 mention: false
                             }];
@@ -738,17 +738,17 @@ export default class Commands extends Behavior {
                     },
                     react: function(emoji) {
                         if (REACT_ENVIRONMENT.find(type => type === env.type)) {
-                            env.react(rawobject, emoji);
+                            env.react(messageObject, emoji);
                         }
                     },
                     ok: function() {
                         if (REACT_ENVIRONMENT.find(type => type === env.type)) {
-                            env.react(rawobject, OK_EMOJI);
+                            env.react(messageObject, OK_EMOJI);
                         } else {
                             env.msg(channelid, "Ok.");
                         }
                     },
-                    rawobject: rawobject
+                    rawobject: messageObject
                 }
             )) {
                 this.eventLog(env, authorid, channelid, 'FAILED ' + descriptor.command + (args.length ? ' ("' + args.join('", "') + '")' : '') + ': Rejected by handler of |' + targetmod + '|.');
@@ -764,7 +764,7 @@ export default class Commands extends Behavior {
             this.log('error', e);
         }
 
-        return true;
+        stopPropagation();
     }
     
     

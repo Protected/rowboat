@@ -27,26 +27,26 @@ export default class DiscordVoiceText extends Behavior {
     initialize(opt) {
         if (!super.initialize(opt)) { return false; }
 
-        const voiceStateUpdateHandler = (oldState, state) => {
-            if (state.id === this.denv.server.members.me.id) { return; }
+        const voiceStateUpdateHandler = ({oldState, newState}) => {
+            if (newState.id === this.denv.server.members.me.id) { return; }
 
             const textchannel = this.denv.server.channels.cache.get(this.param("textchannelid"));
             if (!textchannel) { return; }
 
-            if (oldState.channelId !== this.param("voicechannelid") && state.channelId === this.param("voicechannelid")) {
+            if (oldState.channelId !== this.param("voicechannelid") && newState.channelId === this.param("voicechannelid")) {
                 //User connected to the audio channel
                 
-                if (!textchannel.permissionOverwrites.cache.get(state.id)?.allow.has("ViewChannel")) {
-                    textchannel.permissionOverwrites.edit(state.id, {ViewChannel: true}, "Connected to voice channel.");
+                if (!textchannel.permissionOverwrites.cache.get(newState.id)?.allow.has("ViewChannel")) {
+                    textchannel.permissionOverwrites.edit(newState.id, {ViewChannel: true}, "Connected to voice channel.");
                 }
 
             }
 
-            if (oldState.channelId === this.param("voicechannelid") && state.channelId !== this.param("voicechannelid")) {
+            if (oldState.channelId === this.param("voicechannelid") && newState.channelId !== this.param("voicechannelid")) {
                 //User left the audio channel
 
-                if (textchannel.permissionOverwrites.cache.get(state.id)?.allow.has("ViewChannel")) {
-                    textchannel.permissionOverwrites.edit(state.id, {ViewChannel: null}, "Disconnected from voice channel.");
+                if (textchannel.permissionOverwrites.cache.get(newState.id)?.allow.has("ViewChannel")) {
+                    textchannel.permissionOverwrites.edit(newState.id, {ViewChannel: null}, "Disconnected from voice channel.");
                 }
 
             }

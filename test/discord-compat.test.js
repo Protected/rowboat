@@ -33,20 +33,20 @@ test('Discord forwards the original message and handles uncached and non-guild c
         channel: {id: 'channel', type: ChannelType.GuildText, guild},
         content: 'hello'
     };
-    onMessage(message);
-    assert.deepEqual(emitted.at(-1), ['message', env, 'regular', 'hello', 'user', 'channel', message]);
-    assert.equal(emitted.at(-1).at(-1), message);
+    onMessage({message});
+    assert.deepEqual(emitted.at(-1), ['message', {env, type: 'regular', message: 'hello', authorid: 'user', channelid: 'channel', messageObject: message}]);
+    assert.equal(emitted.at(-1)[1].messageObject, message);
 
     const dm = {...message, channel: {id: 'dm', type: ChannelType.DM}};
-    onMessage(dm);
-    assert.deepEqual(emitted.at(-1), ['message', env, 'private', 'hello', 'user', 'user', dm]);
+    onMessage({message: dm});
+    assert.deepEqual(emitted.at(-1), ['message', {env, type: 'private', message: 'hello', authorid: 'user', channelid: 'user', messageObject: dm}]);
 
     const count = emitted.length;
-    onMessage({...message, author: null});
-    onMessage({...message, channel: null});
-    onMessage({...message, author: {id: 'bot'}});
-    onMessage({...message, channel: {id: 'group', type: ChannelType.GroupDM}});
-    onMessage({...message, channel: {id: 'other', guild: {id: 'other'}}});
+    onMessage({message: {...message, author: null}});
+    onMessage({message: {...message, channel: null}});
+    onMessage({message: {...message, author: {id: 'bot'}}});
+    onMessage({message: {...message, channel: {id: 'group', type: ChannelType.GroupDM}}});
+    onMessage({message: {...message, channel: {id: 'other', guild: {id: 'other'}}}});
     assert.equal(emitted.length, count);
 });
 
@@ -58,8 +58,8 @@ test('Discord presence uses userId and ignores other guilds', async () => {
     env.findAccessChannels = () => ['channel'];
     env.triggerJoin = (...args) => joins.push(args);
     const onPresence = handlers.get(Events.PresenceUpdate);
-    onPresence({status: 'offline'}, {guild: {id: 'other'}, userId: 'user', status: 'online'});
-    onPresence({status: 'offline'}, {guild, userId: 'user', status: 'online'});
+    onPresence({oldPresence: {status: 'offline'}, newPresence: {guild: {id: 'other'}, userId: 'user', status: 'online'}});
+    onPresence({oldPresence: {status: 'offline'}, newPresence: {guild, userId: 'user', status: 'online'}});
     assert.deepEqual(joins, [['user', ['channel'], {reason: 'join', status: 'online'}]]);
 });
 
@@ -118,6 +118,6 @@ test('Discord messageSent receives the resolved channel type', {timeout: 2000}, 
         DiscordClient._outbox[0].ts = 0;
         DiscordClient.deliverMsgs();
     });
-    const [event, , type, channelid, content] = await sent;
+    const [event, {type, targetid: channelid, message: content}] = await sent;
     assert.deepEqual([event, type, channelid, content], ['messageSent', 'regular', 'channel', 'hello']);
 });

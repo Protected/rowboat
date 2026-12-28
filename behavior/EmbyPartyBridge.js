@@ -93,7 +93,7 @@ export default class EmbyPartyBridge extends Behavior {
         });
 
 
-        const messageHandler = (env, type, message, authorid, channelid, messageObject) => {
+        const messageHandler = ({type, channelid, messageObject}) => {
             if (type !== "regular" || messageObject.webhookId || !messageObject.author) { return; }
 
             const parties = this.linkedPartiesByChannelId(channelid);
@@ -115,8 +115,8 @@ export default class EmbyPartyBridge extends Behavior {
             
         };
 
-        const channelDeleteHandler = (channel) => {
-            const channelid = channel.id;
+        const channelDeleteHandler = ({channel, thread}) => {
+            const channelid = (channel ?? thread).id;
             for (const party in this._linkedparties) {
                 this._linkedparties[party].awaiting = this._linkedparties[party].channels.filter(targetid => targetid !== channelid);
                 this._linkedparties[party].channels = this._linkedparties[party].channels.filter(targetid => targetid !== channelid);

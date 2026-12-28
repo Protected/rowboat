@@ -18,3 +18,4 @@ extra/custom/*
 *.tmp
 test.js
 package-lock.json
+/AGENTS.md

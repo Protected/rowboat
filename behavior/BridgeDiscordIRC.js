@@ -90,8 +90,8 @@ export default class BridgeDiscordIRC extends Behavior {
         this.irc.on('message', this.onIrcMessage, this);
         this.discord.on('message', this.onDiscordMessage, this);
         
-        this.discord.on('connected', (env) => {
-            env.client.on('messageUpdate', (oldMessage, newMessage) => {
+        this.discord.on('connected', ({env}) => {
+            env.client.on('messageUpdate', ({oldMessage, newMessage}) => {
                 if (oldMessage.partial || newMessage.partial || !oldMessage.author || !oldMessage.channel) { return; }
                 if (oldMessage.channel.type === ChannelType.DM) { return; }
                 if (oldMessage.channel.guild?.id !== env.server.id) { return; }
@@ -113,7 +113,7 @@ export default class BridgeDiscordIRC extends Behavior {
     //Event handlers
 
 
-    async onIrcMessage(env, type, message, authorid, channelid, rawobject) {
+    async onIrcMessage({env, type, message, authorid}) {
         if (type !== "action" && type !== "regular") { return; }
 
         let target = this.param('defaultdiscordchannel') || null;
@@ -153,7 +153,7 @@ export default class BridgeDiscordIRC extends Behavior {
     }
 
 
-    async onDiscordMessage(env, type, message, authorid, channelid, rawobject) {
+    async onDiscordMessage({env, type, message, authorid, channelid, messageObject}) {
         if (type !== "regular") { return; }
         if (this.param('discordBlacklist').indexOf(channelid) > -1) { return; }
         
@@ -165,7 +165,7 @@ export default class BridgeDiscordIRC extends Behavior {
         
         const roles = [...env.server.roles.cache.values()].sort((a, b) => (b.position - a.position));
         for (const role of roles) {
-            if (rawobject.member?.roles.cache.get(role.id)) {
+            if (messageObject.member?.roles.cache.get(role.id)) {
                 authorname = "" + this.closestTtyColor(role.hexColor) + authorname + "";
                 break;
             }
@@ -194,8 +194,8 @@ export default class BridgeDiscordIRC extends Behavior {
                 line = '(' + authorname + ") " + line;
             }
             
-            if (rawobject.channel.id !== this.param('defaultdiscordchannel')) {
-                line = "[#" + rawobject.channel.name + "] " + line;
+            if (messageObject.channel.id !== this.param('defaultdiscordchannel')) {
+                line = "[#" + messageObject.channel.name + "] " + line;
             }
             
             if (type === "regular") {

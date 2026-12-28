@@ -69,7 +69,7 @@ export default class EnvStoat extends Environment {
                     this.log('error', "Could not obtain server object.");
                 }
                 
-                this._localClient.on("messageCreate", (message) => {
+                this._localClient.on("messageCreate", ({message}) => {
                     if (message.author.id === client.user.id) { return; }
                     
                     let type = "regular";
@@ -83,11 +83,11 @@ export default class EnvStoat extends Environment {
                         if (message.channel.serverId !== this._server.id) { return; }
                     }
 
-                    this.emit('message', this, type, message.content, message.author.id, channelid, message);
+                    this.emit('message', {env: this, type, message: message.content, authorid: message.author.id, channelid, messageObject: message});
                 });
                 
                 
-                this._localClient.on("serverMemberJoin", (member) => {
+                this._localClient.on("serverMemberJoin", ({member}) => {
                     if (member.server.id !== this._server.id) { return; }
 
                     const chans = this.findAccessChannels(member);
@@ -95,12 +95,12 @@ export default class EnvStoat extends Environment {
                         this.triggerJoin(member.id, chans, {reason: "add"});
                     }
                     for (const roleid of member.roles) {
-                        this.emit('gotRole', this, member.id, roleid);
+                        this.emit('gotRole', {env: this, userid: member.id, roleid});
                     }
                 });
 
 
-                this._localClient.on("serverMemberLeave", (member) => {
+                this._localClient.on("serverMemberLeave", ({member}) => {
                     if (member.server.id !== this._server.id) { return; }
                     if (!member.user.online) { return; }
 
@@ -109,12 +109,12 @@ export default class EnvStoat extends Environment {
                         this.triggerPart(member.id, chans, {reason: "remove"});
                     }
                     for (const roleid of member.roles) {
-                        this.emit('lostRole', this, member.id, roleid);
+                        this.emit('lostRole', {env: this, userid: member.id, roleid});
                     }
                 });
 
 
-                this._localClient.on("serverMemberUpdate", (member, previousMember) => {
+                this._localClient.on("serverMemberUpdate", ({member, previousMember}) => {
                     if (member.server.id !== this._server.id) { return; }
                     if (!member.user.online) { return; }
 
@@ -165,17 +165,17 @@ export default class EnvStoat extends Environment {
                     }
                     
                     for (const roleid of toget) {
-                        this.emit('gotRole', this, member.id, roleid, null, true);
+                        this.emit('gotRole', {env: this, userid: member.id, roleid, channelid: null, ischange: true});
                     }
                     
                     for (const roleid of tolose) {
-                        this.emit('lostRole', this, previousMember.id, roleid, null, true);
+                        this.emit('lostRole', {env: this, userid: previousMember.id, roleid, channelid: null, ischange: true});
                     }
                     
                 });
                 
                 
-                this._localClient.on("userUpdate", (user, previousUser) => {
+                this._localClient.on("userUpdate", ({user, previousUser}) => {
                     let reason = null;
 
                     if (!previousUser.online && user.online) {
@@ -204,7 +204,7 @@ export default class EnvStoat extends Environment {
                 this.log("Environment is now ready!");
                 
                 this._hasConnected = true;
-                this.emit('connected', this);
+                this.emit('connected', {env: this});
             });
 
     }
@@ -215,7 +215,7 @@ export default class EnvStoat extends Environment {
                 this._client = null;
                 this._server = null;
                 this.log(`Disconnected from ${this._name}`);
-                this.emit('disconnected', this);
+                this.emit('disconnected', {env: this});
             });
     }
 
@@ -442,14 +442,14 @@ export default class EnvStoat extends Environment {
     triggerJoin(authorid, channels, info) {
         if (!info) { info = {}; }
         for (const channel of channels) {
-            this.emit('join', this, authorid, channel.id, info);
+            this.emit('join', {env: this, userid: authorid, channelid: channel.id, info});
         }
     }
     
     triggerPart(authorid, channels, info) {
         if (!info) { info = {}; }
         for (const channel of channels) {
-            this.emit('part', this, authorid, channel.id, info);
+            this.emit('part', {env: this, userid: authorid, channelid: channel.id, info});
         }
     }
 

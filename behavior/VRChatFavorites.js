@@ -90,20 +90,20 @@ export default class VRChatFavorites extends Behavior {
 
         //# Register Discord callbacks
 
-        const messageReactionAddHandler = async (messageReaction, user) => {
+        const messageReactionAddHandler = async ({reaction, user}) => {
             if (user.id === this.denv.server.members.me.id) { return; }
 
             //Delete favorites
-            if (this.pinnedchan && messageReaction.message.channelId === this.pinnedchan.id) {
+            if (this.pinnedchan && reaction.message.channelId === this.pinnedchan.id) {
 
-                if (messageReaction.message.partial) { await messageReaction.message.fetch(); }
+                if (reaction.message.partial) { await reaction.message.fetch(); }
 
-                if (messageReaction.emoji.name === this.param("deleteemoji")) {
-                    const owners = await this.extractOwnersFromPin(messageReaction.message);
+                if (reaction.emoji.name === this.param("deleteemoji")) {
+                    const owners = await this.extractOwnersFromPin(reaction.message);
                     if (owners && owners.find(owner => owner === user.id)) {
-                        messageReaction.message.delete();
+                        reaction.message.delete();
                     } else {
-                        messageReaction.users.remove(user.id);
+                        reaction.users.remove(user.id);
                     }
                 }
 
@@ -111,7 +111,7 @@ export default class VRChatFavorites extends Behavior {
 
         };
 
-        const messageDeleteHandler = (message) => {
+        const messageDeleteHandler = ({message}) => {
         
             for (const worldid in this._pins) {
                 if (this._pins[worldid].id === message.id) {
@@ -121,7 +121,7 @@ export default class VRChatFavorites extends Behavior {
 
         };
 
-        const messageHandler = async (env, type, message, authorid, channelid, messageObject) => {
+        const messageHandler = async ({type, message, authorid, channelid, messageObject}, {stopPropagation}) => {
             if (type !== "regular" || messageObject.webhookId) { return; }
 
             if (channelid === this.pinnedchan?.id) {
@@ -131,7 +131,7 @@ export default class VRChatFavorites extends Behavior {
 
                 if (!worldids.length) {
                     this.announce("> " + message.split("\n")[0] + "\n<@" + authorid + "> The <#" + channelid + "> channel is for favorited worlds only!");
-                    return true;
+                    return stopPropagation();
                 }
 
                 for (const worldid of worldids) {
@@ -154,7 +154,7 @@ export default class VRChatFavorites extends Behavior {
                     }.bind(this));
                 }
 
-                return true;
+                stopPropagation();
             }
         };
 

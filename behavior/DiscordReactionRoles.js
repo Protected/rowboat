@@ -38,7 +38,7 @@ export default class DiscordReactionRoles extends Behavior {
 
         //Register callbacks
 
-        const roleDeleteHandler = async (role) => {
+        const roleDeleteHandler = async ({role}) => {
             const roledata = this.getRole(role.id);
             if (!roledata) { return; }
 
@@ -63,8 +63,8 @@ export default class DiscordReactionRoles extends Behavior {
 
         }
 
-        const roleUpdateHandler = async (oldRole, role) => {
-            if (oldRole.hexColor === role.hexColor) { return; }
+        const roleUpdateHandler = async ({oldRole, newRole}) => {
+            if (oldRole.hexColor === newRole.hexColor) { return; }
 
             const oldGroup = this.getGroup(oldRole.hexColor);
             if (oldGroup && oldGroup.message) {
@@ -75,36 +75,36 @@ export default class DiscordReactionRoles extends Behavior {
                 this.setupGroupReactions(oldRole.hexColor, message);
             }
 
-            const group = this.getGroup(role.hexColor);
+            const group = this.getGroup(newRole.hexColor);
             if (group) {
                 const channel = this.denv.server.channels.cache.get(group.channel);
                 const message = await channel.messages.fetch(group.message);
-                const embed = await this.generateGroupMessageEmbed(role.hexColor);
+                const embed = await this.generateGroupMessageEmbed(newRole.hexColor);
                 message.edit({embeds: [embed]});
-                this.setupGroupReactions(role.hexColor, message);
+                this.setupGroupReactions(newRole.hexColor, message);
             }
 
         }
 
-        const channelDeleteHandler = (channel) => {
+        const channelDeleteHandler = ({channel}) => {
 
             this.resetGroupMessagesByChannel(channel.id);
 
         }
 
-        const messageDeleteHandler = (message) => {
+        const messageDeleteHandler = ({message}) => {
         
             this.resetGroupMessageByMessage(message.id);
             
         };
 
-        const messageReactionAddHandler = async (messageReaction, user) => {
+        const messageReactionAddHandler = async ({reaction, user}) => {
             if (user.id === this.denv.server.members.me.id) { return; }
 
-            const color = this.getGroupColorByMessage(messageReaction.message.channelId, messageReaction.message.id);
+            const color = this.getGroupColorByMessage(reaction.message.channelId, reaction.message.id);
             if (!color) { return; }
 
-            const emoji = this.emojiFromReaction(messageReaction);
+            const emoji = this.emojiFromReaction(reaction);
 
             if (this._emoji[emoji]) {
                 const role = await this.denv.server.roles.fetch(this._emoji[emoji]);
@@ -119,16 +119,16 @@ export default class DiscordReactionRoles extends Behavior {
                     }
 
                     if (Object.keys(effects.add).length) {
-                        await member.roles.add(Object.keys(effects.add), "Reacted to " + messageReaction.message.id + " with " + emoji);
+                        await member.roles.add(Object.keys(effects.add), "Reacted to " + reaction.message.id + " with " + emoji);
                     }
                     if (Object.keys(effects.remove).length) {
-                        member.roles.remove(Object.keys(effects.remove), "Reacted to " + messageReaction.message.id + " with " + emoji);
+                        member.roles.remove(Object.keys(effects.remove), "Reacted to " + reaction.message.id + " with " + emoji);
                     }
 
                 }
             }
             
-            messageReaction.users.remove(user.id);
+            reaction.users.remove(user.id);
 
         };
 

@@ -47,7 +47,7 @@ export default class DiscordPing extends Behavior {
     initialize(opt) {
         if (!super.initialize(opt)) { return false; }
 
-        this.env("Discord").on('message', (env, type, message, authorid, channelid, rawobj) => {
+        this.env("Discord").on('message', ({channelid}) => {
             if (this._anchor && this._anchor.channelId === channelid) {
                 this._scrollCount += 1;
             }

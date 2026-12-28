@@ -76,22 +76,22 @@ export default class DiscordChannelDownload extends Behavior {
 
         //# Register callbacks for cache updates
 
-        const messageUpdateHandler = async (oldMessage, message) => {
-            if (message.partial) {
-                try { message = await message.fetch(); } catch { return; }
+        const messageUpdateHandler = async ({newMessage}) => {
+            if (newMessage.partial) {
+                try { newMessage = await newMessage.fetch(); } catch { return; }
             }
-            const channelid = message.channelId;
+            const channelid = newMessage.channelId;
             if (!channelid) { return; }
             await this.updateLatestCached(channelid);
 
-            if (this._latestCached[channelid] && message.createdTimestamp / 1000 < this._latestCached[channelid]) {
+            if (this._latestCached[channelid] && newMessage.createdTimestamp / 1000 < this._latestCached[channelid]) {
                 if (!this._dirty[channelid]) { this._dirty[channelid] = {}; }
-                this._dirty[channelid][message.id] = {ts: Math.round(message.editedTimestamp / 1000), text: message.cleanContent};
+                this._dirty[channelid][newMessage.id] = {ts: Math.round(newMessage.editedTimestamp / 1000), text: newMessage.cleanContent};
             }
             
         }
         
-        const messageDeleteHandler = async (message) => {
+        const messageDeleteHandler = async ({message}) => {
 
             const channelid = message.channelId;
             if (!channelid) { return; }

@@ -64,28 +64,28 @@ export default class DiscordPresenceTracker extends Behavior {
     initialize(opt) {
         if (!super.initialize(opt)) { return false; }
 
-        const presenceUpdateHandler = (oldPresence, presence) => {
-            if (this.param("roleid") && !presence.member.roles.cache.get(this.param("roleid"))) { return; }
+        const presenceUpdateHandler = ({oldPresence, newPresence}) => {
+            if (this.param("roleid") && !newPresence.member.roles.cache.get(this.param("roleid"))) { return; }
             const now = moment().unix();
 
             for (const name of this.param("activities")) {
                 const oldActivity = (oldPresence ? this.presenceGetActivity(oldPresence, name) : null);
-                const activity = (presence ? this.presenceGetActivity(presence, name) : null);
+                const activity = (newPresence ? this.presenceGetActivity(newPresence, name) : null);
 
                 if (!oldActivity && !activity) { continue; }
                 const info = this.actinfo(name);
 
                 if (!oldActivity && activity) {
-                    if (!this.isPendingOffline(presence.userId, name)) {
-                        this.activityStart(presence.member, info, activity);
+                    if (!this.isPendingOffline(newPresence.userId, name)) {
+                        this.activityStart(newPresence.member, info, activity);
                     }
-                    this.clearOffline(presence.userId, name);
+                    this.clearOffline(newPresence.userId, name);
                 }
                 if (oldActivity && activity) {
-                    this.activityUpdate(presence.member, info, oldActivity, activity);
+                    this.activityUpdate(newPresence.member, info, oldActivity, activity);
                 }
                 if (oldActivity && !activity) {
-                    this.scheduleOffline(presence.userId, name, now);
+                    this.scheduleOffline(newPresence.userId, name, now);
                 }
             }
 

@@ -192,13 +192,13 @@ export default class SongRanking extends Behavior {
         
         //Register callbacks
 
-        this.grabber.on("newSong", async (messageObj, messageAuthor, reply, hash) => {
+        this.grabber.on("newSong", async ({messageObj, hash}) => {
             
             await this.setSongLikeability(hash, messageObj.author.id, 1);
             
         });
 
-        this.grabber.on("songExistsOnScan", async (messageObj, messageAuthor, reply, hash) => {
+        this.grabber.on("songExistsOnScan", async ({messageObj, hash}) => {
 
             for (const messageReaction of messageObj.reactions.cache.values()) {
                 let emojiname = '';
@@ -215,7 +215,7 @@ export default class SongRanking extends Behavior {
             
         });
         
-        this.grabber.on("removeSong", async (hash, ismoderator, removerid) => {
+        this.grabber.on("removeSong", async ({hash, ismoderator, removerid}, {stopPropagation}) => {
         
             const like = await this.grabber.getSongMeta(hash, 'like') || {};
 
@@ -223,7 +223,7 @@ export default class SongRanking extends Behavior {
                 for (const userid in like) {
                     if (userid !== removerid) {
                         //Abort song deletion if a non-moderator tried to delete a song with votes from others
-                        return true;
+                        return stopPropagation();
                     }
                 }
             }
@@ -252,17 +252,17 @@ export default class SongRanking extends Behavior {
         });
         
         
-        this.denv.on('connected', async (env) => {
+        this.denv.on('connected', async ({env}) => {
         
             await this.grabber.setAdditionalStats('icons', this.likeabilityIcons);
             await this.computeStatsIntoGrabberIndex(true);
         
-            env.client.on('messageReactionAdd', async (messageReaction, user) => {
-                await messageReaction.message.fetch();
-                if (!messageReaction.message.channel || messageReaction.message.channel.guild.id !== env.server.id) { return; }
+            env.client.on('messageReactionAdd', async ({reaction, user}) => {
+                await reaction.message.fetch();
+                if (!reaction.message.channel || reaction.message.channel.guild.id !== env.server.id) { return; }
                 
                 let emojiname = '';
-                const extr = emoji.toShort(messageReaction.emoji.name).match(/:([^:]+):/);
+                const extr = emoji.toShort(reaction.emoji.name).match(/:([^:]+):/);
                 if (!extr) { return; }
                 emojiname = extr[1];
 
@@ -270,8 +270,8 @@ export default class SongRanking extends Behavior {
                 if (lik === undefined) { return; }
                 if (lik === 0 && !this.param('allowRemoval')) { return; }
 
-                if (messageReaction.message.author?.id === env.server.members.me.id) {
-                    const hashes = await this.grabber.extractHashes(messageReaction.message.content);
+                if (reaction.message.author?.id === env.server.members.me.id) {
+                    const hashes = await this.grabber.extractHashes(reaction.message.content);
                     for (const hash of hashes) {
                         if (!lik) {
                             if (!this.param('preventLastRemoval') || Object.keys(await this.getAllSongLikes(hash)).length > 1) {
@@ -282,7 +282,7 @@ export default class SongRanking extends Behavior {
                         }
                     }
                 } else {
-                    this.grabber.queueScanMessage(messageReaction.message, {
+                    this.grabber.queueScanMessage(reaction.message, {
                         exists: async (messageObj, messageAuthor, reply, hash) => {
                             if (!lik) {
                                 if (!this.param('preventLastRemoval') || Object.keys(await this.getAllSongLikes(hash)).length > 1) {

@@ -314,8 +314,8 @@ export default class Core {
                 return false;
             }
             
-            env.on('error', (err) => {
-                logger.warn("[" + env.name + "] Error: " + err);
+            env.on('error', ({error}) => {
+                logger.warn("[" + env.name + "] Error: " + error);
             });
             this._environments[env.name] = env;
             

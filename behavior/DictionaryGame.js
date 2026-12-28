@@ -999,11 +999,11 @@ export default class DictionaryGame extends Behavior {
         return {common: commonresult, answer: answerresult};
     }
 
-    onMessage(env, type, message, authorid, channelid, rawobj) {
-        if (env.name !== this.param('env')) { return false; }
-        if (!this._playing || this._channelid !== channelid) { return false; }  //Not in a channel with an ongoing game
-        if (this._playing === PLAYING_PLAYER && authorid !== this._player) { return false; }  //Not a participant
-        if (!this._current) { return false; }  //Still in preparation time
+    onMessage({env, message, authorid, channelid}) {
+        if (env.name !== this.param('env')) { return; }
+        if (!this._playing || this._channelid !== channelid) { return; }  //Not in a channel with an ongoing game
+        if (this._playing === PLAYING_PLAYER && authorid !== this._player) { return; }  //Not a participant
+        if (!this._current) { return; }  //Still in preparation time
 
         this._consecSkips = 0;
 
@@ -1036,7 +1036,7 @@ export default class DictionaryGame extends Behavior {
             const offcurrent = common / answer.length;
             if (offprev > offcurrent) {
                 env.msg(channelid, "That's closer to the previous word! Try again.");
-                return false;
+                return;
             }
 
             if (!this._stats[authorid]) {

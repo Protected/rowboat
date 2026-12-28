@@ -132,7 +132,7 @@ export default class VRChatGroups extends Behavior {
             });
         });
 
-        this.vrchat.on("groupJoined", async (content) => {
+        this.vrchat.on("groupJoined", async ({content}) => {
             if (!this._groups[content.groupId]) {
                 const group = await this.vrchat.vrcGroup(content.groupId, true);
                 this._groups[group.id] = group;
@@ -143,7 +143,7 @@ export default class VRChatGroups extends Behavior {
             this.vrchat.announce("I am now a member of " + this._groups[content.groupId].name + ".");
         });
 
-        this.vrchat.on("groupLeft", (content) => {
+        this.vrchat.on("groupLeft", ({content}) => {
             let name = content.groupId;
             if (this._groups[content.groupId]) {
                 name = this._groups[content.groupId].name;
@@ -157,7 +157,7 @@ export default class VRChatGroups extends Behavior {
             this.vrchat.announce("I am no longer in the group " + name + ".");
         });
 
-        this.vrchat.on("friendStateChange", (userdata) => {
+        this.vrchat.on("friendStateChange", ({userdata}) => {
             for (const vrcgroupid in this._groupChannels) {
                 if (this._groups[vrcgroupid].members?.find(member => member.userId === userdata.id)) {
                     this.dqueue(function() {
@@ -182,7 +182,7 @@ export default class VRChatGroups extends Behavior {
 
         //# Register Discord callbacks
 
-        const roleDeleteHandler = (role) => {
+        const roleDeleteHandler = ({role}) => {
             if (!this._grouproleIndex[role.id]) { return; }
 
             //Remove assignments
@@ -192,7 +192,7 @@ export default class VRChatGroups extends Behavior {
 
         };
 
-        const channelDeleteHandler = (channel) => {
+        const channelDeleteHandler = ({channel}) => {
             if (!this._groupIndex[channel.id]) { return; }
 
             //Remove assignments
@@ -202,7 +202,7 @@ export default class VRChatGroups extends Behavior {
 
         };
 
-        const messageDeleteHandler = (message) => {
+        const messageDeleteHandler = ({message}) => {
         
             //Clear deleted message references
 

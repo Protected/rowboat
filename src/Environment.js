@@ -53,7 +53,7 @@ export default class Environment extends AsyncEventEmitter {
         }
 
 
-        this.on('newListener', (type, handler) => {
+        this.on('newListener', ({type, handler}) => {
             this.log('Handler for *' + type + '* added' + (handler.ctx ? ' by |' + handler.ctx.name + '| .' : ''));
         }, this);
 
@@ -88,7 +88,7 @@ export default class Environment extends AsyncEventEmitter {
             return Promise.resolve(this);
         } else {
             return new Promise((resolve) => {
-                this.on('connected', (env) => {
+                this.on('connected', ({env}) => {
                     resolve(env);
                 });
             });
@@ -102,17 +102,17 @@ export default class Environment extends AsyncEventEmitter {
     async notice(targetid, msg, options) {}
     
     
-    /* Environments should emit the following events (arguments are for the listeners):
-        error: (error)                                                      An error has occured. The argument is the error message.
-        connected: (env)                                                    The environment has connected successfully.
-        disconnected: (env)                                                 The environment has disconnected.
-        message: (env, type, message, authorid, channelid, messageObject)   A message was received. type is environment-specific but "regular" and "private" are expected. messageObject is environment-specific.
-        messageSent: (env, type, targetid, message)                         A message was sent. targetid can be a public or private channel.
-        join: (env, userid, channelid, info)                                A user has joined the environment. info is an environment-specific map.
-        part: (env, userid, channelid, info)                                A user has left the environment. info is an environment-specific map.
-        gotRole: (env, userid, roleid, channelid, ischange)                 A user has obtained a role within the current session. channelid can be null.
-        lostRole: (env, userid, roleid, channelid, ischange)                A user has lost a role within the current session. channelid can be null.
-   */
+    /* Environments emit one object with the following keys:
+        error: {error}                                                       An error occurred.
+        connected: {env}                                                     The environment has connected.
+        disconnected: {env}                                                  The environment has disconnected.
+        message: {env, type, message, authorid, channelid, messageObject}    A message was received. messageObject is environment-specific.
+        messageSent: {env, type, targetid, message}                           A message was sent to a public or private target.
+        join: {env, userid, channelid, info}                                A user joined. info is environment-specific.
+        part: {env, userid, channelid, info}                                A user left. info is environment-specific.
+        gotRole: {env, userid, roleid, channelid, ischange}                 A user obtained a role. channelid can be null.
+        lostRole: {env, userid, roleid, channelid, ischange}                A user lost a role. channelid can be null.
+    */
     
     
     idToDisplayName(id) { return null; }
@@ -145,7 +145,7 @@ export default class Environment extends AsyncEventEmitter {
 
     genericErrorHandler(err) {
         if (!err) { return; }
-        this.emit('error', err);
+        this.emit('error', {error: err});
     }
 
 }
