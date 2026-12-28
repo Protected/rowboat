@@ -3,6 +3,7 @@
 import { Client } from 'stoat.js';
 
 import AsyncEventEmitter from '../src/AsyncEventEmitter.js';
+import logger from '../src/Logger.js';
 
 const BRIDGE_EVENTS = {
     messageCreate: ["message"],
@@ -11,6 +12,15 @@ const BRIDGE_EVENTS = {
     serverMemberJoin: ["member"],
     serverMemberLeave: ["member"],
     serverMemberUpdate: ["member", "previousMember"],
+    serverCreate: ["server"],
+    serverUpdate: ["server", "previousServer"],
+    serverDelete: ["server"],
+    messageDeleteBulk: ["messages", "channel"],
+    channelStartTyping: ["channel", "user"],
+    channelStopTyping: ["channel", "user"],
+    channelAcknowledged: ["channel", "messageId"],
+    emojiCreate: ["emoji"],
+    emojiDelete: ["emoji"],
     userUpdate: ["user", "previousUser"],
     serverRoleUpdate: ["server", "roleId", "previousRole"],
     serverRoleDelete: ["server", "roleId", "role"],
@@ -38,7 +48,6 @@ export default new class StoatClient extends AsyncEventEmitter {
         this._environments = {};
 
         this._realClient = null;
-        this._resolveOnLogin = [];
         
         this._outbox = [];
         this._carrier = null;
@@ -49,6 +58,8 @@ export default new class StoatClient extends AsyncEventEmitter {
         
         this._sendDelay = 1000;
         this._token = null;
+        this._loginPromise = null;
+        this._rejectLogin = null;
     }
     
 
@@ -58,14 +69,15 @@ export default new class StoatClient extends AsyncEventEmitter {
 
 
     async prepareClient(envStoat, token, sendDelay) {
+        if (this._realClient && token !== this._token) {
+            throw new Error('Shared Stoat environments must use the same bot token.');
+        }
         this._sendDelay = sendDelay;
         
         this._environments[envStoat.name] = envStoat;
         
         if (this._realClient) {
-            return new Promise((resolve) => {
-                this._resolveOnLogin.push(resolve);
-            });
+            return this._loginPromise;
         }
         
         this._token = token;
@@ -74,7 +86,7 @@ export default new class StoatClient extends AsyncEventEmitter {
         
         this._realClient.on('error', (error) => {
             for (const name in this._environments) {
-                this._environments[name].emit('error', {error: 'Serious connection error: ' + error.error});
+                this._environments[name].emit('error', {error: 'Serious connection error: ' + (error?.message ?? error?.data ?? error)});
             }
         });
         
@@ -94,17 +106,35 @@ export default new class StoatClient extends AsyncEventEmitter {
                 self.deliverReactions.apply(self, null);
             }, this._sendDelay);
             
-            for (const resolve of this._resolveOnLogin) {
-                resolve(this._realClient);
+        });
+
+        const client = this._realClient;
+        this._loginPromise = new Promise((resolve, reject) => {
+            this._rejectLogin = reject;
+            client.once('ready', () => {
+                this._rejectLogin = null;
+                resolve(client);
+            });
+            client.once('error', reject);
+            client.loginBot(this._token).then(() => {
+                if (this._realClient !== client) {
+                    client.options.autoReconnect = false;
+                    client.events.disconnect();
+                }
+            }).catch(reject);
+        }).catch((error) => {
+            if (this._realClient === client) {
+                client.options.autoReconnect = false;
+                client.events.disconnect();
+                this._realClient = null;
+                this._loginPromise = null;
+                this._rejectLogin = null;
+                this._token = null;
+                this._environments = {};
             }
+            throw error;
         });
-
-        return new Promise((resolve, reject) => {
-            this._realClient.loginBot(this._token)
-                .catch(e => reject(e));
-
-            this._resolveOnLogin.push(resolve);
-        });
+        return this._loginPromise;
     }
     
     
@@ -112,21 +142,23 @@ export default new class StoatClient extends AsyncEventEmitter {
         if (!this._environments[envStoat.name]) { return Promise.resolve(); }
         delete this._environments[envStoat.name];
         if (Object.keys(this._environments).length) { return Promise.resolve(); }
-        return this._realClient.destroy()
-            .then(() => {
-
-                if (this._carrier) {
-                    clearInterval(this._carrier);
-                    this._carrier = null;
-                }
-
-                if (this._reactioncarrier) {
-                    clearInterval(this._reactioncarrier);
-                    this._reactioncarrier = null;
-                }
-
-                this._realClient = null;
-            });
+        if (!this._realClient) { return Promise.resolve(); }
+        this._realClient.options.autoReconnect = false;
+        this._realClient.events.disconnect();
+        this._rejectLogin?.(new Error('Stoat client disconnected during login.'));
+        this._rejectLogin = null;
+        clearInterval(this._carrier);
+        clearInterval(this._reactioncarrier);
+        this._carrier = null;
+        this._reactioncarrier = null;
+        for (const item of this._outbox.splice(0)) {
+            item.reject(new Error('Stoat client disconnected.'));
+        }
+        this._reactionbox = [];
+        this._realClient = null;
+        this._loginPromise = null;
+        this._token = null;
+        return Promise.resolve();
     }
 
 
@@ -141,13 +173,14 @@ export default new class StoatClient extends AsyncEventEmitter {
             
             if (!entry.content?.length && !entry.attachments?.length && !entry.embeds?.length) {
                 this._outbox.splice(position, 1);
+                item.resolve(false);
                 return position - 1;
             }
 
             pack.messages.push(entry);
             pack.length += (entry.content?.length || 0);
             for (const attachment of entry.attachments || []) {
-                pack.attach += attachment.size;
+                pack.attach += attachment?.size || 0;
             }
             pack.embed += (entry.embeds?.length || 0);
             pack.populated = true;
@@ -186,14 +219,14 @@ export default new class StoatClient extends AsyncEventEmitter {
 
             let reject = false;
             
-            if (pack.length + entry.content?.length + 1 > MAXIMUM_LENGTH) {
+            if (pack.length + (entry.content?.length || 0) + 1 > MAXIMUM_LENGTH) {
                 //Message makes package contents too long
                 reject = true;
             }
 
             let size = 0;
             for (const attachment of entry.attachments || []) {
-                size += attachment.size;
+                size += attachment?.size || 0;
             }
             if (pack.attach + size > MAXIMUM_ATTACH) {
                 //Message makes attachments size too large
@@ -205,7 +238,10 @@ export default new class StoatClient extends AsyncEventEmitter {
                 reject = true;
             }
 
-            if (pack.messages[0].replies?.id !== entry.replies?.id) {
+            if (JSON.stringify(pack.messages[0].replies) !== JSON.stringify(entry.replies)
+                || JSON.stringify(pack.messages[0].masquerade) !== JSON.stringify(entry.masquerade)
+                || JSON.stringify(pack.messages[0].interactions) !== JSON.stringify(entry.interactions)
+                || pack.messages[0].flags !== entry.flags) {
                 //Message is replying to a different message
                 reject = true;
             }
@@ -215,9 +251,9 @@ export default new class StoatClient extends AsyncEventEmitter {
                 i = outboxToPackage(pack, entry, i, this._outbox[i]);
             } else if (now - this._outbox[i].ts > EXPIRE_QUEUED_MESSAGE * 1000) {
                 //If the message failed to be packaged for delivery on time, discard it
-                this._outbox.splice(i, 1);
+                const expired = this._outbox.splice(i, 1)[0];
                 i -= 1;
-                this._outbox[i].reject("Expired in queue.");
+                expired.reject("Expired in queue.");
             }
         }
         
@@ -245,12 +281,32 @@ export default new class StoatClient extends AsyncEventEmitter {
                 }
             }
 
-            console.log("Sending message:", realmessage);
-            pack.targetchan.sendMessage(realmessage)
+            const payload = {...realmessage};
+            if (payload.attachments) {
+                payload.attachments = payload.attachments.map(file => typeof file === 'string' ? file : file.id);
+            }
+            if (payload.embeds) {
+                payload.embeds = payload.embeds.map(embed => {
+                    if (embed.type !== 'Text') { return embed; }
+                    return {
+                        title: embed.title, description: embed.description, url: embed.url,
+                        icon_url: embed.iconUrl ?? embed.icon_url, colour: embed.colour,
+                        media: typeof embed.media === 'string' ? embed.media : embed.media?.id
+                    };
+                });
+            }
+
+            pack.targetchan.sendMessage(payload)
                 .then((msg) => {
                     //Resolve promises
                     for (const resolve of pack.resolves) {
                         resolve(msg);
+                    }
+                    for (const env of Object.values(this._environments)) {
+                        if (env.param('server') !== pack.targetchan.serverId) { continue; }
+                        env.channelIdToType(pack.targetchan)
+                            .then(type => env.emit('messageSent', {env, type, targetid: rawchannelid, message: realmessage.content}))
+                            .catch(error => logger.info('Could not notify Stoat message sent: ' + error));
                     }
                 })
                 .catch((e) => {
@@ -259,21 +315,6 @@ export default new class StoatClient extends AsyncEventEmitter {
                     }
                 });
             
-            //List environments that target the server the package was delivered to
-            const notifyEnvironments = [];
-            for (const name in this._environments) {
-                const env = this._environments[name];
-                if (env.param('server') === pack.targetchan.server?.id) {
-                    notifyEnvironments.push(env);
-                }
-            }
-            
-            //Trigger messageSent event on listed environments
-            setTimeout(() => {
-                for (const env of notifyEnvironments) {
-                    env.emit('messageSent', {env, type: env.channelIdToType(pack.targetchan), targetid: rawchannelid, message: realmessage.content});
-                }
-            }, 1);
         }
         
     }
@@ -283,7 +324,7 @@ export default new class StoatClient extends AsyncEventEmitter {
         if (!this._reactionbox.length) { return; }
         const next = this._reactionbox.shift();
         if (!next || next.length !== 2) { return; }
-        next[0].react(next[1]);
+        next[0].react(next[1]).catch(error => logger.info('Could not react to Stoat message: ' + error));
     }
     
     

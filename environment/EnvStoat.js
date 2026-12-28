@@ -1,12 +1,12 @@
 import { verifyString } from 'discord.js';
+import { Permission } from 'stoat.js';
 
 import Environment from '../src/Environment.js';
 
 const MAXIMUM_MSG_LENGTH = 2000;
 
 const BASE_CHANNEL_OPERATIONS = [
-    "TextChannel",
-    "VoiceChannel"
+    "TextChannel"
 ];
 
 export default class EnvStoat extends Environment {
@@ -43,7 +43,8 @@ export default class EnvStoat extends Environment {
         this._localClient = null;  //StoatClient
         this._client = null;  //Actual stoat.js Client object
         this._server = null;  //stoat.js Server object for the server identified by this environment's 'server' ID.
-        this._channels = {};
+        this._channels = Object.create(null);
+        this._clientListeners = [];
     }
 
 
@@ -66,11 +67,12 @@ export default class EnvStoat extends Environment {
                 this._server = await client.servers.fetch(this.param('server'));
                 
                 if (!this._server) {
-                    this.log('error', "Could not obtain server object.");
+                    throw new Error("Could not obtain Stoat server object.");
                 }
+                await this._server.fetchMembers();
                 
-                this._localClient.on("messageCreate", ({message}) => {
-                    if (message.author.id === client.user.id) { return; }
+                this.onClientEvent("messageCreate", ({message}) => {
+                    if (!message.author || !message.channel || message.author.id === client.user?.id) { return; }
                     
                     let type = "regular";
                     let channelid = message.channel.id;
@@ -87,41 +89,38 @@ export default class EnvStoat extends Environment {
                 });
                 
                 
-                this._localClient.on("serverMemberJoin", ({member}) => {
-                    if (member.server.id !== this._server.id) { return; }
+                this.onClientEvent("serverMemberJoin", ({member}) => {
+                    if (member.id.server !== this._server.id) { return; }
 
                     const chans = this.findAccessChannels(member);
                     if (chans.length) {
-                        this.triggerJoin(member.id, chans, {reason: "add"});
+                        this.triggerJoin(member.id.user, chans, {reason: "add"});
                     }
                     for (const roleid of member.roles) {
-                        this.emit('gotRole', {env: this, userid: member.id, roleid});
+                        this.emit('gotRole', {env: this, userid: member.id.user, roleid});
                     }
                 });
 
 
-                this._localClient.on("serverMemberLeave", ({member}) => {
-                    if (member.server.id !== this._server.id) { return; }
-                    if (!member.user.online) { return; }
-
-                    const chans = this.findAccessChannels(member);
+                this.onClientEvent("serverMemberLeave", ({member}) => {
+                    if (member.id.server !== this._server.id) { return; }
+                    const chans = this.findAccessChannels(this.memberSnapshot(member));
                     if (chans.length) {
-                        this.triggerPart(member.id, chans, {reason: "remove"});
+                        this.triggerPart(member.id.user, chans, {reason: "remove"});
                     }
                     for (const roleid of member.roles) {
-                        this.emit('lostRole', {env: this, userid: member.id, roleid});
+                        this.emit('lostRole', {env: this, userid: member.id.user, roleid});
                     }
                 });
 
 
-                this._localClient.on("serverMemberUpdate", ({member, previousMember}) => {
-                    if (member.server.id !== this._server.id) { return; }
-                    if (!member.user.online) { return; }
+                this.onClientEvent("serverMemberUpdate", ({member, previousMember}) => {
+                    if (member.id.server !== this._server.id) { return; }
 
                     //Channels
                 
                     let had = {};
-                    for (const chan of this.findAccessChannels(previousMember)) {
+                    for (const chan of this.findAccessChannels(this.memberSnapshot(previousMember))) {
                         had[chan.id] = chan;
                     }
                     
@@ -140,10 +139,10 @@ export default class EnvStoat extends Environment {
                     }            
                 
                     if (tojoin.length) {
-                        this.triggerJoin(member.id, tojoin, {reason: "permissions"});
+                        this.triggerJoin(member.id.user, tojoin, {reason: "permissions"});
                     }
                     if (topart.length) {
-                        this.triggerPart(previousMember.id, topart, {reason: "permissions"});
+                        this.triggerPart(previousMember.id.user, topart, {reason: "permissions"});
                     }
                     
                     //Roles
@@ -165,17 +164,17 @@ export default class EnvStoat extends Environment {
                     }
                     
                     for (const roleid of toget) {
-                        this.emit('gotRole', {env: this, userid: member.id, roleid, channelid: null, ischange: true});
+                        this.emit('gotRole', {env: this, userid: member.id.user, roleid, channelid: null, ischange: true});
                     }
                     
                     for (const roleid of tolose) {
-                        this.emit('lostRole', {env: this, userid: previousMember.id, roleid, channelid: null, ischange: true});
+                        this.emit('lostRole', {env: this, userid: previousMember.id.user, roleid, channelid: null, ischange: true});
                     }
                     
                 });
                 
                 
-                this._localClient.on("userUpdate", ({user, previousUser}) => {
+                this.onClientEvent("userUpdate", ({user, previousUser}) => {
                     let reason = null;
 
                     if (!previousUser.online && user.online) {
@@ -191,11 +190,11 @@ export default class EnvStoat extends Environment {
                     const chans = this.findAccessChannels(member);
                     
                     if (reason === "join") {
-                        this.triggerJoin(member.id, chans, {reason: reason, status: user.presence});
+                        this.triggerJoin(member.id.user, chans, {reason: reason, status: user.presence});
                     }
                     if (reason === "part") {
                         if (member) {
-                            this.triggerPart(member.id, chans, {reason: reason, status: previousUser.presence});
+                            this.triggerPart(member.id.user, chans, {reason: reason, status: previousUser.status?.presence});
                         }
                     }
                 });
@@ -205,15 +204,27 @@ export default class EnvStoat extends Environment {
                 
                 this._hasConnected = true;
                 this.emit('connected', {env: this});
+            }).catch(async (error) => {
+                await this._localClient.detachFromClient(this);
+                this._client = null;
+                this._server = null;
+                throw error;
             });
 
     }
 
     disconnect() {
+        for (const [event, listener] of this._clientListeners) {
+            this._localClient.removeListener(event, listener);
+        }
+        this._clientListeners = [];
+        this._channels = Object.create(null);
+
         return this._localClient.detachFromClient(this)
             .then(() => {
                 this._client = null;
                 this._server = null;
+                this._hasConnected = false;
                 this.log(`Disconnected from ${this._name}`);
                 this.emit('disconnected', {env: this});
             });
@@ -243,13 +254,13 @@ export default class EnvStoat extends Environment {
                 }
             } else {
                 if (msg.length > MAXIMUM_MSG_LENGTH) {
-                    let code = msg.trim().match(/^```[a-z]?/i);
+                    let code = msg.trim().match(/^```[a-z0-9_+-]*/i);
                     if (!msg.trim().match(/```$/)) { code = undefined; }
                     const partPromises = [];
                     for (const part of this.splitMessage(msg, {
                         maxLength: MAXIMUM_MSG_LENGTH,
-                        prepend: code ? code[0] : undefined,
-                        append: code ? '```' : undefined
+                        prepend: code ? code[0] + '\n' : undefined,
+                        append: code ? '\n```' : undefined
                     })) {
                         if (part !== msg) {
                             partPromises.push(this.msg(targetid, part, options));
@@ -270,7 +281,7 @@ export default class EnvStoat extends Environment {
     }
     
     async notice(targetid, msg, options) {
-        await this.msg(targetid, msg, options);
+        return this.msg(targetid, msg, options);
     }
 
 
@@ -319,13 +330,21 @@ export default class EnvStoat extends Environment {
         const targetchan = await this.getActualChanFromTarget(channel);
         if (!targetchan) { return []; }
         
-        return targetchan.recipients.map(recipient => recipient.id);
+        if (targetchan.type === "DirectMessage") {
+            return targetchan.recipient ? [targetchan.recipient.id] : [];
+        }
+        if (targetchan.type === "Group") {
+            return [...targetchan.recipientIds].filter(id => id !== this._client.user?.id);
+        }
+        if (targetchan.serverId !== this._server.id) { return []; }
+        const {members} = await this._server.fetchMembers();
+        return members.filter(member => this.memberCanViewChannel(member, targetchan)).map(member => member.id.user);
     }
     
-    listUserRoles(id, channel) {
+    listUserRoles(id) {
         const member = this._server.getMember(id);
         if (!member) { return []; }
-        return member.orderedRoles;
+        return member.orderedRoles.map(role => role.id);
     }
     
     
@@ -370,7 +389,7 @@ export default class EnvStoat extends Environment {
             return "@" + user.displayName;
         });
         
-        text = text.replace(/<#([0-9]+)>/g, (match, id) => {
+        text = text.replace(/<#([0-9A-Z]+)>/g, (match, id) => {
             const chan = this._server.channels.find(channel => channel.id === id);
             if (!chan) { return ""; }
             return "#" + chan.name;
@@ -390,6 +409,32 @@ export default class EnvStoat extends Environment {
     
     get client() { return this._localClient; }
     get server() { return this._server; }
+
+    onClientEvent(event, listener) {
+        this._localClient.on(event, listener);
+        this._clientListeners.push([event, listener]);
+    }
+
+    // SDK update and leave events contain hydrated data rather than ServerMember instances.
+    memberSnapshot(member) {
+        return {...member, user: this._client.users.get(member.id.user), server: this._server};
+    }
+
+    memberCanViewChannel(member, channel) {
+        if (!member || !channel || channel.serverId !== this._server.id) { return false; }
+        if (member.user?.privileged || member.id.user === this._server.ownerId) { return true; }
+
+        let permissions = BigInt(this._server.defaultPermissions ?? 0);
+        const roles = (member.roles ?? []).map(id => this._server.roles.get(id)).filter(Boolean)
+            .sort((a, b) => b.rank - a.rank);
+        const apply = override => {
+            if (override) { permissions = (permissions | BigInt(override.a)) & ~BigInt(override.d); }
+        };
+        for (const role of roles) { apply(role.permissions); }
+        apply(channel.defaultPermissions);
+        for (const role of roles) { apply(channel.rolePermissions?.[role.id]); }
+        return (permissions & Permission.ViewChannel) === Permission.ViewChannel;
+    }
     
     
     async getActualChanFromTarget(targetid) {
@@ -401,7 +446,7 @@ export default class EnvStoat extends Environment {
             }
             if (!this._channels[targetid]) {
                 const targetmember = this._server.getMember(targetid);
-                if (targetmember) {
+                if (targetmember?.user) {
                     this._channels[targetid] = await targetmember.user.openDM();
                 }
             }
@@ -426,16 +471,8 @@ export default class EnvStoat extends Environment {
 
 
     findAccessChannels(member) {
-        const channels = [];
-        if (!member) { return channels; }
-        
-        for (const channel of member.server.channels) {
-            if (member.hasPermission(channel, "ViewChannel")) {
-                channels.push(channel);
-            }
-        }
-        
-        return channels;
+        if (!member || member.id.server !== this._server.id) { return []; }
+        return this._server.channels.filter(channel => this.memberCanViewChannel(member, channel));
     }
     
     
@@ -454,31 +491,27 @@ export default class EnvStoat extends Environment {
     }
 
 
+    /* eslint-disable no-await-in-loop -- History pages and callbacks must be processed in order. */
     scanEveryMessage(channel, onMessage, onEnd) {
         if (!channel || !onMessage) { return; }
-        let scanning = null;
-        let promise = null;
-        const scanner = () => {
-            promise = channel.fetchMessagesWithUsers({
-                limit: 100,
-                before: scanning
-            }).then(({messages}) => {
-                let endNow = false;
-                const messagesarr = [...messages.values()];
-                if (messagesarr.length < 100) { endNow = true; }
-                for (const message of messagesarr) {
-                    promise = promise.then(() => onMessage(message));
+        const scanner = async () => {
+            let before;
+            while (true) {
+                const {messages} = await channel.fetchMessagesWithUsers({limit: 100, before});
+                for (const message of messages) {
+                    await onMessage(message);
                 }
-                if (!endNow) {
-                    scanning = messagesarr[messagesarr.length - 1].id;
-                    promise = promise.then(() => setTimeout(scanner, 500));
-                } else if (onEnd) {
-                    promise = promise.then(() => onEnd(channel));
-                }
-            });
+                if (messages.length < 100) { break; }
+                const next = messages.at(-1).id;
+                if (next === before) { throw new Error('Stoat history cursor did not advance.'); }
+                before = next;
+                await new Promise(resolve => setTimeout(resolve, 500));
+            }
+            await onEnd?.(channel);
         };
-        scanner();
+        return scanner().catch(error => this.log('warn', 'Could not scan Stoat messages: ' + error));
     }
+    /* eslint-enable no-await-in-loop */
 
 
     extractRoleId(roleid) {
@@ -491,7 +524,7 @@ export default class EnvStoat extends Environment {
 
     extractChannelId(channelid) {
         if (!channelid) { return null; }
-        if (channelid.match(/^[0-9]+$/)) { return channelid; }
+        if (channelid.match(/^[0-9A-Z]+$/)) { return channelid; }
         const extr = channelid.match(/<#([0-9A-Z]+)>/);
         if (extr) { return extr[1]; }
         return null;
@@ -525,7 +558,24 @@ export default class EnvStoat extends Environment {
         } else {
             splitText = text.split(char);
         }
-        if (splitText.some(elem => elem.length > maxLength)) { throw new RangeError('SPLIT_MAX_LEN'); }
+        if (splitText.some(elem => elem.length > maxLength - prepend.length - append.length - char.length)) {
+            const messages = [];
+            let remaining = text;
+            while (remaining.length) {
+                const prefix = messages.length ? prepend : '';
+                const capacity = maxLength - prefix.length - append.length;
+                if (capacity <= 0) { throw new RangeError('SPLIT_MAX_LEN'); }
+                if (remaining.length + prefix.length <= maxLength) {
+                    messages.push(prefix + remaining);
+                    break;
+                }
+                const cut = remaining.lastIndexOf(' ', capacity);
+                const end = cut > capacity / 2 ? cut + 1 : capacity;
+                messages.push(prefix + remaining.slice(0, end) + append);
+                remaining = remaining.slice(end);
+            }
+            return messages;
+        }
         const messages = [];
         let msg = '';
         for (const chunk of splitText) {

@@ -56,6 +56,18 @@ export default class AsyncEventEmitter {
         this.addListener(type, listener, self);
     }
 
+    removeListener(type, listener) {
+        const existing = this._events?.[type];
+        if (existing === listener) {
+            delete this._events[type];
+        } else if (Array.isArray(existing)) {
+            const remaining = existing.filter(handler => handler !== listener);
+            if (remaining.length === 1) { this._events[type] = remaining[0]; }
+            else if (remaining.length) { this._events[type] = remaining; }
+            else { delete this._events[type]; }
+        }
+    }
+
 
     async emit(type, data = {}) {
         //Run the asynchronous listeners in asynchronous context so we can chain them
